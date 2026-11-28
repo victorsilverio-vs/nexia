@@ -22,6 +22,7 @@ function Formulario({ aoCadastrarOutro }: { aoCadastrarOutro: () => void }) {
           {estado.nome} foi cadastrado.{" "}
           {estado.emailEnviado ? "O convite foi enviado por e-mail." : null}
         </p>
+        {estado.aviso ? <p className={estilos.mensagemErro}>{estado.aviso}</p> : null}
         {!estado.emailEnviado ? (
           <>
             <p className={estilos.mensagemErro}>

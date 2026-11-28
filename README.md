@@ -44,7 +44,7 @@ Os testes de banco (`tests/db`) rodam as migrações num Postgres em memória (P
 ### 1. Supabase (projeto `nexia`, região São Paulo)
 
 1. **Aplicar as migrações**, uma de cada vez e em ordem, colando o conteúdo de cada arquivo de `supabase/migrations/` no SQL Editor do painel e clicando em Run.
-   Cada arquivo roda uma vez só. Já aplicadas: `20261126120000_perfis_e_papeis.sql`.
+   Cada arquivo roda uma vez só. Já aplicadas: `20261126120000_perfis_e_papeis.sql`, `20261127120000_dossie_e_cadastro.sql`.
 2. **Authentication → Sign In / Providers:** desligar *Allow new users to sign up*. Manter *Email* ligado.
 3. **Authentication → URL Configuration:**
    - *Site URL*: o endereço de produção (ex.: `https://nexia.ecossistemavs.com.br`, ou o `*.vercel.app` enquanto o domínio não estiver pronto).

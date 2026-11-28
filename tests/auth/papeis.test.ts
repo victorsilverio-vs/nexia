@@ -40,6 +40,7 @@ describe("acesso a rotas por papel", () => {
     expect(rotaPublica("/entrar")).toBe(true);
     expect(rotaPublica("/auth/confirmar")).toBe(true);
     expect(rotaPublica("/privacidade")).toBe(true);
+    expect(rotaPublica("/assinar")).toBe(true);
     expect(rotaPublica("/")).toBe(false);
     expect(rotaPublica("/entrarx")).toBe(false);
   });

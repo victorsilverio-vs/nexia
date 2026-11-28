@@ -26,7 +26,7 @@ export function emailConvite(nome: string, urlEntrar: string): { assunto: string
       `<p style="margin:0 0 12px;line-height:1.5">Seu acesso à plataforma está liberado. O primeiro passo é preencher o seu dossiê: é a partir dele que montamos o seu plano de ação.</p>
        <p style="margin:0;line-height:1.5">Para entrar, use este mesmo e-mail. Não tem senha: a cada acesso enviamos um link.</p>`,
       { texto: "Entrar na NEXIA", url: urlEntrar },
-      "Dúvidas? Responda para a equipe NEXIA pelo WhatsApp.",
+      "Dúvidas? Fale com a equipe NEXIA pelo WhatsApp.",
     ),
   };
 }

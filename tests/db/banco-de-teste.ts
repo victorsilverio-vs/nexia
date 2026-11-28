@@ -59,12 +59,11 @@ const AMBIENTE_SUPABASE = `
   $$;
   grant execute on function storage.foldername(text) to anon, authenticated, service_role;
 
-  -- Mesmo padrão do Supabase: tudo em public é concedido aos papéis da API,
-  -- e cada migração restringe com RLS e revokes.
+  -- Igual aos projetos Supabase novos (conferido em produção): tabelas novas em public NÃO dão
+  -- leitura nem escrita aos papéis da API, nem ao service_role. Cada migração precisa conceder
+  -- explicitamente o que cada papel usa. (Ambiente local antigo era mais aberto e escondia isso.)
   grant usage on schema public to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+  alter default privileges in schema public grant trigger, references, truncate on tables to anon, authenticated, service_role;
 `;
 
 export type Banco = {

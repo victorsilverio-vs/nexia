@@ -27,7 +27,7 @@ export function ehPapel(valor: unknown): valor is Papel {
 }
 
 /** Rotas abertas, sem login. */
-const ROTAS_PUBLICAS = ["/entrar", "/auth", "/privacidade"];
+const ROTAS_PUBLICAS = ["/entrar", "/auth", "/privacidade", "/assinar"];
 
 /** Áreas restritas, do prefixo mais específico ao mais geral. */
 const AREAS_RESTRITAS: { prefixo: string; papeis: readonly Papel[] }[] = [
