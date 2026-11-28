@@ -13,7 +13,7 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 export type EstadoCadastro =
   | { tipo: "inicial" }
   | { tipo: "erro"; mensagem: string; erros?: Record<string, string>; valores?: Record<string, string> }
-  | { tipo: "ok"; membroId: string; nome: string; emailEnviado: boolean; linkEntrar: string };
+  | { tipo: "ok"; membroId: string; nome: string; emailEnviado: boolean; linkEntrar: string; aviso?: string };
 
 export type ResultadoSimples = { ok: true; mensagem?: string } | { ok: false; erro: string };
 
@@ -32,13 +32,14 @@ async function enviarConvite(membroId: string, nome: string, email: string) {
   const resultado = await enviarEmail(email, assunto, html);
 
   const servico = criarClienteServico();
-  await servico.from("notificacoes").insert({
+  const { error: erroRegistro } = await servico.from("notificacoes").insert({
     destinatario_id: membroId,
     gatilho: "convite",
     canal: "email",
     enviada_em: resultado.enviado ? new Date().toISOString() : null,
     erro: resultado.enviado ? null : resultado.motivo,
   });
+  if (erroRegistro) console.error("[convite] falha ao registrar notificação", { codigo: erroRegistro.code });
 
   return { emailEnviado: resultado.enviado, linkEntrar };
 }
@@ -74,14 +75,22 @@ export async function cadastrarMembro(_anterior: EstadoCadastro, formData: FormD
   }
 
   const membroId = data.user.id;
-  await servico
+  const { error: erroPerfil } = await servico
     .from("perfis")
     .update({ nome, whatsapp, plano_assinatura: plano, convidado_em: new Date().toISOString(), convidado_por: usuario.id })
     .eq("id", membroId);
+  if (erroPerfil) console.error("[cadastro] falha ao gravar plano e convite", { codigo: erroPerfil.code });
 
   const { emailEnviado, linkEntrar } = await enviarConvite(membroId, nome, email);
   revalidatePath("/equipe");
-  return { tipo: "ok", membroId, nome, emailEnviado, linkEntrar };
+  return {
+    tipo: "ok",
+    membroId,
+    nome,
+    emailEnviado,
+    linkEntrar,
+    aviso: erroPerfil ? "O plano não foi gravado. Abra a ficha do membro e escolha o plano de novo." : undefined,
+  };
 }
 
 export async function reenviarConvite(membroId: string): Promise<ResultadoSimples> {
@@ -94,10 +103,11 @@ export async function reenviarConvite(membroId: string): Promise<ResultadoSimple
   if (!perfil?.email) return { ok: false, erro: "Membro não encontrado." };
 
   const { emailEnviado, linkEntrar } = await enviarConvite(membroId, perfil.nome, perfil.email);
-  await criarClienteServico()
+  const { error: erroPerfil } = await criarClienteServico()
     .from("perfis")
     .update({ convidado_em: new Date().toISOString(), convidado_por: usuario.id })
     .eq("id", membroId);
+  if (erroPerfil) console.error("[convite] falha ao gravar data do convite", { codigo: erroPerfil.code });
 
   revalidatePath(`/equipe/membros/${membroId}`);
   return emailEnviado
