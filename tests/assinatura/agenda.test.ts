@@ -39,3 +39,33 @@ describe("/assinar: link do momento (horário de Brasília)", () => {
     for (const f of AGENDA) expect(f.destino).toMatch(/^https:\/\//);
   });
 });
+
+describe("oferta da página de assinatura", async () => {
+  const { ofertaVigente } = await import("@/lib/assinatura/agenda");
+
+  it("antes da abertura não há oferta (vai para o grupo)", () => {
+    expect(ofertaVigente(new Date("2026-12-09T20:00:00-03:00"))).toBeNull();
+  });
+
+  it("dia 9: 3x de R$ 248,50, termina à meia-noite, amanhã 3x de R$ 298,20", () => {
+    const o = ofertaVigente(new Date("2026-12-09T21:00:00-03:00"))!;
+    expect(o.faixa.rotulo).toBe("Lançamento 50%");
+    expect(o.parcela).toBe(248.5);
+    expect(o.terminaEm?.toISOString()).toBe(new Date("2026-12-10T00:00:00-03:00").toISOString());
+    expect(o.proxima).toEqual({ rotulo: "Lançamento 40%", parcela: 298.2 });
+  });
+
+  it("dia 13: último dia, depois vem a mensal de R$ 497", () => {
+    const o = ofertaVigente(new Date("2026-12-13T10:00:00-03:00"))!;
+    expect(o.parcela).toBe(447.3);
+    expect(o.proxima).toEqual({ rotulo: "Assinatura mensal R$ 497", parcela: 497 });
+  });
+
+  it("depois do lançamento: mensal sem prazo", () => {
+    const o = ofertaVigente(new Date("2027-01-10T10:00:00-03:00"))!;
+    expect(o.faixa.ciclo).toBe("mensal");
+    expect(o.parcela).toBe(497);
+    expect(o.terminaEm).toBeNull();
+    expect(o.proxima).toBeNull();
+  });
+});

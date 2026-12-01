@@ -19,7 +19,7 @@ Regras do projeto em [`CLAUDE.md`](CLAUDE.md); escopo da primeira entrega em [`d
 
 ## Pagamentos (Asaas)
 
-- `/assinar` (e `nexiavs.com.br/assinar`) manda para o grupo do WhatsApp até 9/12 20h29, para o link de desconto
+- `/assinar` (e `nexiavs.com.br/assinar`) manda para o grupo do WhatsApp até 9/12 20h29; depois mostra a página de oferta com a condição do dia, o prazo e o botão para o link de desconto
   do dia até 13/12 e, depois, para a assinatura mensal. Agenda e links em `src/lib/assinatura/agenda.ts`.
 - O Asaas avisa os pagamentos em `/api/asaas/webhook`. Pagamento confirmado de um dos links da NEXIA cria a conta
   do membro (plano NEXIA), manda o e-mail de acesso e registra a assinatura. Pagamentos de outros produtos são
