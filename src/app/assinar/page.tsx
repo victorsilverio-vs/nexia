@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { faixaVigente, ofertaVigente } from "@/lib/assinatura/agenda";
+import { podeCadastrarMembros } from "@/lib/auth/papeis";
+import { obterUsuarioAtual } from "@/lib/auth/sessao";
 import estilos from "./assinar.module.css";
 
 // Sempre calculada na hora: preço, prazo e link mudam sozinhos conforme a agenda.
@@ -37,10 +39,30 @@ const RECEBE = [
   { titulo: "Hub de parceiros e conexões", texto: "Profissionais e membros do ecossistema, apresentados quando o seu projeto precisa deles." },
 ];
 
-export default function PaginaAssinar() {
-  const agora = new Date();
+/** Admin e equipe podem ver a página como ela estará numa data: /assinar?previa=2026-12-09T21:00:00-03:00 */
+async function dataDaPrevia(previa: string | undefined): Promise<Date | null> {
+  if (!previa || previa.length > 40) return null;
+  const data = previa === "agora" ? new Date() : new Date(previa);
+  if (Number.isNaN(data.getTime())) return null;
+  const usuario = await obterUsuarioAtual().catch(() => null);
+  return usuario && podeCadastrarMembros(usuario.papel) ? data : null;
+}
+
+export default async function PaginaAssinar({ searchParams }: { searchParams: Promise<{ previa?: string }> }) {
+  const { previa } = await searchParams;
+  const dataPrevia = await dataDaPrevia(previa);
+  const agora = dataPrevia ?? new Date();
   const oferta = ofertaVigente(agora);
-  if (!oferta) redirect(faixaVigente(agora).destino);
+  if (!oferta) {
+    if (dataPrevia) {
+      return (
+        <p className={estilos.faixaPrevia}>
+          Prévia: nessa data, quem abre /assinar vai direto para o grupo do WhatsApp.
+        </p>
+      );
+    }
+    redirect(faixaVigente(agora).destino);
+  }
 
   const { faixa, parcela, terminaEm, proxima } = oferta;
   const lancamento = faixa.ciclo === "lancamento_3m";
@@ -48,6 +70,13 @@ export default function PaginaAssinar() {
 
   return (
     <div className={estilos.pagina}>
+      {dataPrevia ? (
+        <p className={estilos.faixaPrevia}>
+          Prévia de como a página fica em{" "}
+          {dataPrevia.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}. Só
+          admin e equipe veem esta faixa.
+        </p>
+      ) : null}
       <header className={estilos.topo}>
         <div className={estilos.wrap}>
           <a href="https://www.nexiavs.com.br" className={estilos.marca}>

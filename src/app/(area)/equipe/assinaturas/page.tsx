@@ -37,6 +37,15 @@ type Evento = {
   membro_id: string | null;
 };
 
+const PREVIAS = [
+  { rotulo: "hoje", data: "agora" },
+  { rotulo: "9/12 às 20h", data: "2026-12-09T20:00:00-03:00" },
+  { rotulo: "9/12 às 21h (50%)", data: "2026-12-09T21:00:00-03:00" },
+  { rotulo: "10/12 (40%)", data: "2026-12-10T12:00:00-03:00" },
+  { rotulo: "13/12 (10%)", data: "2026-12-13T12:00:00-03:00" },
+  { rotulo: "a partir de 14/12", data: "2026-12-14T12:00:00-03:00" },
+];
+
 const um = (p: Perfil) => (Array.isArray(p) ? p[0] : p);
 const dia = (iso: string | null) => formatarData(iso).slice(0, 10);
 
@@ -70,6 +79,18 @@ export default async function PaginaAssinaturas() {
   return (
     <>
       <h1 className={estilos.titulo}>Assinaturas</h1>
+
+      <p className={estilosEquipe.detalhe} style={{ marginBottom: 24 }}>
+        Prévia da página de oferta (/assinar):{" "}
+        {PREVIAS.map((p, i) => (
+          <span key={p.data}>
+            {i ? " · " : ""}
+            <a href={`/assinar?previa=${encodeURIComponent(p.data)}`} target="_blank" rel="noreferrer">
+              {p.rotulo}
+            </a>
+          </span>
+        ))}
+      </p>
 
       {comErro.length ? (
         <section className={estilosEquipe.mensagemErro} style={{ marginBottom: 24 }}>
