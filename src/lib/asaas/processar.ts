@@ -1,0 +1,150 @@
+import "server-only";
+import { buscarClienteAsaas } from "./api";
+import { decidir, venceEm, type AvisoAsaas } from "./webhook";
+import { enviarEmail } from "@/lib/email/enviar";
+import { emailPagamentoConfirmado } from "@/lib/email/modelos";
+import { normalizarWhatsapp } from "@/lib/membros/validacao";
+import { criarClienteServico } from "@/lib/supabase/servico";
+
+export type Resultado = { ok: boolean; resultado: string };
+
+/**
+ * Processa um aviso de pagamento do Asaas. Pode ser chamado de novo para o mesmo evento
+ * (o Asaas repete avisos): o que já foi feito não é refeito.
+ * Retorna ok=false só em falha inesperada, para o Asaas tentar de novo.
+ */
+export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Promise<Resultado> {
+  const db = criarClienteServico();
+
+  // 1. Registra o aviso uma vez só.
+  const { error: erroInsercao } = await db.from("pagamentos_eventos").upsert(
+    {
+      evento_id: aviso.eventoId,
+      tipo: aviso.tipo,
+      pagamento_id: aviso.pagamentoId,
+      cliente_id: aviso.clienteId,
+      link_pagamento: aviso.linkPagamento,
+      valor: aviso.valor,
+      parcelamento_id: aviso.parcelamentoId,
+    },
+    { onConflict: "evento_id", ignoreDuplicates: true },
+  );
+  if (erroInsercao) return { ok: false, resultado: `falha ao registrar aviso (${erroInsercao.code})` };
+
+  const { data: registro } = await db
+    .from("pagamentos_eventos")
+    .select("processado_em")
+    .eq("evento_id", aviso.eventoId)
+    .single();
+  if (registro?.processado_em) return { ok: true, resultado: "aviso já processado" };
+
+  const concluir = async (campos: { resultado?: string; erro?: string; membro_id?: string }) => {
+    await db
+      .from("pagamentos_eventos")
+      .update({ ...campos, processado_em: campos.erro ? null : new Date().toISOString() })
+      .eq("evento_id", aviso.eventoId);
+  };
+
+  // 2. Interessa?
+  const decisao = decidir(aviso);
+  if (decisao.acao === "ignorar") {
+    await concluir({ resultado: `ignorado: ${decisao.motivo}` });
+    return { ok: true, resultado: decisao.motivo };
+  }
+  const { faixa } = decisao;
+  const agora = new Date();
+
+  try {
+    // 3. Cliente que já tem assinatura: só registra o pagamento (2ª, 3ª parcela, mensalidade).
+    const { data: existente } = await db
+      .from("assinaturas")
+      .select("id, membro_id")
+      .eq("asaas_cliente_id", aviso.clienteId!)
+      .maybeSingle();
+    if (existente) {
+      await db
+        .from("assinaturas")
+        .update({ ultimo_pagamento_em: agora.toISOString(), status: "ativa" })
+        .eq("id", existente.id);
+      await concluir({ resultado: "pagamento registrado em assinatura existente", membro_id: existente.membro_id });
+      return { ok: true, resultado: "pagamento registrado" };
+    }
+
+    // 4. Primeiro pagamento: quem pagou?
+    const cliente = await buscarClienteAsaas(aviso.clienteId!);
+    if (!cliente.email) {
+      await concluir({ erro: "cliente do Asaas sem e-mail: cadastrar o membro à mão" });
+      return { ok: true, resultado: "cliente sem e-mail" };
+    }
+
+    // 5. Membro já existe (fundador, ou cadastrado pela equipe)? Senão, cria a conta.
+    let membroId: string | null = null;
+    let contaNova = false;
+    const { data: perfil } = await db.from("perfis").select("id").eq("email", cliente.email).maybeSingle();
+    if (perfil) {
+      membroId = perfil.id;
+    } else {
+      const whatsapp = normalizarWhatsapp(cliente.telefone ?? "");
+      const { data: criado, error } = await db.auth.admin.createUser({
+        email: cliente.email,
+        email_confirm: true,
+        user_metadata: { nome: cliente.nome, whatsapp: whatsapp === "invalido" ? null : whatsapp },
+      });
+      if (error || !criado.user) {
+        // Outro aviso do mesmo pagamento pode ter criado a conta agora há pouco.
+        const { data: deNovo } = await db.from("perfis").select("id").eq("email", cliente.email).maybeSingle();
+        if (!deNovo) throw new Error(`falha ao criar conta (${error?.code ?? "sem código"})`);
+        membroId = deNovo.id;
+      } else {
+        membroId = criado.user.id;
+        contaNova = true;
+      }
+    }
+
+    // 6. Plano NEXIA e data do convite.
+    await db
+      .from("perfis")
+      .update({ plano_assinatura: "nexia", ...(contaNova ? { convidado_em: agora.toISOString() } : {}) })
+      .eq("id", membroId);
+
+    // 7. Assinatura.
+    const { error: erroAssinatura } = await db.from("assinaturas").upsert(
+      {
+        membro_id: membroId,
+        asaas_cliente_id: aviso.clienteId!,
+        ciclo: faixa.ciclo,
+        origem: faixa.rotulo,
+        valor_total: faixa.valorTotal ?? aviso.valor,
+        parcelas: faixa.parcelas ?? null,
+        iniciada_em: agora.toISOString(),
+        vence_em: venceEm(faixa.ciclo, agora)?.toISOString() ?? null,
+        ultimo_pagamento_em: agora.toISOString(),
+        status: "ativa",
+      },
+      { onConflict: "asaas_cliente_id", ignoreDuplicates: true },
+    );
+    if (erroAssinatura) throw new Error(`falha ao gravar assinatura (${erroAssinatura.code})`);
+
+    // 8. E-mail de boas-vindas com o acesso.
+    const { assunto, html } = emailPagamentoConfirmado(cliente.nome, `${urlEntrar}?email=${encodeURIComponent(cliente.email)}`);
+    const envio = await enviarEmail(cliente.email, assunto, html);
+    await db.from("notificacoes").insert({
+      destinatario_id: membroId,
+      gatilho: "pagamento_confirmado",
+      canal: "email",
+      enviada_em: envio.enviado ? new Date().toISOString() : null,
+      erro: envio.enviado ? null : envio.motivo,
+    });
+
+    await concluir({
+      resultado: `${contaNova ? "membro criado" : "assinatura ligada a membro existente"} (${faixa.rotulo})${envio.enviado ? "" : "; e-mail não saiu"}`,
+      membro_id: membroId!,
+    });
+    return { ok: true, resultado: contaNova ? "membro criado" : "assinatura ligada" };
+  } catch (e) {
+    const mensagem = e instanceof Error ? e.message : "erro desconhecido";
+    console.error("[asaas] falha ao processar aviso", { evento: aviso.eventoId, mensagem });
+    await concluir({ erro: mensagem.slice(0, 300) });
+    return { ok: false, resultado: mensagem };
+  }
+}

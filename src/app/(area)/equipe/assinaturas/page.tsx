@@ -1,0 +1,132 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { exigirUsuario } from "@/lib/auth/sessao";
+import { formatarData } from "@/lib/dossie/carregar";
+import { formatarMoeda } from "@/lib/dossie/validacao";
+import { criarClienteServidor } from "@/lib/supabase/servidor";
+import estilos from "../../paginas.module.css";
+import estilosEquipe from "../equipe.module.css";
+
+export const metadata: Metadata = { title: "Assinaturas" };
+
+type Perfil = { nome: string; email: string | null } | { nome: string; email: string | null }[] | null;
+
+type Assinatura = {
+  id: number;
+  membro_id: string;
+  ciclo: "lancamento_3m" | "mensal";
+  origem: string;
+  valor_total: number | null;
+  parcelas: number | null;
+  iniciada_em: string;
+  vence_em: string | null;
+  ultimo_pagamento_em: string | null;
+  status: string;
+  perfis: Perfil;
+};
+
+type Evento = {
+  id: number;
+  tipo: string;
+  valor: number | null;
+  resultado: string | null;
+  erro: string | null;
+  recebido_em: string;
+  membro_id: string | null;
+};
+
+const um = (p: Perfil) => (Array.isArray(p) ? p[0] : p);
+const dia = (iso: string | null) => formatarData(iso).slice(0, 10);
+
+/** Vence nos próximos 30 dias (hora de mandar o link da mensalidade). */
+function venceEmBreve(iso: string | null): boolean {
+  return Boolean(iso) && new Date(iso!).getTime() - Date.now() < 30 * 24 * 3600 * 1000;
+}
+
+export default async function PaginaAssinaturas() {
+  await exigirUsuario(["admin", "equipe"]);
+  const supabase = await criarClienteServidor();
+
+  const [{ data: assinaturas }, { data: eventos }] = await Promise.all([
+    supabase
+      .from("assinaturas")
+      .select(
+        "id, membro_id, ciclo, origem, valor_total, parcelas, iniciada_em, vence_em, ultimo_pagamento_em, status, perfis(nome, email)",
+      )
+      .order("iniciada_em", { ascending: false }),
+    supabase
+      .from("pagamentos_eventos")
+      .select("id, tipo, valor, resultado, erro, recebido_em, membro_id")
+      .order("recebido_em", { ascending: false })
+      .limit(50),
+  ]);
+
+  const lista = (assinaturas ?? []) as Assinatura[];
+  const avisos = (eventos ?? []) as Evento[];
+  const comErro = avisos.filter((e) => e.erro);
+
+  return (
+    <>
+      <h1 className={estilos.titulo}>Assinaturas</h1>
+
+      {comErro.length ? (
+        <section className={estilosEquipe.mensagemErro} style={{ marginBottom: 24 }}>
+          <strong>Pagamentos que precisam de atenção ({comErro.length})</strong>
+          <ul style={{ margin: "8px 0 0", paddingLeft: 18 }}>
+            {comErro.map((e) => (
+              <li key={e.id}>
+                {dia(e.recebido_em)} · {e.valor ? formatarMoeda(e.valor) : "sem valor"} · {e.erro}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {lista.length ? (
+        <ul className={estilosEquipe.lista}>
+          {lista.map((a) => {
+            const p = um(a.perfis);
+            const venceLogo = venceEmBreve(a.vence_em);
+            return (
+              <li key={a.id}>
+                <Link href={`/equipe/membros/${a.membro_id}`} className={estilosEquipe.linha}>
+                  <span className={estilosEquipe.nome}>{p?.nome || p?.email}</span>
+                  <span className={estilosEquipe.detalhe}>
+                    {a.origem}
+                    {a.valor_total ? ` · ${formatarMoeda(a.valor_total)}` : ""}
+                    {a.parcelas && a.parcelas > 1 ? ` em até ${a.parcelas}x` : ""} · desde {dia(a.iniciada_em)}
+                  </span>
+                  <span className={venceLogo ? estilosEquipe.situacaoDestaque : estilosEquipe.detalhe}>
+                    {a.ciclo === "lancamento_3m"
+                      ? `Condição de lançamento até ${dia(a.vence_em)}; depois, R$ 497/mês`
+                      : "Assinatura mensal"}
+                    {a.status !== "ativa" ? ` · ${a.status}` : ""}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className={estilos.vazio}>Nenhuma assinatura ainda. Elas aparecem aqui assim que o Asaas confirmar um pagamento.</p>
+      )}
+
+      <h2 className={estilosEquipe.subtitulo}>Últimos avisos do Asaas</h2>
+      {avisos.length ? (
+        <ul className={estilosEquipe.lista}>
+          {avisos.map((e) => (
+            <li key={e.id} className={estilosEquipe.linha}>
+              <span className={estilosEquipe.detalhe}>
+                {formatarData(e.recebido_em)} · {e.tipo}
+                {e.valor ? ` · ${formatarMoeda(e.valor)}` : ""}
+              </span>
+              <span className={e.erro ? estilosEquipe.erroCampo : estilosEquipe.detalhe}>{e.erro ?? e.resultado ?? "em processamento"}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={estilos.vazio}>Nenhum aviso recebido ainda.</p>
+      )}
+    </>
+  );
+}

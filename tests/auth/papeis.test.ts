@@ -41,6 +41,8 @@ describe("acesso a rotas por papel", () => {
     expect(rotaPublica("/auth/confirmar")).toBe(true);
     expect(rotaPublica("/privacidade")).toBe(true);
     expect(rotaPublica("/assinar")).toBe(true);
+    expect(rotaPublica("/api/asaas/webhook")).toBe(true);
+    expect(rotaPublica("/api/outra")).toBe(false);
     expect(rotaPublica("/")).toBe(false);
     expect(rotaPublica("/entrarx")).toBe(false);
   });
@@ -66,8 +68,8 @@ describe("ações por papel", () => {
 describe("menu", () => {
   it("cada papel vê só o que pode abrir", () => {
     expect(menuPara("membro").map((i) => i.href)).toEqual(["/", "/dossie"]);
-    expect(menuPara("equipe").map((i) => i.href)).toEqual(["/", "/equipe"]);
-    expect(menuPara("admin").map((i) => i.href)).toEqual(["/", "/equipe", "/mesa"]);
+    expect(menuPara("equipe").map((i) => i.href)).toEqual(["/", "/equipe", "/equipe/assinaturas"]);
+    expect(menuPara("admin").map((i) => i.href)).toEqual(["/", "/equipe", "/equipe/assinaturas", "/mesa"]);
   });
 });
 

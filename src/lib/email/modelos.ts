@@ -30,3 +30,18 @@ export function emailConvite(nome: string, urlEntrar: string): { assunto: string
     ),
   };
 }
+
+export function emailPagamentoConfirmado(nome: string, urlEntrar: string): { assunto: string; html: string } {
+  const primeiroNome = escapar(nome.trim().split(/\s+/)[0] ?? "");
+  return {
+    assunto: "Pagamento confirmado: seu acesso à NEXIA está pronto",
+    html: moldura(
+      primeiroNome ? `${primeiroNome}, bem-vindo à NEXIA` : "Bem-vindo à NEXIA",
+      `<p style="margin:0 0 12px;line-height:1.5">Recebemos o seu pagamento e o seu acesso à plataforma está liberado.</p>
+       <p style="margin:0 0 12px;line-height:1.5">O primeiro passo é preencher o seu dossiê: é a partir dele que montamos o seu plano de ação na reunião com o Victor.</p>
+       <p style="margin:0;line-height:1.5">Para entrar, use este mesmo e-mail. Não tem senha: a cada acesso enviamos um link.</p>`,
+      { texto: "Entrar na NEXIA", url: urlEntrar },
+      "Dúvidas? Fale com a equipe NEXIA pelo WhatsApp.",
+    ),
+  };
+}

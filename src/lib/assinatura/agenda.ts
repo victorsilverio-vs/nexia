@@ -6,18 +6,28 @@
  * até o `inicio` da próxima; a última vale para sempre.
  */
 
-export type Faixa = { inicio: string; destino: string; rotulo: string };
+export type CicloAssinatura = "lancamento_3m" | "mensal";
+
+export type Faixa = {
+  inicio: string;
+  destino: string;
+  rotulo: string;
+  /** Só faixas de pagamento (links do Asaas) têm ciclo e valores. */
+  ciclo?: CicloAssinatura;
+  valorTotal?: number;
+  parcelas?: number;
+};
 
 const GRUPO_WHATSAPP = "https://chat.whatsapp.com/H298uWOEuJZ1dox3rUaKmJ";
 
 export const AGENDA: Faixa[] = [
   { inicio: "2000-01-01T00:00:00-03:00", destino: GRUPO_WHATSAPP, rotulo: "Antes da abertura: grupo da live" },
-  { inicio: "2026-12-09T20:30:00-03:00", destino: "https://www.asaas.com/c/78l36cbtjrquuc7l", rotulo: "Lançamento 50%" },
-  { inicio: "2026-12-10T00:00:00-03:00", destino: "https://www.asaas.com/c/qp5drpqryp8ccnd8", rotulo: "Lançamento 40%" },
-  { inicio: "2026-12-11T00:00:00-03:00", destino: "https://www.asaas.com/c/b0ycmo4shgsbcj8h", rotulo: "Lançamento 30%" },
-  { inicio: "2026-12-12T00:00:00-03:00", destino: "https://www.asaas.com/c/dgril81tu2fwupb8", rotulo: "Lançamento 20%" },
-  { inicio: "2026-12-13T00:00:00-03:00", destino: "https://www.asaas.com/c/d1mal9ojfe9q9jxp", rotulo: "Lançamento 10%" },
-  { inicio: "2026-12-14T00:00:00-03:00", destino: "https://www.asaas.com/c/a29sevxpmglinqwy", rotulo: "Assinatura mensal R$ 497" },
+  { inicio: "2026-12-09T20:30:00-03:00", destino: "https://www.asaas.com/c/78l36cbtjrquuc7l", rotulo: "Lançamento 50%", ciclo: "lancamento_3m", valorTotal: 745.5, parcelas: 3 },
+  { inicio: "2026-12-10T00:00:00-03:00", destino: "https://www.asaas.com/c/qp5drpqryp8ccnd8", rotulo: "Lançamento 40%", ciclo: "lancamento_3m", valorTotal: 894.6, parcelas: 3 },
+  { inicio: "2026-12-11T00:00:00-03:00", destino: "https://www.asaas.com/c/b0ycmo4shgsbcj8h", rotulo: "Lançamento 30%", ciclo: "lancamento_3m", valorTotal: 1043.7, parcelas: 3 },
+  { inicio: "2026-12-12T00:00:00-03:00", destino: "https://www.asaas.com/c/dgril81tu2fwupb8", rotulo: "Lançamento 20%", ciclo: "lancamento_3m", valorTotal: 1192.8, parcelas: 3 },
+  { inicio: "2026-12-13T00:00:00-03:00", destino: "https://www.asaas.com/c/d1mal9ojfe9q9jxp", rotulo: "Lançamento 10%", ciclo: "lancamento_3m", valorTotal: 1341.9, parcelas: 3 },
+  { inicio: "2026-12-14T00:00:00-03:00", destino: "https://www.asaas.com/c/a29sevxpmglinqwy", rotulo: "Assinatura mensal R$ 497", ciclo: "mensal", valorTotal: 497, parcelas: 1 },
 ];
 
 export function faixaVigente(agora: Date, agenda: Faixa[] = AGENDA): Faixa {
@@ -26,4 +36,16 @@ export function faixaVigente(agora: Date, agenda: Faixa[] = AGENDA): Faixa {
     if (agora.getTime() >= new Date(faixa.inicio).getTime()) vigente = faixa;
   }
   return vigente;
+}
+
+/** Identificador do link do Asaas: o trecho depois de /c/ no endereço (é o mesmo id que o Asaas manda no aviso). */
+export function idLinkAsaas(url: string): string | null {
+  const m = url.match(/asaas\.com\/c\/([A-Za-z0-9_-]+)/);
+  return m ? m[1] : null;
+}
+
+/** Faixa de pagamento correspondente a um link do Asaas, ou null se o link não é da NEXIA. */
+export function faixaPorLinkAsaas(linkId: string | null | undefined, agenda: Faixa[] = AGENDA): Faixa | null {
+  if (!linkId) return null;
+  return agenda.find((f) => f.ciclo && idLinkAsaas(f.destino) === linkId) ?? null;
 }

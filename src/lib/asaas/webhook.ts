@@ -1,0 +1,82 @@
+/**
+ * Leitura do aviso (webhook) do Asaas. Funções puras, testadas.
+ * Formato: { id: "evt_...", event: "PAYMENT_CONFIRMED", payment: { id, customer, paymentLink, value, installment, ... } }
+ */
+import { timingSafeEqual } from "node:crypto";
+import { faixaPorLinkAsaas, type CicloAssinatura, type Faixa } from "@/lib/assinatura/agenda";
+
+/** Eventos que significam dinheiro confirmado (cartão aprovado ou Pix/boleto compensado). */
+export const EVENTOS_DE_PAGAMENTO = ["PAYMENT_CONFIRMED", "PAYMENT_RECEIVED"] as const;
+
+export type AvisoAsaas = {
+  eventoId: string;
+  tipo: string;
+  pagamentoId: string | null;
+  clienteId: string | null;
+  linkPagamento: string | null;
+  valor: number | null;
+  parcelamentoId: string | null;
+};
+
+/** Confere o token combinado (cabeçalho asaas-access-token) em tempo constante. */
+export function tokenValido(recebido: string | null, esperado: string | undefined): boolean {
+  if (!recebido || !esperado) return false;
+  const a = Buffer.from(recebido);
+  const b = Buffer.from(esperado);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+const texto = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 200) : null);
+
+export function lerAviso(corpo: unknown): AvisoAsaas | null {
+  if (typeof corpo !== "object" || corpo === null) return null;
+  const c = corpo as Record<string, unknown>;
+  const pagamento = (typeof c.payment === "object" && c.payment !== null ? c.payment : {}) as Record<string, unknown>;
+  const eventoId = texto(c.id);
+  const tipo = texto(c.event);
+  if (!eventoId || !tipo) return null;
+  return {
+    eventoId,
+    tipo,
+    pagamentoId: texto(pagamento.id),
+    clienteId: texto(pagamento.customer),
+    linkPagamento: texto(pagamento.paymentLink),
+    valor: typeof pagamento.value === "number" && Number.isFinite(pagamento.value) ? pagamento.value : null,
+    parcelamentoId: texto(pagamento.installment),
+  };
+}
+
+export type Decisao =
+  | { acao: "ignorar"; motivo: string }
+  | { acao: "processar"; faixa: Faixa & { ciclo: CicloAssinatura } };
+
+/** O que fazer com um aviso, antes de olhar o banco. */
+export function decidir(aviso: AvisoAsaas): Decisao {
+  if (!(EVENTOS_DE_PAGAMENTO as readonly string[]).includes(aviso.tipo)) {
+    return { acao: "ignorar", motivo: `evento ${aviso.tipo} não libera acesso` };
+  }
+  if (!aviso.clienteId) return { acao: "ignorar", motivo: "aviso sem cliente" };
+  const faixa = faixaPorLinkAsaas(aviso.linkPagamento) ?? faixaDeTeste(aviso.linkPagamento);
+  if (!faixa || !faixa.ciclo) {
+    return { acao: "ignorar", motivo: "pagamento não veio de um link da NEXIA" };
+  }
+  return { acao: "processar", faixa: faixa as Faixa & { ciclo: CicloAssinatura } };
+}
+
+/** Fim do acesso pago no lançamento: 3 meses depois do primeiro pagamento. Mensal: sem data. */
+export function venceEm(ciclo: CicloAssinatura, inicio: Date): Date | null {
+  if (ciclo !== "lancamento_3m") return null;
+  const d = new Date(inicio);
+  d.setMonth(d.getMonth() + 3);
+  return d;
+}
+
+/**
+ * Link de teste (ex.: R$ 5) para conferir o fluxo inteiro em produção com um pagamento real.
+ * Configurado na variável ASAAS_LINK_TESTE com o id do link (o trecho depois de /c/).
+ * Cria a conta como assinatura mensal; depois do teste, apague a variável.
+ */
+export function faixaDeTeste(linkId: string | null, idTeste = process.env.ASAAS_LINK_TESTE): Faixa | null {
+  if (!linkId || !idTeste || linkId !== idTeste.trim()) return null;
+  return { inicio: "2000-01-01T00:00:00-03:00", destino: "", rotulo: "Teste", ciclo: "mensal", parcelas: 1 };
+}

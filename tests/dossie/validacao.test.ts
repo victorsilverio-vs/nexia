@@ -156,3 +156,11 @@ describe("pendências e progresso", () => {
     expect(todosAnexos({ empreendimentos: [{ id: "item-0001", arquivos: [anexo] }] })).toEqual([anexo]);
   });
 });
+
+describe("formato de moeda", () => {
+  it("mostra centavos só quando há", async () => {
+    const { formatarMoeda } = await import("@/lib/dossie/validacao");
+    expect(formatarMoeda(745.5).replace(/\s/g, " ")).toBe("R$ 745,50");
+    expect(formatarMoeda(497).replace(/\s/g, " ")).toBe("R$ 497");
+  });
+});

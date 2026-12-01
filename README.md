@@ -17,6 +17,17 @@ Regras do projeto em [`CLAUDE.md`](CLAUDE.md); escopo da primeira entrega em [`d
 - Consentimentos guardados como histórico com data; registro de e-mails enviados sem dados pessoais.
 - Página `/privacidade` com um **rascunho** de política, que precisa de revisão jurídica.
 
+## Pagamentos (Asaas)
+
+- `/assinar` (e `nexiavs.com.br/assinar`) manda para o grupo do WhatsApp até 9/12 20h29, para o link de desconto
+  do dia até 13/12 e, depois, para a assinatura mensal. Agenda e links em `src/lib/assinatura/agenda.ts`.
+- O Asaas avisa os pagamentos em `/api/asaas/webhook`. Pagamento confirmado de um dos links da NEXIA cria a conta
+  do membro (plano NEXIA), manda o e-mail de acesso e registra a assinatura. Pagamentos de outros produtos são
+  ignorados. A equipe acompanha em **Assinaturas**, inclusive avisos que precisam de atenção.
+- Configuração no Asaas: *Integrações → Webhooks*, URL `https://app.nexiavs.com.br/api/asaas/webhook`,
+  API v3, token igual a `ASAAS_WEBHOOK_TOKEN`, eventos `PAYMENT_CONFIRMED` e `PAYMENT_RECEIVED`.
+- Lançamento: pagamento único de 3 meses. No fim, o membro precisa assinar a mensal (aviso automático: próxima fase).
+
 ## Rodar na sua máquina
 
 Pré-requisitos: Node 22 e Docker (para o Supabase local).
