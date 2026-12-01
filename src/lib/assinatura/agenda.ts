@@ -50,3 +50,31 @@ export function faixaPorLinkAsaas(linkId: string | null | undefined, agenda: Fai
   if (!linkId) return null;
   return agenda.find((f) => f.ciclo && idLinkAsaas(f.destino) === linkId) ?? null;
 }
+
+export type Oferta = {
+  faixa: Faixa;
+  /** Valor de cada parcela (lançamento) ou da mensalidade. */
+  parcela: number;
+  /** Quando esta condição deixa de valer (início da próxima faixa), ou null se não acaba. */
+  terminaEm: Date | null;
+  /** A próxima condição, se for pior (preço maior) que a atual. */
+  proxima: { rotulo: string; parcela: number } | null;
+};
+
+/** Oferta do momento, para a página de assinatura. Null antes da abertura (vai para o grupo). */
+export function ofertaVigente(agora: Date, agenda: Faixa[] = AGENDA): Oferta | null {
+  const faixa = faixaVigente(agora, agenda);
+  if (!faixa.ciclo || !faixa.valorTotal) return null;
+  const parcela = Math.round((faixa.valorTotal / (faixa.parcelas ?? 1)) * 100) / 100;
+  const i = agenda.indexOf(faixa);
+  const seguinte = agenda[i + 1];
+  return {
+    faixa,
+    parcela,
+    terminaEm: seguinte ? new Date(seguinte.inicio) : null,
+    proxima:
+      seguinte?.valorTotal
+        ? { rotulo: seguinte.rotulo, parcela: Math.round((seguinte.valorTotal / (seguinte.parcelas ?? 1)) * 100) / 100 }
+        : null,
+  };
+}

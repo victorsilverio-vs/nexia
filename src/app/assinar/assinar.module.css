@@ -1,0 +1,215 @@
+.pagina {
+  min-height: 100dvh;
+  background: var(--claro);
+  color: var(--preto);
+}
+
+.wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.topo {
+  background: var(--preto);
+  border-bottom: 1px solid #222;
+  padding: 20px 0;
+}
+
+.marca {
+  color: var(--claro);
+  text-decoration: none;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.marca span {
+  margin-left: 12px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #8c8880;
+}
+
+.hero {
+  background: var(--preto);
+  color: var(--claro);
+  padding: 64px 0 80px;
+}
+
+.heroGrade {
+  display: grid;
+  gap: 40px;
+  grid-template-columns: 1fr;
+  align-items: center;
+}
+
+.olho {
+  margin: 0 0 20px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--amarelo);
+}
+
+.hero h1 {
+  margin: 0 0 20px;
+  font-size: clamp(40px, 6vw, 72px);
+  line-height: 1.04;
+}
+
+.sub {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.5;
+  color: #cfcbc2;
+  max-width: 600px;
+}
+
+.cartaoPreco {
+  background: var(--claro);
+  color: var(--preto);
+  border-radius: 4px;
+  border-top: 5px solid var(--amarelo);
+  padding: 32px 24px;
+}
+
+.rotuloPreco {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: #7a6000;
+}
+
+.preco {
+  margin: 0;
+  font-size: 22px;
+}
+
+.preco strong {
+  font-size: 44px;
+  line-height: 1.1;
+}
+
+.total {
+  margin: 6px 0 0;
+  color: var(--cinza-700);
+}
+
+.depois {
+  margin: 12px 0 24px;
+  font-weight: 600;
+}
+
+.botao {
+  display: block;
+  box-sizing: border-box;
+  text-align: center;
+  background: var(--amarelo);
+  color: var(--preto);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 18px;
+  padding: 18px 24px;
+  border-radius: 4px;
+}
+
+.botao:hover {
+  background: var(--amarelo-escuro);
+}
+
+.botaoAuto {
+  display: inline-block;
+}
+
+.prazo {
+  margin: 16px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.seguro {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--cinza-700);
+}
+
+.secao {
+  padding: 72px 0;
+}
+
+.secaoClara {
+  background: #e9e6df;
+}
+
+.olhoEscuro {
+  margin: 0 0 32px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #7a6000;
+}
+
+.grade {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.item {
+  border-top: 5px solid var(--preto);
+  padding-top: 20px;
+}
+
+.item h2 {
+  margin: 0 0 8px;
+  font-size: 21px;
+}
+
+.item p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: #4a4740;
+}
+
+.passos {
+  margin: 0 0 32px;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 18px;
+  line-height: 1.5;
+  max-width: 760px;
+}
+
+.rodape {
+  background: var(--preto);
+  color: #8c8880;
+  padding: 28px 0 36px;
+  font-size: 14px;
+}
+
+.rodapeLinha {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rodape a {
+  color: var(--amarelo);
+}
+
+@media (min-width: 900px) {
+  .heroGrade {
+    grid-template-columns: 1.3fr 1fr;
+  }
+}
