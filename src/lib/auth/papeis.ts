@@ -27,7 +27,7 @@ export function ehPapel(valor: unknown): valor is Papel {
 }
 
 /** Rotas abertas, sem login. */
-const ROTAS_PUBLICAS = ["/entrar", "/auth", "/privacidade", "/assinar"];
+const ROTAS_PUBLICAS = ["/entrar", "/auth", "/privacidade", "/assinar", "/api/asaas/webhook"];
 
 /** Áreas restritas, do prefixo mais específico ao mais geral. */
 const AREAS_RESTRITAS: { prefixo: string; papeis: readonly Papel[] }[] = [
@@ -72,6 +72,7 @@ const MENU: (ItemMenu & { soPara?: readonly Papel[] })[] = [
   { href: "/", rotulo: "Início" },
   { href: "/dossie", rotulo: "Dossiê", soPara: ["membro"] },
   { href: "/equipe", rotulo: "Membros" },
+  { href: "/equipe/assinaturas", rotulo: "Assinaturas" },
   { href: "/mesa", rotulo: "Mesa do Victor" },
 ];
 
