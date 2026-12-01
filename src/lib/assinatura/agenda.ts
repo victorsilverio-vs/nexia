@@ -40,7 +40,8 @@ export function faixaVigente(agora: Date, agenda: Faixa[] = AGENDA): Faixa {
 
 /** Identificador do link do Asaas: o trecho depois de /c/ no endereço (é o mesmo id que o Asaas manda no aviso). */
 export function idLinkAsaas(url: string): string | null {
-  const m = url.match(/asaas\.com\/c\/([A-Za-z0-9_-]+)/);
+  // Aceita https://www.asaas.com/c/<id> e variações como https://www.asaas.com/000/c/<id>
+  const m = url.match(/asaas\.com\/(?:[^/?#]+\/)?c\/([A-Za-z0-9_-]+)/);
   return m ? m[1] : null;
 }
 
