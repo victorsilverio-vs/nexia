@@ -21,15 +21,19 @@ const moeda = (v: number) =>
     maximumFractionDigits: 2,
   });
 
-function quando(fim: Date): string {
+const diaEmSP = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+
+/** "hoje, 23h59" quando a condição acaba no mesmo dia; senão "quarta-feira, 09/12, 23h59". */
+function quando(fim: Date, agora: Date): string {
   const ultimoMinuto = new Date(fim.getTime() - 60_000);
+  if (diaEmSP(ultimoMinuto) === diaEmSP(agora)) return "hoje, 23h59";
   const dia = ultimoMinuto.toLocaleDateString("pt-BR", {
     timeZone: "America/Sao_Paulo",
     weekday: "long",
     day: "numeric",
     month: "numeric",
   });
-  return `${dia}, às 23h59`;
+  return `${dia}, 23h59`;
 }
 
 const RECEBE = [
@@ -100,12 +104,16 @@ export default async function PaginaAssinar({ searchParams }: { searchParams: Pr
             <div className={estilos.cartaoPreco}>
               {lancamento ? (
                 <>
-                  <p className={estilos.rotuloPreco}>3 primeiros meses</p>
+                  <p className={estilos.chamadaDesconto}>Hoje você entra com {desconto}% de desconto</p>
+                  <p className={estilos.precoCheio}>
+                    <s>3x de {moeda(497)}</s>
+                  </p>
                   <p className={estilos.preco}>
                     3x de <strong>{moeda(parcela)}</strong>
                   </p>
-                  <p className={estilos.total}>Total de {moeda(faixa.valorTotal!)} pelos 3 meses</p>
-                  <p className={estilos.depois}>Depois, {moeda(497)} por mês, sem fidelidade.</p>
+                  <p className={estilos.total}>
+                    Total de {moeda(faixa.valorTotal!)} pelos 3 primeiros meses. Depois, {moeda(497)} por mês, sem fidelidade.
+                  </p>
                 </>
               ) : (
                 <>
@@ -123,9 +131,13 @@ export default async function PaginaAssinar({ searchParams }: { searchParams: Pr
 
               {terminaEm ? (
                 <p className={estilos.prazo}>
-                  Condição válida até <strong>{quando(terminaEm)}</strong>.
+                  <strong>Só até {quando(terminaEm, agora)}.</strong>
                   {proxima ? (
-                    <> Depois, {proxima.parcela === 497 ? `${moeda(497)} por mês` : `3x de ${moeda(proxima.parcela)}`}.</>
+                    <>
+                      {" "}
+                      Amanhã o valor sobe para{" "}
+                      <strong>{proxima.parcela === 497 ? `${moeda(497)} por mês` : `3x de ${moeda(proxima.parcela)}`}</strong>.
+                    </>
                   ) : null}
                 </p>
               ) : null}
