@@ -148,3 +148,35 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
     return { ok: false, resultado: mensagem };
   }
 }
+
+/**
+ * Processa de novo um aviso que foi ignorado ou deu erro (ex.: configuração corrigida depois).
+ * Avisos que já criaram ou atualizaram uma assinatura não são reprocessados.
+ */
+export async function reprocessarEvento(eventoId: string, urlEntrar: string): Promise<Resultado> {
+  const db = criarClienteServico();
+  const { data: ev } = await db
+    .from("pagamentos_eventos")
+    .select("evento_id, tipo, pagamento_id, cliente_id, link_pagamento, valor, parcelamento_id, resultado, erro, processado_em")
+    .eq("evento_id", eventoId)
+    .maybeSingle();
+  if (!ev) return { ok: false, resultado: "aviso não encontrado" };
+
+  const podeRefazer = Boolean(ev.erro) || !ev.processado_em || (ev.resultado ?? "").startsWith("ignorado");
+  if (!podeRefazer) return { ok: false, resultado: "esse aviso já foi aplicado e não precisa ser processado de novo" };
+
+  await db.from("pagamentos_eventos").update({ processado_em: null, resultado: null, erro: null }).eq("evento_id", eventoId);
+
+  return processarAviso(
+    {
+      eventoId: ev.evento_id,
+      tipo: ev.tipo,
+      pagamentoId: ev.pagamento_id,
+      clienteId: ev.cliente_id,
+      linkPagamento: ev.link_pagamento,
+      valor: ev.valor === null ? null : Number(ev.valor),
+      parcelamentoId: ev.parcelamento_id,
+    },
+    urlEntrar,
+  );
+}

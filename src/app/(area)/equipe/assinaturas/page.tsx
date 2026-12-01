@@ -6,6 +6,7 @@ import { formatarMoeda } from "@/lib/dossie/validacao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "../../paginas.module.css";
 import estilosEquipe from "../equipe.module.css";
+import { BotaoReprocessar } from "./botao-reprocessar";
 
 export const metadata: Metadata = { title: "Assinaturas" };
 
@@ -27,6 +28,7 @@ type Assinatura = {
 
 type Evento = {
   id: number;
+  evento_id: string;
   tipo: string;
   valor: number | null;
   resultado: string | null;
@@ -56,7 +58,7 @@ export default async function PaginaAssinaturas() {
       .order("iniciada_em", { ascending: false }),
     supabase
       .from("pagamentos_eventos")
-      .select("id, tipo, valor, resultado, erro, recebido_em, membro_id")
+      .select("id, evento_id, tipo, valor, resultado, erro, recebido_em, membro_id")
       .order("recebido_em", { ascending: false })
       .limit(50),
   ]);
@@ -121,6 +123,7 @@ export default async function PaginaAssinaturas() {
                 {e.valor ? ` · ${formatarMoeda(e.valor)}` : ""}
               </span>
               <span className={e.erro ? estilosEquipe.erroCampo : estilosEquipe.detalhe}>{e.erro ?? e.resultado ?? "em processamento"}</span>
+              {e.erro || (e.resultado ?? "").startsWith("ignorado") ? <BotaoReprocessar eventoId={e.evento_id} /> : null}
             </li>
           ))}
         </ul>
