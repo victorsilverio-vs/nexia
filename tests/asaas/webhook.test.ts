@@ -79,3 +79,41 @@ describe("link de teste", () => {
     expect(faixaDeTeste(null, "teste123")).toBeNull();
   });
 });
+
+describe("aviso real do Asaas (formato conferido em produção)", () => {
+  // Cópia de um aviso real de PAYMENT_CONFIRMED, com ids trocados.
+  const real = {
+    id: "evt_teste&123",
+    event: "PAYMENT_CONFIRMED",
+    dateCreated: "2026-11-30 23:27:56",
+    account: { id: "conta", ownerId: null },
+    payment: {
+      object: "payment",
+      id: "pay_teste",
+      customer: "cus_teste",
+      checkoutSession: null,
+      paymentLink: "78l36cbtjrquuc7l",
+      value: 248.5,
+      netValue: 240,
+      billingType: "CREDIT_CARD",
+      status: "CONFIRMED",
+      installmentNumber: null,
+      creditCard: { creditCardNumber: "4300", creditCardBrand: "MASTERCARD" },
+    },
+  };
+
+  it("é lido e reconhecido como link da NEXIA", () => {
+    const a = lerAviso(real)!;
+    expect(a.linkPagamento).toBe("78l36cbtjrquuc7l");
+    expect(a.clienteId).toBe("cus_teste");
+    const d = decidir(a);
+    expect(d.acao).toBe("processar");
+    if (d.acao === "processar") expect(d.faixa.rotulo).toBe("Lançamento 50%");
+  });
+
+  it("endereço de link com prefixo /000/c/ também é reconhecido", () => {
+    expect(idLinkAsaas("https://www.asaas.com/000/c/inzlogl7v4ppl3wb")).toBe("inzlogl7v4ppl3wb");
+    expect(idLinkAsaas("https://www.asaas.com/c/78l36cbtjrquuc7l")).toBe("78l36cbtjrquuc7l");
+    expect(idLinkAsaas("https://www.asaas.com/i/0_abc")).toBeNull();
+  });
+});
