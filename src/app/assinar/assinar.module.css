@@ -213,3 +213,12 @@
     grid-template-columns: 1.3fr 1fr;
   }
 }
+
+.faixaPrevia {
+  margin: 0;
+  padding: 10px 16px;
+  background: var(--amarelo);
+  color: var(--preto);
+  font-weight: 700;
+  text-align: center;
+}
