@@ -66,6 +66,12 @@ export function CartaoPendencia({
           </>
         ) : null}
         {p.atribuidaA ? <> · delegada a {p.atribuidaA.nome}</> : null}
+        {podeDelegar && p.tipo === "dossie_enviado" && p.membro ? (
+          <>
+            {" · "}
+            <Link href={`/mesa/planejamentos/${p.membro.id}`}>Abrir planejamento</Link>
+          </>
+        ) : null}
       </p>
       <Detalhes d={p.detalhes} />
 

@@ -1,0 +1,190 @@
+.documento {
+  background: var(--branco);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--raio-cartao);
+  padding: 24px 20px;
+  line-height: 1.6;
+  max-width: 860px;
+}
+
+.capa {
+  border-bottom: 4px solid var(--amarelo);
+  padding-bottom: 16px;
+  margin-bottom: 8px;
+}
+
+.capa h1 {
+  margin: 4px 0;
+  font-size: 1.8rem;
+}
+
+.marca {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #7a6000;
+}
+
+.nome {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.meta {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: var(--cinza-700);
+}
+
+.documento h2 {
+  margin: 28px 0 8px;
+  font-size: 1.3rem;
+}
+
+.documento h3 {
+  margin: 18px 0 4px;
+  font-size: 1.05rem;
+}
+
+.documento h4 {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+}
+
+.documento p {
+  margin: 0 0 10px;
+}
+
+.documento ul,
+.documento ol {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+
+.nota {
+  font-size: 0.9rem;
+  color: var(--cinza-700);
+}
+
+.swot {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.swot > div {
+  padding: 12px;
+  background: var(--claro);
+  border-radius: var(--raio-cartao);
+}
+
+.tabelaRolagem {
+  overflow-x: auto;
+  margin: 0 0 12px;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.tabela th,
+.tabela td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--cinza-200);
+  text-align: left;
+  vertical-align: top;
+}
+
+.tabela th {
+  background: var(--preto);
+  color: var(--claro);
+  font-weight: 600;
+}
+
+.linhaMeta td {
+  background: #fff6d6;
+  font-weight: 700;
+}
+
+.etapas li.etapaAtual {
+  font-weight: 700;
+}
+
+.assinatura {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-top: 36px;
+}
+
+.assinatura img {
+  max-height: 72px;
+  max-width: 240px;
+}
+
+.linhaAssinatura {
+  display: block;
+  width: 240px;
+  height: 40px;
+  border-bottom: 1px solid var(--preto);
+  margin-bottom: 4px;
+}
+
+.assinatura span {
+  color: var(--cinza-700);
+  font-size: 0.9rem;
+}
+
+@media (min-width: 720px) {
+  .documento {
+    padding: 40px 48px;
+  }
+
+  .swot {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* PDF: imprime só o documento. */
+@media print {
+  :global(body) * {
+    visibility: hidden;
+  }
+
+  .documento,
+  .documento * {
+    visibility: visible;
+  }
+
+  .documento {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    border: none;
+    padding: 0;
+  }
+
+  .tabelaRolagem {
+    overflow: visible;
+  }
+
+  .documento section {
+    break-inside: auto;
+  }
+
+  .documento h2,
+  .documento h3 {
+    break-after: avoid;
+  }
+
+  .tabela tr {
+    break-inside: avoid;
+  }
+}

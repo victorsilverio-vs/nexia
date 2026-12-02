@@ -10,6 +10,8 @@ import estilos from "../paginas.module.css";
 import { AssistenteDossie } from "./assistente";
 
 export const metadata: Metadata = { title: "Dossiê" };
+// O envio dispara o rascunho da IA em segundo plano (after()); dá tempo para ele terminar.
+export const maxDuration = 300;
 
 export default async function PaginaDossie({ searchParams }: { searchParams: Promise<{ secao?: string }> }) {
   const usuario = await exigirUsuarioComTermo();

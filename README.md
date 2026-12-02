@@ -28,6 +28,20 @@ Regras do projeto em [`CLAUDE.md`](CLAUDE.md); escopo da primeira entrega em [`d
   Cada pendência pode ser resolvida, recusada (com resposta ao membro) ou **delegada** a alguém da equipe.
 - A equipe vê em **Pendências** só o que foi delegado a ela e resolve. Só o admin delega. Quem resolveu fica registrado.
 
+## Planejamento estratégico (um por membro)
+
+- Ao enviar o dossiê, nasce o rascunho do planejamento. Com `ANTHROPIC_API_KEY` configurada, a IA escreve o texto em segundo plano
+  (diagnóstico, missão, visão, posicionamento, terrenos, SWOT, plano de ação nas 7 etapas, KPIs, monitoramento). Sem a chave, ou se a IA falhar,
+  o Victor monta à mão: nada trava.
+- **Os números não vêm da IA.** A meta de patrimônio (custo de vida ideal ÷ rendimento mensal) e a trajetória de crescimento saem das
+  premissas que o Victor ajusta no editor (`src/lib/planejamento/trajetoria.ts`, testado com a tabela do plano do Dalmo).
+- **Mesa → Planejamentos** (só admin): editor com prévia, "Gerar de novo com a IA", publicar. Cada publicação vira uma versão imutável;
+  o membro só vê a versão publicada (menu **Planejamento**), recebe e-mail e pode baixar o PDF (Imprimir → Salvar como PDF).
+- **Como a IA aprende:** *Orientações para a IA* (regras do Victor, valem para os próximos rascunhos) e planejamentos publicados marcados
+  como referência. Cada sugestão da IA e a versão que o Victor publicou ficam em `aprovacoes`, para calibrar.
+- Para o dossiê não vão para a IA: CNPJ e anexos. Manual fixo da IA em `src/lib/planejamento/diretrizes.ts`.
+- Assinatura no PDF: coloque a imagem em `public/assinatura-victor.png` (sem ela, sai uma linha para assinar).
+
 ## Termo de Adesão (aceite eletrônico)
 
 - Na primeira entrada, o membro confere os dados (CPF/CNPJ vem do pagamento no Asaas), lê o termo já preenchido,

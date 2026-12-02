@@ -74,3 +74,21 @@ export function emailCopiaTermo(nome: string, termoHtml: string): { assunto: str
 </div>`,
   };
 }
+
+export function emailPlanejamentoPublicado(nome: string, url: string, versao: number): { assunto: string; html: string } {
+  const primeiroNome = escapar(nome.trim().split(/\s+/)[0] ?? "");
+  const revisao = versao > 1;
+  return {
+    assunto: revisao ? "Seu planejamento estratégico foi atualizado" : "Seu planejamento estratégico está pronto",
+    html: moldura(
+      revisao ? "Planejamento atualizado" : primeiroNome ? `${primeiroNome}, seu planejamento está pronto` : "Seu planejamento está pronto",
+      `<p style="margin:0;line-height:1.5">${
+        revisao
+          ? `O Victor publicou a versão ${versao} do seu planejamento estratégico.`
+          : "O Victor publicou o seu planejamento estratégico: diagnóstico, meta, trajetória de crescimento e o plano de ação dos próximos meses."
+      }</p>`,
+      { texto: "Ver o planejamento", url },
+      "Dúvidas? Leve para o próximo encontro ou fale com a equipe NEXIA.",
+    ),
+  };
+}
