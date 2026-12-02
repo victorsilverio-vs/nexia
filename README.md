@@ -40,6 +40,9 @@ Regras do projeto em [`CLAUDE.md`](CLAUDE.md); escopo da primeira entrega em [`d
 - **Como a IA aprende:** *Orientações para a IA* (regras do Victor, valem para os próximos rascunhos) e planejamentos publicados marcados
   como referência. Cada sugestão da IA e a versão que o Victor publicou ficam em `aprovacoes`, para calibrar.
 - Para o dossiê não vão para a IA: CNPJ e anexos. Manual fixo da IA em `src/lib/planejamento/diretrizes.ts`.
+- **Reunião de onboarding:** no planejamento do membro, "Editar dossiê com o membro" abre o mesmo formulário para o admin
+  editar junto com ele, mesmo depois de enviado (salva sozinho; fica registrado em `dossies.editado_por`). Empreendimento novo
+  vira empreendimento na hora. Depois, "Ir para o planejamento" → "Gerar de novo com a IA".
 - Assinatura no PDF: coloque a imagem em `public/assinatura-victor.png` (sem ela, sai uma linha para assinar).
 
 ## Termo de Adesão (aceite eletrônico)

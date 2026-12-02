@@ -14,7 +14,7 @@ import {
   type Valores,
 } from "@/lib/dossie/perguntas";
 import { dossieVazio, pendencias, progresso, visivel, type ItemLista, type Respostas } from "@/lib/dossie/validacao";
-import { enviarDossie, registrarConsentimento, salvarSecao } from "./acoes";
+import { enviarDossie, registrarConsentimento, salvarSecao, type ResultadoAcao } from "./acoes";
 
 type EstadoSalvamento = "ocioso" | "salvando" | "salvo" | "erro";
 
@@ -24,17 +24,19 @@ type Props = {
   consentimentosIniciais: MapaConsentimentos;
   secaoInicial?: string;
   devolvido: boolean;
+  /** Admin editando o dossiê de um membro na reunião (salva por outra ação, sem a etapa de envio). */
+  modoAdmin?: { nomeMembro: string; salvar: (secaoId: string, valores: unknown) => Promise<ResultadoAcao> };
 };
 
 const ESPERA_SALVAR_MS = 900;
 const ESPERA_NOVA_TENTATIVA_MS = 5000;
 
-export function AssistenteDossie({ membroId, respostasIniciais, consentimentosIniciais, secaoInicial, devolvido }: Props) {
+export function AssistenteDossie({ membroId, respostasIniciais, consentimentosIniciais, secaoInicial, devolvido, modoAdmin }: Props) {
   const router = useRouter();
   const [respostas, setRespostas] = useState<Respostas>(respostasIniciais);
   const [passo, setPasso] = useState(() => Math.max(0, SECOES.findIndex((s) => s.id === secaoInicial)));
   // Boas-vindas só para quem ainda não começou (e não chegou por um link direto para uma etapa).
-  const [mostrarBoasVindas, setMostrarBoasVindas] = useState(() => !secaoInicial && dossieVazio(respostasIniciais));
+  const [mostrarBoasVindas, setMostrarBoasVindas] = useState(() => !modoAdmin && !secaoInicial && dossieVazio(respostasIniciais));
   const [salvamento, setSalvamento] = useState<EstadoSalvamento>("ocioso");
   const [erroSalvar, setErroSalvar] = useState<string | null>(null);
 
@@ -44,6 +46,7 @@ export function AssistenteDossie({ membroId, respostasIniciais, consentimentosIn
   const salvandoAgora = useRef<Promise<void> | null>(null);
   // Referência estável para a nova tentativa agendada chamar a versão atual da função.
   const salvarRef = useRef<() => Promise<void>>(async () => {});
+  const salvarSecaoRef = useRef(modoAdmin?.salvar ?? salvarSecao);
 
   const salvarPendentes = useCallback(async () => {
     if (temporizador.current) clearTimeout(temporizador.current);
@@ -55,7 +58,7 @@ export function AssistenteDossie({ membroId, respostasIniciais, consentimentosIn
       setSalvamento("salvando");
       for (const secaoId of Array.from(sujas.current)) {
         sujas.current.delete(secaoId);
-        const resultado = await salvarSecao(secaoId, respostasRef.current[secaoId]).catch(() => ({
+        const resultado = await salvarSecaoRef.current(secaoId, respostasRef.current[secaoId]).catch(() => ({
           ok: false as const,
           erro: "Sem conexão. Tentaremos de novo.",
         }));
@@ -121,7 +124,11 @@ export function AssistenteDossie({ membroId, respostasIniciais, consentimentosIn
 
   return (
     <div className={estilos.assistente}>
-      {devolvido ? (
+      {modoAdmin ? (
+        <p className={estilos.aviso} role="status">
+          Você está editando o dossiê de {modoAdmin.nomeMembro}. Tudo é salvo automaticamente e fica registrado que foi a NEXIA que editou.
+        </p>
+      ) : devolvido ? (
         <p className={estilos.aviso} role="status">
           A equipe devolveu seu dossiê para ajustes. Revise e envie de novo.
         </p>
@@ -171,6 +178,10 @@ export function AssistenteDossie({ membroId, respostasIniciais, consentimentosIn
             itens={(respostas[secao.id] as ItemLista[]) ?? []}
             aoMudar={(v) => alterarSecao(secao.id, v)}
           />
+        ) : modoAdmin ? (
+          <p className={estilos.descricao}>
+            Os consentimentos e o envio são do próprio membro. Veja as autorizações dele na ficha.
+          </p>
         ) : (
           <EtapaEnvio
             respostas={respostas}

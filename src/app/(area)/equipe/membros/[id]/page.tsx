@@ -147,6 +147,13 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
                 })}
               </ul>
               <AcoesMembro membroId={perfil.id} dossieEnviado={dossie.status === "enviado"} />
+              {usuario.papel === "admin" ? (
+                <p className={estilosEquipe.detalhe}>
+                  <Link href={`/mesa/planejamentos/${perfil.id}/dossie`}>Editar dossiê com o membro</Link>
+                  {" · "}
+                  <Link href={`/mesa/planejamentos/${perfil.id}`}>Planejamento</Link>
+                </p>
+              ) : null}
             </section>
           ) : null}
         </div>
