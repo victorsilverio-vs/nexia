@@ -118,8 +118,12 @@
   border-radius: var(--raio-cartao);
 }
 
+/* Título dentro da área branca (o padrão do navegador desenha a legenda sobre a borda). */
 .escolhas legend {
-  padding: 0 4px;
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin: 0 0 4px;
   font-weight: 700;
 }
 
