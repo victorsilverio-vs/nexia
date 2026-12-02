@@ -2,6 +2,7 @@
  * Limpeza e checagem das respostas do dossiê, a partir da lista de perguntas.
  * Roda no servidor antes de gravar: só entram chaves conhecidas, com o tipo certo e tamanho limitado.
  */
+import { ajustarCidade } from "./municipios";
 import { SECOES, UFS, type Pergunta, type Secao, type SecaoLista, type SecaoSimples, type Valores } from "./perguntas";
 
 export type Anexo = { caminho: string; nome: string; tamanho: number; tipo: string };
@@ -63,6 +64,9 @@ export function limparValor(pergunta: Pergunta, valor: unknown, membroId: string
       return limparTexto(valor, pergunta.max ?? MAX_TEXTO);
     case "textoLongo":
       return limparTexto(valor, pergunta.max ?? MAX_TEXTO_LONGO);
+    case "cidade":
+      // Aceita também respostas antigas, digitadas à mão; a tela só oferece cidades da lista.
+      return limparTexto(valor, 100);
     case "numero": {
       const n = limparNumero(valor);
       return n !== undefined && pergunta.inteiro ? Math.round(n) : n;
@@ -97,6 +101,12 @@ function limparValores(perguntas: Pergunta[], bruto: unknown, membroId: string):
   for (const p of perguntas) {
     const v = limparValor(p, entrada[p.id], membroId);
     if (v !== undefined) limpos[p.id] = v;
+  }
+  for (const p of perguntas) {
+    if (p.tipo !== "cidade" || limpos[p.id] === undefined) continue;
+    const ajustada = ajustarCidade(limpos[p.campoUf], limpos[p.id]);
+    if (ajustada === undefined) delete limpos[p.id];
+    else limpos[p.id] = ajustada;
   }
   for (const p of perguntas) {
     if (!visivel(p, limpos)) delete limpos[p.id];

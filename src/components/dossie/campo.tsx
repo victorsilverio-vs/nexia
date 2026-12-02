@@ -1,6 +1,7 @@
 "use client";
 
-import { UFS, type Pergunta } from "@/lib/dossie/perguntas";
+import { UFS, type Pergunta, type Valores } from "@/lib/dossie/perguntas";
+import { ajustarCidade, cidadesDe } from "@/lib/dossie/municipios";
 import { formatarCnpj } from "@/lib/dossie/validacao";
 import estilos from "./dossie.module.css";
 
@@ -9,6 +10,8 @@ type Props = {
   valor: unknown;
   aoMudar: (valor: unknown) => void;
   prefixoId: string;
+  /** Demais respostas da mesma seção (a cidade depende do estado escolhido). */
+  valores?: Valores;
 };
 
 function Rotulo({ pergunta, htmlFor }: { pergunta: Pergunta; htmlFor?: string }) {
@@ -34,7 +37,7 @@ function Ajuda({ texto }: { texto?: string }) {
 const texto = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
 
 /** Campo de uma pergunta do dossiê (exceto anexos, que têm componente próprio). */
-export function Campo({ pergunta, valor, aoMudar, prefixoId }: Props) {
+export function Campo({ pergunta, valor, aoMudar, prefixoId, valores }: Props) {
   const id = `${prefixoId}-${pergunta.id}`;
 
   switch (pergunta.tipo) {
@@ -114,6 +117,35 @@ export function Campo({ pergunta, valor, aoMudar, prefixoId }: Props) {
           </select>
         </div>
       );
+
+    case "cidade": {
+      const uf = valores?.[pergunta.campoUf];
+      const cidades = cidadesDe(uf);
+      // Mesma regra do servidor: corrige "brasilia" para "Brasília", esvazia cidade de outro estado
+      // e mantém como opção o texto antigo que não está na lista.
+      const selecionada = ajustarCidade(uf, valor) ?? "";
+      const fora = selecionada !== "" && !cidades.includes(selecionada);
+      return (
+        <div className={estilos.campo}>
+          <Rotulo pergunta={pergunta} htmlFor={id} />
+          <Ajuda texto={pergunta.ajuda ?? (cidades.length ? "Digite as primeiras letras para achar mais rápido." : undefined)} />
+          <select
+            id={id}
+            value={selecionada}
+            disabled={!cidades.length}
+            onChange={(e) => aoMudar(e.target.value || undefined)}
+          >
+            <option value="">{cidades.length ? "Selecione a cidade" : "Escolha o estado primeiro"}</option>
+            {fora ? <option value={selecionada}>{selecionada} (resposta anterior)</option> : null}
+            {cidades.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+      );
+    }
 
     case "simNao":
       return (

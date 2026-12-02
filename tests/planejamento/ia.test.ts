@@ -4,7 +4,7 @@ import { montarPedido } from "@/lib/planejamento/ia";
 import { premissasDoDossie, trajetoriaEmTexto } from "@/lib/planejamento/servidor";
 
 const respostas = {
-  pessoa: { cidade: "Goiânia", uf: "GO", profissao: "Engenheira", tem_empresa: true, empresa_cnpj: "12345678000190" },
+  pessoa: { cidade: "Goiânia", uf: "GO", profissao_area: "engenheiro", tem_empresa: true, empresa_cnpj: "12345678000190" },
   momento: { estagio: "ideia", objetivo_12m: "Lançar o primeiro", horas_semana: "5a10", custo_vida_ideal_mil: 100 },
   capital: { faixa: "ate100k" },
   empreendimentos: [{ id: "item-0001", nome: "Gleba Norte", arquivos: [{ caminho: "x/a.pdf", nome: "matricula.pdf", tamanho: 1, tipo: "application/pdf" }] }],

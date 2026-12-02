@@ -38,12 +38,29 @@ describe("limpeza das respostas", () => {
       { cidade: "Goiânia", uf: "XX", tem_empresa: "sim", invasor: "<script>", profissao: 42 },
       MEMBRO,
     );
-    expect(r).toEqual({ cidade: "Goiânia" });
+    // Sem estado válido, "Goiânia" (cidade da lista) não tem a que estado pertencer e cai.
+    expect(r).toEqual({});
+  });
+
+  it("confere a cidade com o estado", () => {
+    expect(limparSecao("pessoa", { uf: "DF", cidade: "brasilia" }, MEMBRO)).toEqual({ uf: "DF", cidade: "Brasília" });
+    expect(limparSecao("pessoa", { uf: "DF", cidade: "Goiânia" }, MEMBRO)).toEqual({ uf: "DF" });
+    expect(limparSecao("pessoa", { uf: "DF", cidade: "Brasilha velha" }, MEMBRO)).toEqual({ uf: "DF", cidade: "Brasilha velha" });
+  });
+
+  it("formação e profissão: lista, com texto só para Outra", () => {
+    expect(limparSecao("pessoa", { formacao_area: "arquitetura", formacao_outra: "x", profissao_area: "nao_existe" }, MEMBRO)).toEqual({
+      formacao_area: "arquitetura",
+    });
+    expect(limparSecao("pessoa", { profissao_area: "outra", profissao_outra: "Topógrafo" }, MEMBRO)).toEqual({
+      profissao_area: "outra",
+      profissao_outra: "Topógrafo",
+    });
   });
 
   it("corta textos longos", () => {
-    const r = limparSecao("pessoa", { cidade: "a".repeat(1000) }, MEMBRO) as Record<string, string>;
-    expect(r.cidade).toHaveLength(300);
+    const r = limparSecao("pessoa", { formacao_area: "outra", formacao_outra: "a".repeat(1000) }, MEMBRO) as Record<string, string>;
+    expect(r.formacao_outra).toHaveLength(300);
   });
 
   it("descarta resposta de pergunta escondida pela condição", () => {
@@ -120,7 +137,7 @@ describe("limpeza das respostas", () => {
 
 describe("pendências e progresso", () => {
   const completo = {
-    pessoa: { cidade: "Goiânia", uf: "GO", profissao: "Engenheiro" },
+    pessoa: { cidade: "Goiânia", uf: "GO", profissao_area: "engenheiro" },
     momento: { estagio: "ideia", objetivo_12m: "Lançar o primeiro", horas_semana: "5a10" },
     capital: { faixa: "ate100k" },
   };
@@ -128,7 +145,7 @@ describe("pendências e progresso", () => {
   it("dossiê vazio lista todas as obrigatórias", () => {
     const p = pendencias({});
     expect(p.map((x) => x.perguntaId).sort()).toEqual(
-      ["cidade", "uf", "profissao", "estagio", "objetivo_12m", "horas_semana", "faixa"].sort(),
+      ["cidade", "uf", "profissao_area", "estagio", "objetivo_12m", "horas_semana", "faixa"].sort(),
     );
   });
 

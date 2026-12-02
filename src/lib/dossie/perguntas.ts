@@ -25,6 +25,8 @@ export type Pergunta =
   | (Base & { tipo: "numero"; sufixo?: string; prefixo?: string; inteiro?: boolean })
   | (Base & { tipo: "moeda" })
   | (Base & { tipo: "uf" })
+  /** Cidade escolhida da lista do IBGE, filtrada pelo estado respondido em `campoUf` (que vem antes). */
+  | (Base & { tipo: "cidade"; campoUf: string })
   | (Base & { tipo: "cnpj" })
   | (Base & { tipo: "simNao" })
   | (Base & { tipo: "escolha"; opcoes: Opcao[] })
@@ -63,6 +65,7 @@ const eh = (campo: string, valor: unknown) => (v: Valores) => v[campo] === valor
 const temItens = (campo: string) => (v: Valores) => Array.isArray(v[campo]) && (v[campo] as unknown[]).length > 0;
 const inclui = (campo: string, valor: string) => (v: Valores) =>
   Array.isArray(v[campo]) && (v[campo] as unknown[]).includes(valor);
+const preenchido = (campo: string) => (v: Valores) => typeof v[campo] === "string" && v[campo] !== "";
 const preenchidoEDiferenteDe = (campo: string, valor: string) => (v: Valores) =>
   typeof v[campo] === "string" && v[campo] !== "" && v[campo] !== valor;
 
@@ -90,11 +93,65 @@ export const SECOES: Secao[] = [
     titulo: "Sobre você",
     descricao: "Para conhecermos quem está do outro lado da mesa.",
     perguntas: [
-      { id: "cidade", tipo: "texto", rotulo: "Cidade onde você mora", obrigatoria: true },
-      { id: "uf", tipo: "uf", rotulo: "Estado", obrigatoria: true },
-      { id: "cidade_origem", tipo: "texto", rotulo: "Cidade de origem", ajuda: "Se for diferente de onde mora hoje." },
-      { id: "formacao", tipo: "texto", rotulo: "Formação", placeholder: "Ex.: Engenharia Civil, Direito, Administração" },
-      { id: "profissao", tipo: "texto", rotulo: "Profissão atual", obrigatoria: true },
+      { id: "uf", tipo: "uf", rotulo: "Estado onde você mora", obrigatoria: true },
+      { id: "cidade", tipo: "cidade", campoUf: "uf", rotulo: "Cidade onde você mora", obrigatoria: true },
+      { id: "uf_origem", tipo: "uf", rotulo: "Estado de origem", ajuda: "Se for diferente de onde mora hoje." },
+      { id: "cidade_origem", tipo: "cidade", campoUf: "uf_origem", rotulo: "Cidade de origem" },
+      {
+        id: "formacao_area",
+        tipo: "escolha",
+        rotulo: "Formação",
+        opcoes: op([
+          ["engenharia_civil", "Engenharia Civil"],
+          ["arquitetura", "Arquitetura e Urbanismo"],
+          ["outras_engenharias", "Outras engenharias"],
+          ["direito", "Direito"],
+          ["administracao", "Administração"],
+          ["economia_contabilidade", "Economia ou Contabilidade"],
+          ["gestao_imobiliaria", "Gestão imobiliária / corretagem"],
+          ["saude", "Medicina ou outra área da saúde"],
+          ["tecnologia", "Tecnologia"],
+          ["sem_superior", "Não tenho curso superior"],
+          ["outra", "Outra"],
+        ]),
+      },
+      { id: "formacao_outra", tipo: "texto", rotulo: "Qual formação?", mostrarSe: eh("formacao_area", "outra") },
+      {
+        // Resposta antiga (texto livre), mantida só para quem já tinha respondido antes da troca.
+        id: "formacao",
+        tipo: "texto",
+        rotulo: "Formação (resposta anterior)",
+        ajuda: "Pode apagar depois de escolher acima.",
+        mostrarSe: preenchido("formacao"),
+      },
+      {
+        id: "profissao_area",
+        tipo: "escolha",
+        rotulo: "Profissão atual",
+        obrigatoria: true,
+        opcoes: op([
+          ["incorporador", "Incorporador(a)"],
+          ["construtor", "Construtor(a) / empreiteiro(a)"],
+          ["engenheiro", "Engenheiro(a)"],
+          ["arquiteto", "Arquiteto(a)"],
+          ["corretor", "Corretor(a) de imóveis"],
+          ["advogado", "Advogado(a)"],
+          ["mercado_financeiro", "Mercado financeiro"],
+          ["empresario", "Empresário(a) de outro setor"],
+          ["investidor", "Investidor(a)"],
+          ["servidor", "Servidor(a) público(a)"],
+          ["saude", "Profissional da saúde"],
+          ["outra", "Outra"],
+        ]),
+      },
+      { id: "profissao_outra", tipo: "texto", rotulo: "Qual profissão?", obrigatoria: true, mostrarSe: eh("profissao_area", "outra") },
+      {
+        id: "profissao",
+        tipo: "texto",
+        rotulo: "Profissão (resposta anterior)",
+        ajuda: "Pode apagar depois de escolher acima.",
+        mostrarSe: preenchido("profissao"),
+      },
       { id: "tem_empresa", tipo: "simNao", rotulo: "Você tem empresa?" },
       { id: "empresa_nome", tipo: "texto", rotulo: "Nome da empresa", mostrarSe: eh("tem_empresa", true) },
       { id: "empresa_cnpj", tipo: "cnpj", rotulo: "CNPJ", mostrarSe: eh("tem_empresa", true) },
@@ -286,8 +343,8 @@ export const SECOES: Secao[] = [
     maxItens: 10,
     perguntas: [
       { id: "nome", tipo: "texto", rotulo: "Nome ou apelido", obrigatoria: true, placeholder: "Ex.: Terreno da Av. Brasil" },
-      { id: "cidade", tipo: "texto", rotulo: "Cidade" },
       { id: "uf", tipo: "uf", rotulo: "Estado" },
+      { id: "cidade", tipo: "cidade", campoUf: "uf", rotulo: "Cidade" },
       { id: "bairro", tipo: "texto", rotulo: "Bairro ou região" },
       { id: "area_terreno", tipo: "numero", rotulo: "Área do terreno", sufixo: "m²" },
       { id: "tipologias", tipo: "multipla", rotulo: "Tipologia pensada", opcoes: TIPOLOGIAS },
