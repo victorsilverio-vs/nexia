@@ -244,6 +244,7 @@ function SecaoSimplesForm({
             pergunta={p}
             valor={valores[p.id]}
             prefixoId={secao.id}
+            valores={valores}
             aoMudar={(v) => aoMudar({ ...valores, [p.id]: v })}
           />
         ))}
@@ -304,6 +305,7 @@ function SecaoListaForm({
                   pergunta={p}
                   valor={item[p.id]}
                   prefixoId={item.id}
+                  valores={item}
                   aoMudar={(v) => atualizar(indice, { ...item, [p.id]: v })}
                 />
               ),
