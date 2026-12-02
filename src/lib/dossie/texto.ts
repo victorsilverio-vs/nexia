@@ -12,7 +12,7 @@ function valorEmTexto(p: Pergunta, v: unknown): string | null {
     case "moeda":
       return formatarMoeda(Number(v)).replace(/ /g, " ");
     case "numero":
-      return `${Number(v).toLocaleString("pt-BR")}${p.sufixo ? ` ${p.sufixo}` : ""}`;
+      return `${p.prefixo ? `${p.prefixo} ` : ""}${Number(v).toLocaleString("pt-BR")}${p.sufixo ? ` ${p.sufixo}` : ""}`;
     // Minimização (LGPD): documentos e anexos não vão para a IA.
     case "cnpj":
     case "anexos":

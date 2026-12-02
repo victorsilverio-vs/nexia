@@ -22,7 +22,7 @@ type Base = {
 export type Pergunta =
   | (Base & { tipo: "texto"; max?: number; placeholder?: string })
   | (Base & { tipo: "textoLongo"; max?: number; placeholder?: string })
-  | (Base & { tipo: "numero"; sufixo?: string })
+  | (Base & { tipo: "numero"; sufixo?: string; prefixo?: string; inteiro?: boolean })
   | (Base & { tipo: "moeda" })
   | (Base & { tipo: "uf" })
   | (Base & { tipo: "cnpj" })
@@ -180,10 +180,22 @@ export const SECOES: Secao[] = [
         opcoes: TIPOLOGIAS.filter((t) => t.valor !== "nao_sei"),
       },
       {
+        id: "vgv_realizado_milhoes",
+        tipo: "numero",
+        rotulo: "VGV aproximado somado desses empreendimentos (em milhões de reais)",
+        ajuda: "Só o número, em milhões: 10 para R$ 10 milhões.",
+        prefixo: "R$",
+        sufixo: "milhões",
+        inteiro: true,
+        mostrarSe: eh("ja_incorporou", true),
+      },
+      {
+        // Resposta antiga (em reais), mantida só para quem já tinha respondido antes da troca.
         id: "vgv_realizado",
         tipo: "moeda",
-        rotulo: "VGV aproximado somado desses empreendimentos",
-        mostrarSe: eh("ja_incorporou", true),
+        rotulo: "VGV somado (resposta anterior, em reais)",
+        ajuda: "Pode apagar e responder no campo acima, em milhões.",
+        mostrarSe: (v) => eh("ja_incorporou", true)(v) && v.vgv_realizado !== undefined && v.vgv_realizado !== null && v.vgv_realizado !== "",
       },
       {
         id: "pontos_fortes",
@@ -225,10 +237,21 @@ export const SECOES: Secao[] = [
       },
       { id: "objetivo_12m", tipo: "textoLongo", rotulo: "Qual o seu objetivo para os próximos 12 meses?", obrigatoria: true },
       {
+        id: "custo_vida_ideal_mil",
+        tipo: "numero",
+        rotulo: "Quanto custaria, por mês, o seu padrão de vida ideal? (em milhares de reais)",
+        ajuda: "Moradia, saúde, educação, lazer, viagens e tudo o que faria parte da vida que você quer ter. É o ponto de partida da sua meta de patrimônio. Só o número, em mil: 50 para R$ 50 mil por mês.",
+        prefixo: "R$",
+        sufixo: "mil por mês",
+        inteiro: true,
+      },
+      {
+        // Resposta antiga (em reais), mantida só para quem já tinha respondido antes da troca.
         id: "custo_vida_ideal",
         tipo: "moeda",
-        rotulo: "Quanto custaria, por mês, o seu padrão de vida ideal?",
-        ajuda: "Moradia, saúde, educação, lazer, viagens e tudo o que faria parte da vida que você quer ter. É o ponto de partida da sua meta de patrimônio.",
+        rotulo: "Padrão de vida ideal (resposta anterior, em reais)",
+        ajuda: "Pode apagar e responder no campo acima, em milhares.",
+        mostrarSe: (v) => v.custo_vida_ideal !== undefined && v.custo_vida_ideal !== null && v.custo_vida_ideal !== "",
       },
       {
         id: "meta_3anos",
@@ -236,7 +259,6 @@ export const SECOES: Secao[] = [
         rotulo: "Onde você quer chegar em 3 anos?",
         placeholder: "Ex.: lançar 2 empreendimentos, VGV de R$ 30 milhões, R$ 2 milhões de lucro no bolso",
       },
-      { id: "meta_5anos", tipo: "textoLongo", rotulo: "E em 5 anos?", placeholder: "VGV, lucro no bolso, patrimônio..." },
       { id: "meta_10anos", tipo: "textoLongo", rotulo: "E em 10 anos?", placeholder: "VGV, lucro no bolso, patrimônio..." },
       {
         id: "horas_semana",

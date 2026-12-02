@@ -5,7 +5,7 @@ import { premissasDoDossie, trajetoriaEmTexto } from "@/lib/planejamento/servido
 
 const respostas = {
   pessoa: { cidade: "Goiânia", uf: "GO", profissao: "Engenheira", tem_empresa: true, empresa_cnpj: "12345678000190" },
-  momento: { estagio: "ideia", objetivo_12m: "Lançar o primeiro", horas_semana: "5a10", custo_vida_ideal: 100000 },
+  momento: { estagio: "ideia", objetivo_12m: "Lançar o primeiro", horas_semana: "5a10", custo_vida_ideal_mil: 100 },
   capital: { faixa: "ate100k" },
   empreendimentos: [{ id: "item-0001", nome: "Gleba Norte", arquivos: [{ caminho: "x/a.pdf", nome: "matricula.pdf", tamanho: 1, tipo: "application/pdf" }] }],
 };
@@ -25,6 +25,10 @@ describe("pedido à IA", () => {
     expect(trajetoriaEmTexto(p)).toContain("Meta de patrimônio: R$ 10.000.000");
   });
 
+  it("respostas antigas do padrão de vida (em reais) continuam valendo", () => {
+    expect(premissasDoDossie({ momento: { custo_vida_ideal: 80000 } }).custoVidaMensal).toBe(80000);
+  });
+
   it("orientações do Victor e exemplos entram no sistema; o dossiê na mensagem", () => {
     const { sistema, usuario } = montarPedido({
       primeiroNome: "Ana",
@@ -39,5 +43,18 @@ describe("pedido à IA", () => {
     expect(sistema).toContain("Projetos e aprovações");
     expect(usuario).toContain("<dossie>\nDOSSIE");
     expect(usuario).toContain("(nenhum cadastrado)");
+  });
+});
+
+describe("campos numéricos inteiros do dossiê", () => {
+  it("padrão de vida em mil e VGV em milhões não aceitam fração", async () => {
+    const { limparValor } = await import("@/lib/dossie/validacao");
+    const { secaoPorId } = await import("@/lib/dossie/perguntas");
+    const secao = secaoPorId("momento");
+    const pergunta = secao && "perguntas" in secao ? secao.perguntas.find((p) => p.id === "custo_vida_ideal_mil") : undefined;
+    expect(pergunta).toBeDefined();
+    expect(limparValor(pergunta!, "50,7", "x")).toBe(51);
+    expect(limparValor(pergunta!, "100", "x")).toBe(100);
+    expect(secao && "perguntas" in secao && secao.perguntas.some((p) => p.id === "meta_5anos")).toBe(false);
   });
 });
