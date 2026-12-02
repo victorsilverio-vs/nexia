@@ -22,7 +22,7 @@ function formatar(pergunta: Pergunta, valor: unknown, links?: Record<string, str
     case "moeda":
       return formatarMoeda(Number(valor));
     case "numero":
-      return `${Number(valor).toLocaleString("pt-BR")}${pergunta.sufixo ? ` ${pergunta.sufixo}` : ""}`;
+      return `${pergunta.prefixo ? `${pergunta.prefixo} ` : ""}${Number(valor).toLocaleString("pt-BR")}${pergunta.sufixo ? ` ${pergunta.sufixo}` : ""}`;
     case "cnpj":
       return formatarCnpj(String(valor));
     case "anexos":

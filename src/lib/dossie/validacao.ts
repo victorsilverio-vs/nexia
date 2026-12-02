@@ -63,7 +63,10 @@ export function limparValor(pergunta: Pergunta, valor: unknown, membroId: string
       return limparTexto(valor, pergunta.max ?? MAX_TEXTO);
     case "textoLongo":
       return limparTexto(valor, pergunta.max ?? MAX_TEXTO_LONGO);
-    case "numero":
+    case "numero": {
+      const n = limparNumero(valor);
+      return n !== undefined && pergunta.inteiro ? Math.round(n) : n;
+    }
     case "moeda":
       return limparNumero(valor);
     case "uf":

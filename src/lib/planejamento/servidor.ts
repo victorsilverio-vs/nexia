@@ -14,7 +14,9 @@ const GERACAO_TRAVADA_MS = 6 * 60 * 1000;
 
 /** Premissas iniciais: padrão + o custo de vida ideal informado no dossiê. */
 export function premissasDoDossie(respostas: Respostas): Premissas {
-  const custo = Number((respostas?.momento as Record<string, unknown> | undefined)?.custo_vida_ideal);
+  const momento = (respostas?.momento as Record<string, unknown> | undefined) ?? {};
+  // Novo campo em milhares; o antigo (em reais) vale para quem respondeu antes da troca.
+  const custo = Number(momento.custo_vida_ideal_mil) > 0 ? Number(momento.custo_vida_ideal_mil) * 1000 : Number(momento.custo_vida_ideal);
   return normalizarPremissas({ ...PREMISSAS_PADRAO, ...(custo > 0 ? { custoVidaMensal: custo } : {}) });
 }
 

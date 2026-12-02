@@ -79,13 +79,19 @@ export function Campo({ pergunta, valor, aoMudar, prefixoId }: Props) {
           <Rotulo pergunta={pergunta} htmlFor={id} />
           <Ajuda texto={pergunta.ajuda} />
           <div className={estilos.comUnidade}>
-            {pergunta.tipo === "moeda" ? <span className={estilos.unidade}>R$</span> : null}
+            {pergunta.tipo === "moeda" ? (
+              <span className={estilos.unidade}>R$</span>
+            ) : pergunta.prefixo ? (
+              <span className={estilos.unidade}>{pergunta.prefixo}</span>
+            ) : null}
             <input
               id={id}
               type="text"
-              inputMode="decimal"
+              inputMode={pergunta.tipo === "numero" && pergunta.inteiro ? "numeric" : "decimal"}
               value={texto(valor)}
-              onChange={(e) => aoMudar(e.target.value.replace(/[^\d,.]/g, ""))}
+              onChange={(e) =>
+                aoMudar(e.target.value.replace(pergunta.tipo === "numero" && pergunta.inteiro ? /\D/g : /[^\d,.]/g, ""))
+              }
             />
             {pergunta.tipo === "numero" && pergunta.sufixo ? (
               <span className={estilos.unidade}>{pergunta.sufixo}</span>

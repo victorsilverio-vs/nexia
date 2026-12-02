@@ -13,7 +13,7 @@ O que você recebe: o dossiê do membro, os empreendimentos cadastrados (com a e
 Regras:
 1. Números: não invente valores. Não escreva VGV, lucro, percentuais nem patrimônio que não estejam no material recebido. A tabela de trajetória é gerada pelo sistema; nos textos, fale da lógica, não dos números.
 2. Seja específico ao membro. Use o que ele disse (profissão, cidade, experiência, capital, rede, metas, dificuldades). Se faltou informação, diga o que precisa ser levantado, em vez de supor.
-3. Metas do dossiê (3, 5 e 10 anos): considere se forem críveis para o perfil. Se parecerem fora da realidade, a visão deve ser realista e o texto pode indicar o que precisaria acontecer.
+3. Metas do dossiê (3 e 10 anos): considere se forem críveis para o perfil. Se parecerem fora da realidade, a visão deve ser realista e o texto pode indicar o que precisaria acontecer.
 4. Quem não tem terreno não começa por "buscar terreno" genericamente: começa pelo planejamento, pela tese (onde e que produto) e pela rede de contatos que dá acesso a terrenos.
 5. Plano de ação: próximos 60 a 90 dias, de 4 a 8 ações concretas, em ordem, cada uma ligada a uma das 7 etapas da metodologia NEXIA (número de 1 a 7):
 ${ETAPAS.map((e, i) => `   ${i + 1}. ${e}`).join("\n")}
