@@ -300,13 +300,19 @@ function SecaoListaForm({
         </article>
       ))}
 
+      {itens.length ? (
+        <p className={estilos.ajudaLista}>
+          Tudo o que você preenche é salvo automaticamente. Terminou? Clique em <strong>Continuar</strong>.
+          {itens.length < secao.maxItens ? ` Tem mais algum ${secao.rotuloItem.toLowerCase()}? Cadastre abaixo.` : ""}
+        </p>
+      ) : null}
       {itens.length < secao.maxItens ? (
         <button
           type="button"
           className="botao"
           onClick={() => aoMudar([...itens, { id: crypto.randomUUID() }])}
         >
-          + Adicionar {secao.rotuloItem.toLowerCase()}
+          {itens.length ? `+ Cadastrar outro ${secao.rotuloItem.toLowerCase()}` : `+ Cadastrar ${secao.rotuloItem.toLowerCase()}`}
         </button>
       ) : null}
     </div>
