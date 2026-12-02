@@ -55,7 +55,7 @@ describe("preenchimento do termo", () => {
     expect(t).not.toMatch(/\{\{/);
     expect(t).toContain("**ANA SOUZA**, inscrito(a) no CPF sob o nº 529.982.247-25");
     expect(t).toContain("pagamento único de R$ 745,50");
-    expect(t).toContain("NEXIA Maps: exibir de forma anônima");
+    expect(t).toContain("NEXIA Maps: exibir sem identificação");
     expect(t).toContain("aplica-se a cláusula 12.3");
     expect(t).not.toContain("Testemunha");
     expect(t).not.toContain("Nota de revisão");

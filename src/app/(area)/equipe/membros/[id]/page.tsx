@@ -115,7 +115,7 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
                   const valor = !v
                     ? "não respondido"
                     : tipo === "mapa" && v.aceito
-                      ? `exibir ${v.opcao === "anonimo" ? "anônimo" : "com nome"}`
+                      ? `exibir ${v.opcao === "anonimo" ? "sem identificação" : "com nome do membro e do empreendimento"}`
                       : v.aceito
                         ? "autorizado"
                         : "não autorizado";

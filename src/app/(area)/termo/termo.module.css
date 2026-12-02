@@ -202,3 +202,9 @@
   font-size: 0.9rem;
   font-weight: 400;
 }
+
+/* Opções com caixinha ficam na mesma linha do texto (sobrepõe o empilhamento dos campos do formulário). */
+.formulario > label.opcao {
+  flex-direction: row;
+  font-weight: 600;
+}
