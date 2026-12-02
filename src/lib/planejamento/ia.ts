@@ -58,11 +58,7 @@ export async function gerarRascunhoIA(e: EntradaIA): Promise<{ conteudo: Conteud
       messages: [{ role: "user", content: usuario }],
     });
   } catch (erro) {
-    if (erro instanceof Anthropic.AuthenticationError) throw new FalhaIA("Chave da Anthropic inválida.");
-    if (erro instanceof Anthropic.RateLimitError) throw new FalhaIA("Limite de uso da IA atingido. Tente em alguns minutos.");
-    if (erro instanceof Anthropic.APIConnectionTimeoutError) throw new FalhaIA("A IA demorou demais para responder.");
-    if (erro instanceof Anthropic.APIError) throw new FalhaIA(`A IA respondeu com erro (${erro.status ?? "conexão"}).`);
-    throw new FalhaIA("Falha ao chamar a IA.");
+    throw new FalhaIA(traduzirErro(erro));
   }
 
   if (resposta.stop_reason === "refusal") throw new FalhaIA("A IA recusou o pedido.");
@@ -75,4 +71,26 @@ export async function gerarRascunhoIA(e: EntradaIA): Promise<{ conteudo: Conteud
     throw new FalhaIA("A IA devolveu um formato inesperado.");
   }
   return { conteudo: normalizarConteudo(bruto), bruto, modelo: resposta.model };
+}
+
+/**
+ * Traduz o erro da chamada em mensagem curta para o admin. Não usa só `instanceof` (o pacote pode ser
+ * carregado duas vezes no servidor e a comparação falhar); olha o status e o nome. A mensagem da API
+ * não contém dados do membro, então vai junto (cortada) para facilitar o diagnóstico.
+ */
+export function traduzirErro(erro: unknown): string {
+  const e = (erro ?? {}) as { status?: unknown; name?: unknown; message?: unknown; cause?: unknown };
+  const status = typeof e.status === "number" ? e.status : undefined;
+  const nome = typeof e.name === "string" ? e.name : "";
+  const bruta = typeof e.message === "string" ? e.message : String(erro);
+  const causa = e.cause && typeof (e.cause as { message?: unknown }).message === "string" ? ` (${(e.cause as { message: string }).message})` : "";
+  const detalhe = (bruta + causa).replace(/sk-ant-[\w-]+/g, "[chave]").replace(/\s+/g, " ").trim().slice(0, 300);
+
+  if (status === 401 || nome === "AuthenticationError") return "Chave da Anthropic inválida.";
+  if (status === 403 || nome === "PermissionDeniedError") return `A chave não tem permissão para usar a IA. ${detalhe}`;
+  if (status === 402 || /credit|billing|spend/i.test(bruta)) return `Sem crédito na conta da Anthropic. ${detalhe}`;
+  if (status === 429 || nome === "RateLimitError") return `Limite de uso da IA atingido. Tente em alguns minutos. ${detalhe}`;
+  if (nome === "APIConnectionTimeoutError" || /timed? ?out/i.test(bruta)) return "A IA demorou demais para responder.";
+  if (status !== undefined) return `A IA respondeu com erro (${status}): ${detalhe}`;
+  return `Falha ao chamar a IA (${nome || "erro"}): ${detalhe}`;
 }

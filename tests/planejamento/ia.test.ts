@@ -58,3 +58,19 @@ describe("campos numéricos inteiros do dossiê", () => {
     expect(secao && "perguntas" in secao && secao.perguntas.some((p) => p.id === "meta_5anos")).toBe(false);
   });
 });
+
+describe("traduzirErro", () => {
+  it("reconhece erros pelo status, mesmo sem instanceof", async () => {
+    const { traduzirErro } = await import("@/lib/planejamento/ia");
+    expect(traduzirErro({ status: 401, message: "x" })).toBe("Chave da Anthropic inválida.");
+    expect(traduzirErro({ status: 400, message: "Your credit balance is too low" })).toMatch(/Sem crédito/);
+    expect(traduzirErro({ status: 404, message: "model not found" })).toBe("A IA respondeu com erro (404): model not found");
+  });
+  it("mostra o motivo de erros desconhecidos e esconde a chave", async () => {
+    const { traduzirErro } = await import("@/lib/planejamento/ia");
+    const r = traduzirErro(new TypeError("fetch failed sk-ant-abc123"));
+    expect(r).toContain("TypeError");
+    expect(r).toContain("fetch failed");
+    expect(r).not.toContain("abc123");
+  });
+});

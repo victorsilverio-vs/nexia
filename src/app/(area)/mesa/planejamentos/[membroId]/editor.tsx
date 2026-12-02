@@ -165,7 +165,7 @@ export function EditorPlanejamento(props: Props) {
         {gerando ? (
           <p className={estilos.gerando}>A IA está escrevendo o rascunho. Esta tela atualiza sozinha.</p>
         ) : props.iaStatus === "erro" ? (
-          <p className={estilos.erro}>O rascunho da IA falhou: {props.iaErro}. Você pode montar à mão ou tentar de novo.</p>
+          <p className={estilos.erro}>O rascunho da IA falhou: {props.iaErro?.replace(/\.$/, "")}. Você pode montar à mão ou tentar de novo.</p>
         ) : null}
         <p>
           {props.versaoPublicada ? `Publicado: versão ${props.versaoPublicada}. ` : "Ainda não publicado: o membro não vê. "}
