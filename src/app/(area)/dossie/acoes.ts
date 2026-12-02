@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { TIPOS_CONSENTIMENTO, type TipoConsentimento } from "@/lib/dossie/perguntas";
 import { limparSecao, pendencias, type Respostas } from "@/lib/dossie/validacao";
 import { obterUsuarioAtual } from "@/lib/auth/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { aposEnvioDoDossie } from "@/lib/empreendimentos/servidor";
+import { gerarRascunho } from "@/lib/planejamento/servidor";
 
 export type ResultadoAcao = { ok: true } | { ok: false; erro: string };
 
@@ -94,6 +96,8 @@ export async function enviarDossie(): Promise<ResultadoAcao> {
   } catch {
     console.error("[dossiê] falha nos passos após o envio");
   }
+  // Rascunho do planejamento pela IA, em segundo plano (não trava o envio; sem IA, o Victor monta à mão).
+  after(() => gerarRascunho(usuario.id));
 
   revalidatePath("/dossie");
   revalidatePath("/");
