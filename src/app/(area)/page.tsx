@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ROTULO_PLANO } from "@/lib/auth/papeis";
-import { exigirUsuario } from "@/lib/auth/sessao";
+import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { carregarDossie, formatarData } from "@/lib/dossie/carregar";
 import { dossieVazio, progresso } from "@/lib/dossie/validacao";
 import { linkAgendamento } from "@/lib/site";
@@ -8,7 +8,7 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "./paginas.module.css";
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ acesso?: string }> }) {
-  const usuario = await exigirUsuario();
+  const usuario = await exigirUsuarioComTermo();
   const { acesso } = await searchParams;
   const primeiroNome = usuario.nome.split(" ")[0];
   const dossie = usuario.papel === "membro" ? await carregarDossie(await criarClienteServidor(), usuario.id) : null;

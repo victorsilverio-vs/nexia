@@ -46,15 +46,21 @@ export async function salvarSecao(secaoId: string, valores: unknown): Promise<Re
   return { ok: true };
 }
 
-export async function registrarConsentimento(tipo: TipoConsentimento, aceito: boolean): Promise<ResultadoAcao> {
+export async function registrarConsentimento(
+  tipo: TipoConsentimento,
+  aceito: boolean,
+  opcao: "com_nome" | "anonimo" | null = null,
+): Promise<ResultadoAcao> {
   if (!TIPOS_CONSENTIMENTO.some((c) => c.tipo === tipo) || typeof aceito !== "boolean") {
     return { ok: false, erro: "Consentimento inválido." };
   }
+  const opcaoValida = tipo === "mapa" && aceito && (opcao === "com_nome" || opcao === "anonimo") ? opcao : null;
+  if (tipo === "mapa" && aceito && !opcaoValida) return { ok: false, erro: "Escolha como exibir no mapa." };
   const usuario = await obterUsuarioAtual();
   if (!usuario) return { ok: false, erro: "Sua sessão expirou. Entre de novo." };
 
   const supabase = await criarClienteServidor();
-  const { error } = await supabase.from("consentimentos").insert({ tipo, aceito });
+  const { error } = await supabase.from("consentimentos").insert({ tipo, aceito, opcao: opcaoValida });
   if (error) return { ok: false, erro: "Não conseguimos registrar agora. Tente de novo." };
   return { ok: true };
 }
@@ -78,7 +84,7 @@ export async function enviarDossie(): Promise<ResultadoAcao> {
 
   const { error } = await supabase.rpc("enviar_dossie");
   if (error) {
-    if (error.message.includes("LGPD")) return { ok: false, erro: "Para enviar, aceite a Política de Privacidade." };
+    if (error.message.includes("LGPD")) return { ok: false, erro: "Para enviar, aceite o Termo de Adesão e a Política de Privacidade." };
     return { ok: false, erro: "Não conseguimos enviar agora. Tente de novo em instantes." };
   }
 

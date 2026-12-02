@@ -17,6 +17,16 @@ Regras do projeto em [`CLAUDE.md`](CLAUDE.md); escopo da primeira entrega em [`d
 - Consentimentos guardados como histórico com data; registro de e-mails enviados sem dados pessoais.
 - Página `/privacidade` com um **rascunho** de política, que precisa de revisão jurídica.
 
+## Termo de Adesão (aceite eletrônico)
+
+- Na primeira entrada, o membro confere os dados (CPF/CNPJ vem do pagamento no Asaas), lê o termo já preenchido,
+  faz as escolhas da cláusula 8.3 e confirma com um código de 6 dígitos enviado ao e-mail. Antes disso, o dossiê não abre.
+- Fica gravado em `aceites_termo`: texto exato aceito, hash SHA-256, versão, data, e-mail, IP e navegador. Ninguém altera nem apaga.
+  O membro recebe a cópia por e-mail; a equipe vê na ficha ("Ver o termo aceito").
+- A condição especial da cláusula 3.2 (ex.: fundadores) é definida pela equipe na ficha, antes do aceite. Lançamento entra sozinho.
+- Texto em `src/lib/termos/modelo-adesao-membro.ts`. **Ao trocar o texto, mude a versão** em `src/lib/termos/termo.ts`:
+  todos os membros passam a aceitar a nova versão na próxima entrada.
+
 ## Pagamentos (Asaas)
 
 - `/assinar` (e `nexiavs.com.br/assinar`) manda para o grupo do WhatsApp até 9/12 20h29; depois mostra a página de oferta com a condição do dia, o prazo e o botão para o link de desconto

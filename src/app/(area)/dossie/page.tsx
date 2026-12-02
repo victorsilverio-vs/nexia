@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ResumoDossie } from "@/components/dossie/resumo";
 import estilosDossie from "@/components/dossie/dossie.module.css";
-import { exigirUsuario } from "@/lib/auth/sessao";
+import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { carregarConsentimentos, carregarDossie, formatarData } from "@/lib/dossie/carregar";
 import type { TipoConsentimento } from "@/lib/dossie/perguntas";
 import { linkAgendamento } from "@/lib/site";
@@ -12,7 +12,7 @@ import { AssistenteDossie } from "./assistente";
 export const metadata: Metadata = { title: "Dossiê" };
 
 export default async function PaginaDossie({ searchParams }: { searchParams: Promise<{ secao?: string }> }) {
-  const usuario = await exigirUsuario();
+  const usuario = await exigirUsuarioComTermo();
   const { secao } = await searchParams;
   const supabase = await criarClienteServidor();
   const dossie = await carregarDossie(supabase, usuario.id);
@@ -52,8 +52,8 @@ export default async function PaginaDossie({ searchParams }: { searchParams: Pro
 
   const consentimentos = await carregarConsentimentos(supabase, usuario.id);
   const iniciais = Object.fromEntries(
-    Object.entries(consentimentos).map(([tipo, c]) => [tipo, c!.aceito]),
-  ) as Partial<Record<TipoConsentimento, boolean>>;
+    Object.entries(consentimentos).map(([tipo, c]) => [tipo, { aceito: c!.aceito, opcao: c!.opcao }]),
+  ) as Partial<Record<TipoConsentimento, { aceito: boolean; opcao: string | null }>>;
 
   return (
     <AssistenteDossie

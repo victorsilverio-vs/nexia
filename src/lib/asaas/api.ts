@@ -1,6 +1,6 @@
 import "server-only";
 
-export type ClienteAsaas = { nome: string; email: string | null; telefone: string | null };
+export type ClienteAsaas = { nome: string; email: string | null; telefone: string | null; documento: string | null };
 
 /** Busca no Asaas quem pagou. Lança erro em falha (quem chama registra e segue). */
 export async function buscarClienteAsaas(clienteId: string): Promise<ClienteAsaas> {
@@ -19,5 +19,6 @@ export async function buscarClienteAsaas(clienteId: string): Promise<ClienteAsaa
     nome: s(c.name) ?? "",
     email: s(c.email)?.toLowerCase() ?? null,
     telefone: s(c.mobilePhone) ?? s(c.phone),
+    documento: s(c.cpfCnpj)?.replace(/\D/g, "") || null,
   };
 }

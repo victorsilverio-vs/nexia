@@ -13,6 +13,7 @@ import estilos from "../../../paginas.module.css";
 import estilosEquipe from "../../equipe.module.css";
 import { AcoesMembro } from "./acoes-membro";
 import { FormularioPerfil } from "./formulario-perfil";
+import { FormularioCondicao } from "./condicao";
 
 export const metadata: Metadata = { title: "Membro" };
 
@@ -31,7 +32,12 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
     .maybeSingle();
   if (!perfil) notFound();
 
-  const [dossie, consentimentos] = await Promise.all([carregarDossie(supabase, id), carregarConsentimentos(supabase, id)]);
+  const [dossie, consentimentos, { data: aceite }, { data: contratuais }] = await Promise.all([
+    carregarDossie(supabase, id),
+    carregarConsentimentos(supabase, id),
+    supabase.from("aceites_termo").select("versao, aceito_em").eq("perfil_id", id).order("aceito_em", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("dados_contratuais").select("condicao_promocional").eq("perfil_id", id).maybeSingle(),
+  ]);
 
   // Links temporários (10 min) para baixar anexos.
   let links: Record<string, string> = {};
@@ -74,6 +80,23 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
             />
           </section>
 
+          {perfil.papel === "membro" ? (
+            <section className="cartao">
+              <h2>Termo de Adesão</h2>
+              <p className={estilosEquipe.detalhe}>
+                {aceite ? (
+                  <>
+                    Aceito em {formatarData(aceite.aceito_em)} (versão {aceite.versao}).{" "}
+                    <Link href={`/equipe/membros/${perfil.id}/termo`}>Ver o termo aceito</Link>
+                  </>
+                ) : (
+                  "Ainda não aceito. O membro não consegue preencher o dossiê antes de aceitar."
+                )}
+              </p>
+              <FormularioCondicao membroId={perfil.id} condicao={contratuais?.condicao_promocional ?? ""} bloqueado={Boolean(aceite)} />
+            </section>
+          ) : null}
+
           {dossie ? (
             <section className="cartao">
               <h2>Dossiê</h2>
@@ -86,12 +109,20 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
               </p>
               <h3 className={estilosEquipe.detalhe}>Consentimentos</h3>
               <ul className={estilosEquipe.detalhe}>
-                {TIPOS_CONSENTIMENTO.map((c) => {
-                  const v = consentimentos[c.tipo];
+                {(["lgpd", ...TIPOS_CONSENTIMENTO.map((c) => c.tipo)] as const).map((tipo) => {
+                  const v = consentimentos[tipo];
+                  const nome = { lgpd: "Política de Privacidade", conexoes: "Sugerir conexões", mapa: "NEXIA Maps", gravacao: "Gravação de reuniões" }[tipo];
+                  const valor = !v
+                    ? "não respondido"
+                    : tipo === "mapa" && v.aceito
+                      ? `exibir ${v.opcao === "anonimo" ? "anônimo" : "com nome"}`
+                      : v.aceito
+                        ? "autorizado"
+                        : "não autorizado";
                   return (
-                    <li key={c.tipo}>
-                      {c.tipo === "lgpd" ? "LGPD" : c.tipo === "conexoes" ? "Sugerir conexões" : "Mapa"}:{" "}
-                      {v ? `${v.aceito ? "aceito" : "recusado"} em ${formatarData(v.data).slice(0, 10)}` : "não respondido"}
+                    <li key={tipo}>
+                      {nome}: {valor}
+                      {v ? ` (${formatarData(v.data).slice(0, 10)})` : ""}
                     </li>
                   );
                 })}

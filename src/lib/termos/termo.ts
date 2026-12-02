@@ -1,0 +1,182 @@
+/**
+ * Termo de Adesão: preenchimento com os dados do membro, validações e prova do aceite.
+ * Funções puras (testadas). O registro do aceite fica em aceites_termo.
+ */
+import { createHash, randomInt } from "node:crypto";
+import { MODELO_ADESAO_MEMBRO } from "./modelo-adesao-membro";
+
+export const TERMO_ADESAO = {
+  termo: "adesao_membro",
+  versao: "minuta-2026-12-02",
+  titulo: "Termo de Adesão – Membro NEXIA",
+  modelo: MODELO_ADESAO_MEMBRO,
+} as const;
+
+export type TipoPessoa = "pf" | "pj";
+
+export type DadosParte = {
+  tipoPessoa: TipoPessoa;
+  nome: string;
+  documento: string; // só dígitos
+  endereco: string;
+  email: string;
+  whatsapp: string;
+  representanteNome?: string;
+  representanteCpf?: string; // só dígitos
+};
+
+export type EscolhaMapa = "com_nome" | "anonimo" | "nao";
+export type Escolhas = { conexoes: boolean; mapa: EscolhaMapa; gravacao: boolean };
+
+export type RegistroAceite = { aceitoEm: Date; emailConfirmado: string; ip: string | null; hash: string; versao: string };
+
+// --- documentos -------------------------------------------------------------
+
+export const soDigitos = (v: string) => (v ?? "").replace(/\D/g, "");
+
+export function cpfValido(valor: string): boolean {
+  const c = soDigitos(valor);
+  if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+  const dv = (base: string, pesoInicial: number) => {
+    const soma = base.split("").reduce((s, d, i) => s + Number(d) * (pesoInicial - i), 0);
+    const r = (soma * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  return dv(c.slice(0, 9), 10) === Number(c[9]) && dv(c.slice(0, 10), 11) === Number(c[10]);
+}
+
+export function cnpjValido(valor: string): boolean {
+  const c = soDigitos(valor);
+  if (c.length !== 14 || /^(\d)\1+$/.test(c)) return false;
+  const dv = (base: string) => {
+    const pesos = base.length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const soma = base.split("").reduce((s, d, i) => s + Number(d) * pesos[i], 0);
+    const r = soma % 11;
+    return r < 2 ? 0 : 11 - r;
+  };
+  return dv(c.slice(0, 12)) === Number(c[12]) && dv(c.slice(0, 13)) === Number(c[13]);
+}
+
+export function formatarDocumento(valor: string): string {
+  const d = soDigitos(valor);
+  if (d.length === 11) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
+  if (d.length === 14) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`;
+  return d;
+}
+
+export function validarDadosParte(d: DadosParte): Record<string, string> {
+  const erros: Record<string, string> = {};
+  if (d.nome.trim().length < 3) erros.nome = d.tipoPessoa === "pj" ? "Informe a razão social." : "Informe o nome completo.";
+  if (d.tipoPessoa === "pf" && !cpfValido(d.documento)) erros.documento = "CPF inválido.";
+  if (d.tipoPessoa === "pj" && !cnpjValido(d.documento)) erros.documento = "CNPJ inválido.";
+  if (d.endereco.trim().length < 10) erros.endereco = "Informe o endereço completo, com cidade e CEP.";
+  if (d.tipoPessoa === "pj") {
+    if ((d.representanteNome ?? "").trim().length < 3) erros.representanteNome = "Informe quem representa a empresa.";
+    if (!cpfValido(d.representanteCpf ?? "")) erros.representanteCpf = "CPF do representante inválido.";
+  }
+  return erros;
+}
+
+// --- texto ------------------------------------------------------------------
+
+/** Escapa caracteres que mudariam a formatação do Markdown ou injetariam HTML. */
+export function escaparMd(texto: string): string {
+  return (texto ?? "")
+    .replace(/[\\`*_{}\[\]()#+!|>~<]/g, (c) => `\\${c}`)
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const moeda = (v: number) =>
+  v
+    .toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    .replace(/\u00a0/g, " ");
+
+export type AssinaturaResumo = { ciclo: "lancamento_3m" | "mensal"; origem: string; valorTotal: number | null };
+
+/** Texto da cláusula 3.2: condição combinada pela equipe, a do lançamento, ou nenhuma. */
+export function textoCondicaoPromocional(assinatura: AssinaturaResumo | null, condicaoManual: string | null): string {
+  if (condicaoManual?.trim()) return escaparMd(condicaoManual) + ".";
+  if (assinatura?.ciclo === "lancamento_3m" && assinatura.valorTotal) {
+    return (
+      `condição de lançamento (${escaparMd(assinatura.origem)}): pagamento único de ${moeda(assinatura.valorTotal)} ` +
+      `referente aos 3 (três) primeiros meses de assinatura, contados da adesão, parcelável conforme a plataforma de pagamentos.`
+    );
+  }
+  return "não há.";
+}
+
+export function textoEscolhas(e: Escolhas): string {
+  const sim = (v: boolean) => (v ? "autoriza" : "não autoriza");
+  const mapa = { com_nome: "exibir com nome", anonimo: "exibir de forma anônima", nao: "não exibir" }[e.mapa];
+  return `(i) uso do dossiê para sugerir conexões: ${sim(e.conexoes)}; (ii) NEXIA Maps: ${mapa}; (iii) gravação e transcrição de reuniões: ${sim(e.gravacao)}`;
+}
+
+export function textoArbitragem(tipo: TipoPessoa, aceitaArbitragem: boolean | null): string {
+  if (tipo === "pf") return "Por se tratar de MEMBRO pessoa física, aplica-se a cláusula 12.3.";
+  return aceitaArbitragem
+    ? "**O MEMBRO concordou expressamente com a cláusula 12.2, em campo destacado e separado, no aceite deste Termo na Plataforma (art. 4º, § 2º, da Lei nº 9.307/1996).**"
+    : "O MEMBRO não concordou com a cláusula 12.2; eventual controvérsia será resolvida no foro de Brasília/DF.";
+}
+
+export function textoRegistro(r: RegistroAceite | null): string {
+  if (!r) return "";
+  const quando = r.aceitoEm.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "long", timeStyle: "medium" });
+  return [
+    "## Registro do aceite eletrônico",
+    `Aceito na Plataforma NEXIA em ${quando} (horário de Brasília), com confirmação por código enviado ao e-mail ${escaparMd(r.emailConfirmado)}` +
+      `${r.ip ? `, a partir do endereço IP ${escaparMd(r.ip)}` : ""}. Versão do Termo: ${escaparMd(r.versao)}. ` +
+      `Código de integridade (SHA-256 do texto aceito): ${r.hash}.`,
+  ].join("\n\n");
+}
+
+export type DadosPreenchimento = {
+  dados: DadosParte;
+  condicaoPromocional: string;
+  escolhas: Escolhas;
+  aceitaArbitragem: boolean | null;
+};
+
+/** Texto do termo preenchido, sem o registro do aceite (é sobre ele que se calcula o hash). */
+export function preencherTermo(modelo: string, p: DadosPreenchimento): string {
+  const d = p.dados;
+  const pj = d.tipoPessoa === "pj";
+  const valores: Record<string, string> = {
+    nome: escaparMd(d.nome).toUpperCase(),
+    tipo_documento: pj ? "CNPJ" : "CPF",
+    documento: formatarDocumento(d.documento),
+    endereco: escaparMd(d.endereco),
+    email: escaparMd(d.email),
+    whatsapp: escaparMd(d.whatsapp || "não informado"),
+    representante: pj
+      ? `, neste ato representada por ${escaparMd(d.representanteNome ?? "")}, CPF ${formatarDocumento(d.representanteCpf ?? "")}`
+      : "",
+    condicao_promocional: p.condicaoPromocional,
+    escolhas_8_3: textoEscolhas(p.escolhas),
+    aceite_arbitragem: textoArbitragem(d.tipoPessoa, p.aceitaArbitragem),
+    registro_aceite: "",
+  };
+  return modelo.replace(/\{\{(\w+)\}\}/g, (_, chave: string) => valores[chave] ?? "").trimEnd() + "\n";
+}
+
+export function hashTexto(texto: string): string {
+  return createHash("sha256").update(texto, "utf8").digest("hex");
+}
+
+/** Texto final para guardar e enviar: o termo aceito + o registro do aceite. */
+export function termoComRegistro(textoAceito: string, registro: RegistroAceite): string {
+  return `${textoAceito.trimEnd()}\n\n${textoRegistro(registro)}\n`;
+}
+
+// --- código de confirmação por e-mail --------------------------------------
+
+export const VALIDADE_CODIGO_MIN = 15;
+export const TENTATIVAS_CODIGO = 5;
+
+export function gerarCodigo(): string {
+  return String(randomInt(0, 1_000_000)).padStart(6, "0");
+}
+
+export function hashCodigo(perfilId: string, codigo: string): string {
+  return createHash("sha256").update(`${perfilId}:${soDigitos(codigo)}`).digest("hex");
+}
