@@ -21,7 +21,7 @@ type EstadoSalvamento = "ocioso" | "salvando" | "salvo" | "erro";
 type Props = {
   membroId: string;
   respostasIniciais: Respostas;
-  consentimentosIniciais: Partial<Record<TipoConsentimento, boolean>>;
+  consentimentosIniciais: MapaConsentimentos;
   secaoInicial?: string;
   devolvido: boolean;
 };
@@ -313,6 +313,9 @@ function SecaoListaForm({
   );
 }
 
+type Consentimento = { aceito: boolean; opcao: string | null };
+type MapaConsentimentos = Partial<Record<TipoConsentimento, Consentimento>>;
+
 function EtapaEnvio({
   respostas,
   consentimentosIniciais,
@@ -321,22 +324,22 @@ function EtapaEnvio({
   aoEnviar,
 }: {
   respostas: Respostas;
-  consentimentosIniciais: Partial<Record<TipoConsentimento, boolean>>;
+  consentimentosIniciais: MapaConsentimentos;
   irPara: (secaoId: string) => void;
   antesDeEnviar: () => Promise<void>;
   aoEnviar: () => void;
 }) {
-  const [consentimentos, setConsentimentos] = useState(consentimentosIniciais);
+  const [consentimentos, setConsentimentos] = useState<MapaConsentimentos>(consentimentosIniciais);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const faltando = pendencias(respostas);
-  const lgpdOk = consentimentos.lgpd === true;
 
-  async function alternar(tipo: TipoConsentimento, aceito: boolean) {
-    setConsentimentos((c) => ({ ...c, [tipo]: aceito }));
-    const r = await registrarConsentimento(tipo, aceito);
+  async function registrar(tipo: TipoConsentimento, aceito: boolean, opcao: "com_nome" | "anonimo" | null = null) {
+    const anterior = consentimentos[tipo];
+    setConsentimentos((c) => ({ ...c, [tipo]: { aceito, opcao } }));
+    const r = await registrarConsentimento(tipo, aceito, opcao);
     if (!r.ok) {
-      setConsentimentos((c) => ({ ...c, [tipo]: !aceito }));
+      setConsentimentos((c) => ({ ...c, [tipo]: anterior }));
       setErro(r.erro);
     }
   }
@@ -351,6 +354,8 @@ function EtapaEnvio({
     if (r.ok) aoEnviar();
     else setErro(r.erro);
   }
+
+  const mapaAtual = consentimentos.mapa?.aceito ? consentimentos.mapa.opcao ?? "com_nome" : "nao";
 
   return (
     <div className={estilos.perguntas}>
@@ -373,28 +378,44 @@ function EtapaEnvio({
       )}
 
       <fieldset className={estilos.campo}>
-        <legend className={estilos.rotulo}>Consentimentos</legend>
-        {TIPOS_CONSENTIMENTO.map((c) => (
-          <label key={c.tipo} className={`${estilos.opcao} ${consentimentos[c.tipo] ? estilos.marcada : ""}`}>
+        <legend className={estilos.rotulo}>Suas autorizações</legend>
+        <p className={estilos.ajuda}>
+          Você escolheu estas opções ao aceitar o Termo de Adesão e pode mudar quando quiser. Cada mudança fica registrada com data.
+        </p>
+        <label className={`${estilos.opcao} ${consentimentos.conexoes?.aceito ? estilos.marcada : ""}`}>
+          <input
+            type="checkbox"
+            checked={consentimentos.conexoes?.aceito === true}
+            onChange={(e) => void registrar("conexoes", e.target.checked)}
+          />
+          {TIPOS_CONSENTIMENTO[0].rotulo}
+        </label>
+        <p className={estilos.ajuda}>Exibição do meu empreendimento no NEXIA Maps:</p>
+        {(
+          [
+            ["com_nome", "Exibir com nome"],
+            ["anonimo", "Exibir de forma anônima"],
+            ["nao", "Não exibir"],
+          ] as const
+        ).map(([valor, rotulo]) => (
+          <label key={valor} className={`${estilos.opcao} ${mapaAtual === valor ? estilos.marcada : ""}`}>
             <input
-              type="checkbox"
-              checked={consentimentos[c.tipo] === true}
-              onChange={(e) => void alternar(c.tipo, e.target.checked)}
+              type="radio"
+              name="mapa"
+              checked={mapaAtual === valor}
+              onChange={() => void registrar("mapa", valor !== "nao", valor === "nao" ? null : valor)}
             />
-            <span>
-              {c.rotulo}
-              {c.obrigatorio ? <span className={estilos.obrigatoria}> *</span> : null}
-              {c.tipo === "lgpd" ? (
-                <>
-                  {" "}
-                  <a href="/privacidade" target="_blank" rel="noreferrer">
-                    Ler a política
-                  </a>
-                </>
-              ) : null}
-            </span>
+            {rotulo}
           </label>
         ))}
+        <label className={`${estilos.opcao} ${consentimentos.gravacao?.aceito ? estilos.marcada : ""}`}>
+          <input
+            type="checkbox"
+            checked={consentimentos.gravacao?.aceito === true}
+            onChange={(e) => void registrar("gravacao", e.target.checked)}
+          />
+          {TIPOS_CONSENTIMENTO[2].rotulo}
+        </label>
       </fieldset>
 
       {erro ? (
@@ -406,14 +427,11 @@ function EtapaEnvio({
       <button
         type="button"
         className="botao botao-primario"
-        disabled={enviando || faltando.length > 0 || !lgpdOk}
+        disabled={enviando || faltando.length > 0}
         onClick={() => void enviar()}
       >
         {enviando ? "Enviando…" : "Enviar dossiê"}
       </button>
-      {!lgpdOk && !faltando.length ? (
-        <p className={estilos.ajuda}>Para enviar, aceite a Política de Privacidade.</p>
-      ) : null}
     </div>
   );
 }

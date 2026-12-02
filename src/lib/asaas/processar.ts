@@ -107,6 +107,19 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
       .update({ plano_assinatura: "nexia", ...(contaNova ? { convidado_em: agora.toISOString() } : {}) })
       .eq("id", membroId);
 
+    // 6b. Dados para o Termo de Adesão (o membro confere e completa na primeira tela).
+    if (cliente.documento) {
+      await db.from("dados_contratuais").upsert(
+        {
+          perfil_id: membroId,
+          tipo_pessoa: cliente.documento.length === 14 ? "pj" : "pf",
+          nome: cliente.nome,
+          documento: cliente.documento,
+        },
+        { onConflict: "perfil_id", ignoreDuplicates: true },
+      );
+    }
+
     // 7. Assinatura.
     const { error: erroAssinatura } = await db.from("assinaturas").upsert(
       {

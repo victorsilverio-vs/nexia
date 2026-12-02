@@ -224,7 +224,20 @@ export const SECOES: Secao[] = [
         ]),
       },
       { id: "objetivo_12m", tipo: "textoLongo", rotulo: "Qual o seu objetivo para os próximos 12 meses?", obrigatoria: true },
-      { id: "objetivo_3a5", tipo: "textoLongo", rotulo: "Onde você quer estar daqui a 3 a 5 anos?" },
+      {
+        id: "custo_vida_ideal",
+        tipo: "moeda",
+        rotulo: "Quanto custaria, por mês, o seu padrão de vida ideal?",
+        ajuda: "Moradia, saúde, educação, lazer, viagens e tudo o que faria parte da vida que você quer ter. É o ponto de partida da sua meta de patrimônio.",
+      },
+      {
+        id: "meta_3anos",
+        tipo: "textoLongo",
+        rotulo: "Onde você quer chegar em 3 anos?",
+        placeholder: "Ex.: lançar 2 empreendimentos, VGV de R$ 30 milhões, R$ 2 milhões de lucro no bolso",
+      },
+      { id: "meta_5anos", tipo: "textoLongo", rotulo: "E em 5 anos?", placeholder: "VGV, lucro no bolso, patrimônio..." },
+      { id: "meta_10anos", tipo: "textoLongo", rotulo: "E em 10 anos?", placeholder: "VGV, lucro no bolso, patrimônio..." },
       {
         id: "horas_semana",
         tipo: "escolha",
@@ -506,24 +519,13 @@ export const SECOES: Secao[] = [
 ];
 
 export const TIPOS_CONSENTIMENTO = [
-  {
-    tipo: "lgpd",
-    obrigatorio: true,
-    rotulo: "Li e aceito a Política de Privacidade e autorizo o tratamento dos meus dados pela NEXIA para a assessoria.",
-  },
-  {
-    tipo: "conexoes",
-    obrigatorio: false,
-    rotulo: "Autorizo usar meus dados para sugerir conexões com outros membros e parceiros.",
-  },
-  {
-    tipo: "mapa",
-    obrigatorio: false,
-    rotulo: "Autorizo, no futuro, exibir meus empreendimentos no mapa da comunidade NEXIA.",
-  },
+  { tipo: "conexoes", rotulo: "Usar meu dossiê para sugerir conexões com outros membros e parceiros." },
+  { tipo: "mapa", rotulo: "Exibir meu empreendimento no NEXIA Maps." },
+  { tipo: "gravacao", rotulo: "Gravar e transcrever a reunião inicial e as reuniões individuais." },
 ] as const;
 
-export type TipoConsentimento = (typeof TIPOS_CONSENTIMENTO)[number]["tipo"];
+export type TipoConsentimento = (typeof TIPOS_CONSENTIMENTO)[number]["tipo"] | "lgpd";
+export type OpcaoMapa = "com_nome" | "anonimo";
 
 export function secaoPorId(id: string): Secao | undefined {
   return SECOES.find((s) => s.id === id);

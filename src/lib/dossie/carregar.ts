@@ -31,17 +31,17 @@ export async function carregarDossie(supabase: SupabaseClient, membroId: string)
 export async function carregarConsentimentos(
   supabase: SupabaseClient,
   membroId: string,
-): Promise<Partial<Record<TipoConsentimento, { aceito: boolean; data: string }>>> {
+): Promise<Partial<Record<TipoConsentimento, { aceito: boolean; data: string; opcao: string | null }>>> {
   const { data } = await supabase
     .from("consentimentos")
-    .select("tipo, aceito, data")
+    .select("tipo, aceito, data, opcao")
     .eq("membro_id", membroId)
     .order("data", { ascending: false })
     .order("id", { ascending: false });
-  const vigentes: Partial<Record<TipoConsentimento, { aceito: boolean; data: string }>> = {};
+  const vigentes: Partial<Record<TipoConsentimento, { aceito: boolean; data: string; opcao: string | null }>> = {};
   for (const c of data ?? []) {
     const tipo = c.tipo as TipoConsentimento;
-    if (!vigentes[tipo]) vigentes[tipo] = { aceito: c.aceito, data: c.data };
+    if (!vigentes[tipo]) vigentes[tipo] = { aceito: c.aceito, data: c.data, opcao: c.opcao ?? null };
   }
   return vigentes;
 }

@@ -151,3 +151,26 @@ export async function devolverDossie(membroId: string): Promise<ResultadoSimples
   revalidatePath("/equipe");
   return { ok: true, mensagem: "Dossiê devolvido ao membro." };
 }
+
+export async function salvarCondicaoPromocional(
+  membroId: string,
+  _anterior: ResultadoSimples | null,
+  formData: FormData,
+): Promise<ResultadoSimples> {
+  const usuario = await exigirEquipe();
+  if (!usuario) return { ok: false, erro: SEM_PERMISSAO };
+  const condicao = String(formData.get("condicao") ?? "").trim().slice(0, 500) || null;
+
+  const supabase = await criarClienteServidor();
+  const { data: atualizados, error: erroUpdate } = await supabase
+    .from("dados_contratuais")
+    .update({ condicao_promocional: condicao })
+    .eq("perfil_id", membroId)
+    .select("perfil_id");
+  const { error } = atualizados?.length
+    ? { error: erroUpdate }
+    : await supabase.from("dados_contratuais").insert({ perfil_id: membroId, condicao_promocional: condicao });
+  if (error) return { ok: false, erro: "Não conseguimos salvar a condição." };
+  revalidatePath(`/equipe/membros/${membroId}`);
+  return { ok: true, mensagem: condicao ? "Condição salva. Entra na cláusula 3.2 quando o membro aceitar o termo." : "Condição removida." };
+}

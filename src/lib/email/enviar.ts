@@ -13,7 +13,9 @@ export async function enviarEmail(para: string, assunto: string, html: string): 
 
   for (let tentativa = 1; tentativa <= 2; tentativa++) {
     try {
-      const resposta = await fetch("https://api.resend.com/emails", {
+      // RESEND_API_URL só para testes locais (um Resend simulado); em produção fica vazio.
+      const url = process.env.RESEND_API_URL || "https://api.resend.com/emails";
+      const resposta = await fetch(url, {
         method: "POST",
         headers: { Authorization: `Bearer ${chave}`, "Content-Type": "application/json" },
         body: JSON.stringify({ from: remetente, to: [para], subject: assunto, html }),
