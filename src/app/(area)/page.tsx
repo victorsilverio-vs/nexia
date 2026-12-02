@@ -3,6 +3,8 @@ import { ROTULO_PLANO } from "@/lib/auth/papeis";
 import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { carregarDossie, formatarData } from "@/lib/dossie/carregar";
 import { dossieVazio, progresso } from "@/lib/dossie/validacao";
+import { progresso as progressoPlano } from "@/lib/execucao/regras";
+import { detalharItens } from "@/lib/execucao/servidor";
 import { linkAgendamento } from "@/lib/site";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "./paginas.module.css";
@@ -19,14 +21,23 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const dossie = usuario.papel === "membro" ? await carregarDossie(await criarClienteServidor(), usuario.id) : null;
   const agenda = linkAgendamento();
   const supabase = await criarClienteServidor();
-  const [{ data: emps }, { count: abertas }] = await Promise.all([
+  const membro = usuario.papel === "membro";
+  const [{ data: emps }, { count: abertas }, itensPlano, { count: paraConfirmar }, { count: naPauta }] = await Promise.all([
     usuario.papel === "membro"
       ? supabase.from("empreendimentos").select("id, nome").order("criado_em").limit(5)
       : Promise.resolve({ data: null }),
     usuario.papel === "membro"
       ? Promise.resolve({ count: 0 })
       : contarAbertas(supabase, usuario.papel === "admin" ? null : usuario.id),
+    membro ? detalharItens(supabase, [usuario.id]).then((m) => m.get(usuario.id) ?? []) : Promise.resolve([]),
+    membro
+      ? Promise.resolve({ count: 0 })
+      : supabase.from("execucao_itens").select("id", { count: "exact", head: true }).eq("status", "feito_membro"),
+    usuario.papel === "admin"
+      ? supabase.from("notas").select("id", { count: "exact", head: true }).in("tipo", ["duvida", "necessidade"]).is("discutida_em", null)
+      : Promise.resolve({ count: 0 }),
   ]);
+  const plano = progressoPlano(itensPlano.map((i) => i.status));
 
   return (
     <>
@@ -71,6 +82,18 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               </>
             )}
           </section>
+          {plano.total ? (
+            <section className="cartao">
+              <h2>Seu plano de ação</h2>
+              <p>
+                {plano.confirmados} de {plano.total} itens confirmados
+                {plano.devolvidos ? `; ${plano.devolvidos} voltou para ajuste` : ""}.
+              </p>
+              <Link href="/planejamento#titulo-execucao" className="botao botao-primario">
+                Abrir o plano
+              </Link>
+            </section>
+          ) : null}
           {emps?.length ? (
             <section className="cartao">
               <h2>{emps.length > 1 ? "Seus empreendimentos" : "Seu empreendimento"}</h2>
@@ -105,6 +128,22 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               <h2>Pendências</h2>
               <p>{abertas ? `${abertas} delegada(s) a você.` : "Nada delegado a você agora."}</p>
               <Link href="/equipe/pendencias" className="botao botao-primario">
+                Abrir
+              </Link>
+            </section>
+          ) : null}
+          <section className="cartao">
+            <h2>Confirmar itens</h2>
+            <p>{paraConfirmar ? `${paraConfirmar} item(ns) concluído(s) pelos membros esperando confirmação.` : "Nenhum item esperando confirmação."}</p>
+            <Link href="/equipe/execucao" className="botao">
+              Abrir
+            </Link>
+          </section>
+          {usuario.papel === "admin" ? (
+            <section className="cartao">
+              <h2>Pré-pauta do Board</h2>
+              <p>{naPauta ? `${naPauta} dúvida(s) ou necessidade(s) em aberto.` : "Nenhuma dúvida ou necessidade em aberto."}</p>
+              <Link href="/mesa/board" className="botao">
                 Abrir
               </Link>
             </section>

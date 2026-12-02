@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BotaoImprimir } from "@/components/planejamento/botao-imprimir";
 import { DocumentoPlanejamento } from "@/components/planejamento/documento";
+import { PainelExecucaoMembro } from "@/components/execucao/painel-membro";
+import { detalharItens } from "@/lib/execucao/servidor";
 import { caminhoAssinatura } from "@/lib/planejamento/assinatura";
 import { normalizarConteudo } from "@/lib/planejamento/conteudo";
 import { normalizarPremissas } from "@/lib/planejamento/trajetoria";
@@ -40,12 +42,19 @@ export default async function PaginaPlanejamentoMembro() {
     );
   }
 
+  const itens = (await detalharItens(supabase, [usuario.id])).get(usuario.id) ?? [];
   const etapa = (parts?.[0]?.empreendimentos as unknown as { etapa_atual: number | null } | null)?.etapa_atual ?? null;
   const data = new Date(v.publicado_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   return (
     <>
       <p>
         <BotaoImprimir />
+        {itens.length ? (
+          <>
+            {" "}
+            <a href="#titulo-execucao">Ir para a execução do plano de ação ↓</a>
+          </>
+        ) : null}
       </p>
       <DocumentoPlanejamento
         nome={usuario.nome}
@@ -55,6 +64,7 @@ export default async function PaginaPlanejamentoMembro() {
         assinatura={caminhoAssinatura()}
         etapaAtual={etapa}
       />
+      {itens.length ? <PainelExecucaoMembro membroId={usuario.id} itens={itens} /> : null}
     </>
   );
 }
