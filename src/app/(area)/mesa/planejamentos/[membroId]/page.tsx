@@ -40,7 +40,9 @@ export default async function PaginaEditorPlanejamento({ params }: { params: Pro
       <Link href="/mesa/planejamentos">← Planejamentos</Link>
       <h1 className={estilos.titulo}>Planejamento de {nome}</h1>
       <p>
-        <Link href={`/equipe/membros/${membroId}`}>Ver ficha e dossiê</Link>
+        <Link href={`/mesa/planejamentos/${membroId}/dossie`}>Editar dossiê com o membro</Link>
+        {" · "}
+        <Link href={`/equipe/membros/${membroId}`}>Ver ficha</Link>
         {dossie?.status !== "enviado" ? " · O dossiê ainda não foi enviado." : ""}
       </p>
       {p ? (

@@ -376,3 +376,12 @@
 .boasVindas button {
   margin-top: 8px;
 }
+
+.ajudaLista {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  background: #fff6d6;
+  border-left: 3px solid var(--amarelo);
+  border-radius: var(--raio-cartao);
+  line-height: 1.5;
+}
