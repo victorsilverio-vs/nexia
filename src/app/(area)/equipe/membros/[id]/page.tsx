@@ -7,6 +7,7 @@ import { exigirUsuario } from "@/lib/auth/sessao";
 import { carregarConsentimentos, carregarDossie, formatarData } from "@/lib/dossie/carregar";
 import { TIPOS_CONSENTIMENTO } from "@/lib/dossie/perguntas";
 import { dossieVazio, progresso, todosAnexos } from "@/lib/dossie/validacao";
+import { ROTULO_PAPEL_PARTICIPACAO } from "@/lib/empreendimentos/do-dossie";
 import { formatarWhatsapp } from "@/lib/membros/validacao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "../../../paginas.module.css";
@@ -32,12 +33,17 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
     .maybeSingle();
   if (!perfil) notFound();
 
-  const [dossie, consentimentos, { data: aceite }, { data: contratuais }] = await Promise.all([
+  const [dossie, consentimentos, { data: aceite }, { data: contratuais }, { data: participacoes }] = await Promise.all([
     carregarDossie(supabase, id),
     carregarConsentimentos(supabase, id),
     supabase.from("aceites_termo").select("versao, aceito_em").eq("perfil_id", id).order("aceito_em", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("dados_contratuais").select("condicao_promocional").eq("perfil_id", id).maybeSingle(),
+    supabase.from("participacoes").select("papel, empreendimentos(id, nome)").eq("membro_id", id),
   ]);
+  const empreendimentos = (participacoes ?? []).flatMap((p) => {
+    const e = p.empreendimentos as unknown as { id: string; nome: string } | null;
+    return e ? [{ ...e, papel: p.papel as keyof typeof ROTULO_PAPEL_PARTICIPACAO }] : [];
+  });
 
   // Links temporários (10 min) para baixar anexos.
   let links: Record<string, string> = {};
@@ -94,6 +100,19 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
                 )}
               </p>
               <FormularioCondicao membroId={perfil.id} condicao={contratuais?.condicao_promocional ?? ""} bloqueado={Boolean(aceite)} />
+            </section>
+          ) : null}
+
+          {empreendimentos.length ? (
+            <section className="cartao">
+              <h2>Empreendimentos</h2>
+              <ul className={estilosEquipe.detalhe}>
+                {empreendimentos.map((e) => (
+                  <li key={e.id}>
+                    <Link href={`/empreendimentos/${e.id}`}>{e.nome}</Link> · {ROTULO_PAPEL_PARTICIPACAO[e.papel]}
+                  </li>
+                ))}
+              </ul>
             </section>
           ) : null}
 

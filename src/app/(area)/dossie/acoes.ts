@@ -5,6 +5,7 @@ import { TIPOS_CONSENTIMENTO, type TipoConsentimento } from "@/lib/dossie/pergun
 import { limparSecao, pendencias, type Respostas } from "@/lib/dossie/validacao";
 import { obterUsuarioAtual } from "@/lib/auth/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { aposEnvioDoDossie } from "@/lib/empreendimentos/servidor";
 
 export type ResultadoAcao = { ok: true } | { ok: false; erro: string };
 
@@ -86,6 +87,12 @@ export async function enviarDossie(): Promise<ResultadoAcao> {
   if (error) {
     if (error.message.includes("LGPD")) return { ok: false, erro: "Para enviar, aceite o Termo de Adesão e a Política de Privacidade." };
     return { ok: false, erro: "Não conseguimos enviar agora. Tente de novo em instantes." };
+  }
+
+  try {
+    await aposEnvioDoDossie(usuario.id, usuario.nome, (dossie.respostas as Respostas) ?? {});
+  } catch {
+    console.error("[dossiê] falha nos passos após o envio");
   }
 
   revalidatePath("/dossie");

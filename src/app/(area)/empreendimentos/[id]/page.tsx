@@ -1,0 +1,141 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CartaoPendencia } from "@/components/pendencias/cartao";
+import estilosP from "@/components/pendencias/pendencias.module.css";
+import { podeCadastrarMembros } from "@/lib/auth/papeis";
+import { TIPOLOGIAS } from "@/lib/dossie/perguntas";
+import { ETAPAS, ROTULO_PAPEL_PARTICIPACAO } from "@/lib/empreendimentos/do-dossie";
+import { carregarEquipe, carregarPendencias } from "@/lib/pendencias";
+import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
+import { criarClienteServidor } from "@/lib/supabase/servidor";
+import estilos from "../../paginas.module.css";
+import estilosE from "../empreendimentos.module.css";
+import { BotaoRemover, FormularioEdicao, FormularioParticipante, FormularioSolicitacao } from "./formularios";
+
+export const metadata: Metadata = { title: "Empreendimento" };
+
+const ID_VALIDO = /^[0-9a-f-]{36}$/i;
+const STATUS = { aberta: "Em análise", resolvida: "Atendida", recusada: "Não atendida" } as const;
+
+export default async function PaginaEmpreendimento({ params }: { params: Promise<{ id: string }> }) {
+  const usuario = await exigirUsuarioComTermo();
+  const { id } = await params;
+  if (!ID_VALIDO.test(id)) notFound();
+
+  const supabase = await criarClienteServidor();
+  const { data: emp } = await supabase
+    .from("empreendimentos")
+    .select("id, nome, cidade, uf, bairro, area_terreno, tipologias, situacao_terreno, etapa_atual")
+    .eq("id", id)
+    .maybeSingle();
+  if (!emp) notFound();
+
+  const equipeOuAdmin = podeCadastrarMembros(usuario.papel);
+  const [{ data: participantes }, pendencias, equipe] = await Promise.all([
+    supabase.rpc("participantes_do_empreendimento", { p_empreendimento: id }),
+    carregarPendencias(supabase, { abertas: true, empreendimentoId: id }),
+    usuario.papel === "admin" ? carregarEquipe(supabase) : Promise.resolve([]),
+  ]);
+  const historico = usuario.papel === "membro" ? await carregarPendencias(supabase, { abertas: false, empreendimentoId: id, limite: 20 }) : [];
+  const local = [emp.bairro, [emp.cidade, emp.uf].filter(Boolean).join("/")].filter(Boolean).join(", ");
+  const lista = (participantes ?? []) as { membro_id: string; nome: string; papel: keyof typeof ROTULO_PAPEL_PARTICIPACAO; percentual: number | null }[];
+
+  return (
+    <>
+      <Link href="/empreendimentos" className={estilosE.voltar}>
+        ← Empreendimentos
+      </Link>
+      <h1 className={estilos.titulo}>{emp.nome}</h1>
+
+      <ol className={estilosE.etapas} aria-label="Etapas">
+        {ETAPAS.map((e, i) => (
+          <li
+            key={e}
+            title={`${i + 1}. ${e}`}
+            className={emp.etapa_atual === i + 1 ? estilosE.atual : emp.etapa_atual && i + 1 < emp.etapa_atual ? estilosE.feita : undefined}
+          >
+            {i + 1}
+          </li>
+        ))}
+      </ol>
+      <p>{emp.etapa_atual ? `Etapa ${emp.etapa_atual}: ${ETAPAS[emp.etapa_atual - 1]}` : "Etapa a definir na reunião inicial."}</p>
+
+      <section className={estilosE.secao}>
+        <h2>Dados</h2>
+        <dl className={estilosE.ficha}>
+          <dt>Local</dt>
+          <dd>{local || "A definir"}</dd>
+          <dt>Área do terreno</dt>
+          <dd>{emp.area_terreno ? `${Number(emp.area_terreno).toLocaleString("pt-BR")} m²` : "—"}</dd>
+          <dt>Tipologia</dt>
+          <dd>{emp.tipologias?.length ? emp.tipologias.map((t: string) => TIPOLOGIAS.find((o) => o.valor === t)?.rotulo ?? t).join(", ") : "—"}</dd>
+          <dt>Terreno</dt>
+          <dd>{emp.situacao_terreno || "—"}</dd>
+        </dl>
+      </section>
+
+      <section className={estilosE.secao}>
+        <h2>Quem participa</h2>
+        <ul className={estilosE.participantes}>
+          {lista.map((p) => (
+            <li key={p.membro_id}>
+              <span>
+                {equipeOuAdmin ? <Link href={`/equipe/membros/${p.membro_id}`}>{p.nome || "Membro"}</Link> : p.nome || "Membro"}
+                {" · "}
+                {ROTULO_PAPEL_PARTICIPACAO[p.papel]}
+                {p.percentual != null ? ` · ${Number(p.percentual).toLocaleString("pt-BR")}%` : ""}
+              </span>
+              {equipeOuAdmin ? <BotaoRemover empreendimentoId={id} membroId={p.membro_id} nome={p.nome || "este membro"} /> : null}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {equipeOuAdmin ? (
+        <>
+          <section className={estilosE.secao}>
+            <h2>Incluir participante</h2>
+            <FormularioParticipante empreendimentoId={id} />
+          </section>
+          <section className={estilosE.secao}>
+            <h2>Editar dados</h2>
+            <FormularioEdicao empreendimentoId={id} dados={emp} />
+          </section>
+          {pendencias.length ? (
+            <section className={estilosE.secao}>
+              <h2>Pendências abertas</h2>
+              <div className={estilosP.lista}>
+                {pendencias.map((p) => (
+                  <CartaoPendencia key={p.id} p={p} equipe={equipe} podeDelegar={usuario.papel === "admin"} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <section className={estilosE.secao}>
+            <h2>Precisa mudar algo?</h2>
+            <p>Os dados do empreendimento são mantidos pela equipe NEXIA. Peça aqui e acompanhe a resposta.</p>
+            <FormularioSolicitacao empreendimentoId={id} />
+          </section>
+          {pendencias.length + historico.length ? (
+            <section className={estilosE.secao}>
+              <h2>Suas solicitações</h2>
+              <ul className={estilosE.solicitacoes}>
+                {[...pendencias, ...historico].map((p) => (
+                  <li key={p.id}>
+                    <strong>{p.titulo}</strong> · {STATUS[p.status]}
+                    <small>{new Date(p.criadaEm).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</small>
+                    {p.resposta ? <p>Resposta: {p.resposta}</p> : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </>
+      )}
+    </>
+  );
+}

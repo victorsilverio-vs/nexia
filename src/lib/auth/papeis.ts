@@ -71,6 +71,8 @@ export type ItemMenu = { href: string; rotulo: string };
 const MENU: (ItemMenu & { soPara?: readonly Papel[] })[] = [
   { href: "/", rotulo: "Início" },
   { href: "/dossie", rotulo: "Dossiê", soPara: ["membro"] },
+  { href: "/empreendimentos", rotulo: "Empreendimentos" },
+  { href: "/equipe/pendencias", rotulo: "Pendências", soPara: ["equipe"] },
   { href: "/equipe", rotulo: "Membros" },
   { href: "/equipe/assinaturas", rotulo: "Assinaturas" },
   { href: "/mesa", rotulo: "Mesa do Victor" },

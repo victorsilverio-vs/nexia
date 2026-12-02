@@ -17,6 +17,17 @@ Regras do projeto em [`CLAUDE.md`](CLAUDE.md); escopo da primeira entrega em [`d
 - Consentimentos guardados como histórico com data; registro de e-mails enviados sem dados pessoais.
 - Página `/privacidade` com um **rascunho** de política, que precisa de revisão jurídica.
 
+## Marco 3: empreendimentos e Mesa do Victor
+
+- Ao enviar o dossiê, cada empreendimento informado vira um empreendimento na plataforma, com o membro como titular
+  (sem nenhum informado, nasce "Primeiro de <nome>"). Reenviar não duplica.
+- Um empreendimento pode ter vários membros (titular, sócio, parceiro de projeto, com percentual). Só a equipe edita dados e participantes.
+- O membro pede inclusão de sócio ou correção de dados pela página do empreendimento; o pedido vira pendência na Mesa
+  e ele acompanha a resposta ali.
+- **Mesa do Victor** (`/mesa`, só admin): dossiês enviados e solicitações, com abas Comigo, Delegadas e Concluídas.
+  Cada pendência pode ser resolvida, recusada (com resposta ao membro) ou **delegada** a alguém da equipe.
+- A equipe vê em **Pendências** só o que foi delegado a ela e resolve. Só o admin delega. Quem resolveu fica registrado.
+
 ## Termo de Adesão (aceite eletrônico)
 
 - Na primeira entrada, o membro confere os dados (CPF/CNPJ vem do pagamento no Asaas), lê o termo já preenchido,

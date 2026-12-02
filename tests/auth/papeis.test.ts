@@ -67,9 +67,9 @@ describe("ações por papel", () => {
 
 describe("menu", () => {
   it("cada papel vê só o que pode abrir", () => {
-    expect(menuPara("membro").map((i) => i.href)).toEqual(["/", "/dossie"]);
-    expect(menuPara("equipe").map((i) => i.href)).toEqual(["/", "/equipe", "/equipe/assinaturas"]);
-    expect(menuPara("admin").map((i) => i.href)).toEqual(["/", "/equipe", "/equipe/assinaturas", "/mesa"]);
+    expect(menuPara("membro").map((i) => i.href)).toEqual(["/", "/dossie", "/empreendimentos"]);
+    expect(menuPara("equipe").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/equipe/pendencias", "/equipe", "/equipe/assinaturas"]);
+    expect(menuPara("admin").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/equipe", "/equipe/assinaturas", "/mesa"]);
   });
 });
 
