@@ -108,7 +108,11 @@ export function textoCondicaoPromocional(assinatura: AssinaturaResumo | null, co
 
 export function textoEscolhas(e: Escolhas): string {
   const sim = (v: boolean) => (v ? "autoriza" : "não autoriza");
-  const mapa = { com_nome: "exibir com nome", anonimo: "exibir de forma anônima", nao: "não exibir" }[e.mapa];
+  const mapa = {
+    com_nome: "exibir com o nome do MEMBRO e do empreendimento",
+    anonimo: "exibir sem identificação (apenas região e tipo de empreendimento)",
+    nao: "não exibir",
+  }[e.mapa];
   return `(i) uso do dossiê para sugerir conexões: ${sim(e.conexoes)}; (ii) NEXIA Maps: ${mapa}; (iii) gravação e transcrição de reuniões: ${sim(e.gravacao)}`;
 }
 

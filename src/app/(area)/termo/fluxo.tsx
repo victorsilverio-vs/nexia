@@ -152,8 +152,8 @@ function LeituraEAceite({ previaHtml, pj, aoEditar }: { previaHtml: string; pj: 
         <p className={estilos.subtitulo}>Exibição do meu empreendimento no NEXIA Maps:</p>
         {(
           [
-            ["com_nome", "Exibir com nome"],
-            ["anonimo", "Exibir de forma anônima"],
+            ["com_nome", "Exibir com meu nome e o nome do empreendimento"],
+            ["anonimo", "Exibir sem identificação (só a região e o tipo de empreendimento)"],
             ["nao", "Não exibir"],
           ] as const
         ).map(([valor, rotulo]) => (
