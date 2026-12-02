@@ -9,6 +9,10 @@ import { TIPOS_CONSENTIMENTO } from "@/lib/dossie/perguntas";
 import { dossieVazio, progresso, todosAnexos } from "@/lib/dossie/validacao";
 import { ROTULO_PAPEL_PARTICIPACAO } from "@/lib/empreendimentos/do-dossie";
 import { formatarWhatsapp } from "@/lib/membros/validacao";
+import { CartaoRevisao } from "@/components/execucao/cartao-revisao";
+import estilosExec from "@/components/execucao/execucao.module.css";
+import { progresso as progressoPlano } from "@/lib/execucao/regras";
+import { detalharItens } from "@/lib/execucao/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "../../../paginas.module.css";
 import estilosEquipe from "../../equipe.module.css";
@@ -40,6 +44,8 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
     supabase.from("dados_contratuais").select("condicao_promocional").eq("perfil_id", id).maybeSingle(),
     supabase.from("participacoes").select("papel, empreendimentos(id, nome)").eq("membro_id", id),
   ]);
+  const itensPlano = (await detalharItens(supabase, [perfil.id])).get(perfil.id) ?? [];
+  const planoResumo = progressoPlano(itensPlano.map((i) => i.status));
   const empreendimentos = (participacoes ?? []).flatMap((p) => {
     const e = p.empreendimentos as unknown as { id: string; nome: string } | null;
     return e ? [{ ...e, papel: p.papel as keyof typeof ROTULO_PAPEL_PARTICIPACAO }] : [];
@@ -159,6 +165,20 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
         </div>
 
         <div>
+          {itensPlano.length ? (
+            <section className={estilosExec.grupo}>
+              <h2>Plano de ação</h2>
+              <p className={estilosExec.legenda}>
+                {planoResumo.confirmados} de {planoResumo.total} confirmados · {planoResumo.aguardando} aguardando confirmação ·{" "}
+                {planoResumo.devolvidos} devolvido(s)
+              </p>
+              <div className={estilosExec.lista}>
+                {itensPlano.map((i) => (
+                  <CartaoRevisao key={i.id} membroId={perfil.id} item={i} />
+                ))}
+              </div>
+            </section>
+          ) : null}
           {dossie && !dossieVazio(dossie.respostas) ? (
             <ResumoDossie respostas={dossie.respostas} links={links} />
           ) : dossie ? (
