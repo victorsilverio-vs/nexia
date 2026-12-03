@@ -35,7 +35,7 @@ a{color:#E7BC21}a:hover{color:#F5D25A}
 <a href="#como" style="color:#CFCBC2;text-decoration:none">Como funciona</a>
 <a href="#etapas" style="color:#CFCBC2;text-decoration:none">As 7 etapas</a>
 <a href="#duvidas" style="color:#CFCBC2;text-decoration:none">Dúvidas</a>
-<a href="/live" style="background:#E7BC21;color:#0A0A0A;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:4px">Participar da live</a>
+<a href="#inscricao" style="background:#E7BC21;color:#0A0A0A;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:4px">Participar da live</a>
 </nav>
 </div>
 </header>
@@ -47,7 +47,7 @@ a{color:#E7BC21}a:hover{color:#F5D25A}
 <h1 style="margin:0 0 24px;font-size:clamp(44px,6vw,80px);line-height:1.02;font-weight:700;letter-spacing:-.01em">Você não precisa incorporar sozinho.</h1>
 <p style="margin:0 0 40px;font-size:21px;line-height:1.5;color:#CFCBC2;max-width:620px">A NEXIA é a plataforma de assessoria em desenvolvimento imobiliário do Ecossistema VS, com olhar de sócio, do terreno ao resultado.</p>
 <div style="display:flex;flex-wrap:wrap;gap:16px">
-<a href="/live" style="background:#E7BC21;color:#0A0A0A;text-decoration:none;font-weight:700;font-size:17px;padding:18px 28px;border-radius:4px">Quero participar da live</a>
+<a href="#inscricao" style="background:#E7BC21;color:#0A0A0A;text-decoration:none;font-weight:700;font-size:17px;padding:18px 28px;border-radius:4px">Quero participar da live</a>
 <a href="#como" style="border:1.5px solid #5C5A55;color:#F5F3EE;text-decoration:none;font-weight:500;font-size:17px;padding:17px 28px;border-radius:4px">Como funciona</a>
 </div>
 <p style="margin:40px 0 0;font-size:13px;letter-spacing:.35em;text-transform:uppercase;color:#8C8880">Pessoas • Estratégia • Capital • Execução</p>
@@ -148,10 +148,25 @@ a{color:#E7BC21}a:hover{color:#F5D25A}
 </section>
 
 <section aria-labelledby="cta-t" style="background:#0A0A0A;color:#F5F3EE;padding:112px 0">
-<div class="wrap">
-<h2 id="cta-t" style="margin:0 0 24px;font-size:clamp(36px,5vw,64px);line-height:1.05;max-width:960px">Vamos conversar sobre o seu próximo empreendimento?</h2>
-<p style="margin:0 0 40px;font-size:20px;line-height:1.5;color:#CFCBC2;max-width:720px">Garanta sua vaga na live de lançamento: quarta, 9 de dezembro, às 20h.</p>
-<a href="/live" style="display:inline-block;background:#E7BC21;color:#0A0A0A;text-decoration:none;font-weight:700;font-size:18px;padding:20px 32px;border-radius:4px">Quero participar da live</a>
+<div class="wrap" style="display:flex;flex-wrap:wrap;gap:56px;align-items:center">
+<div style="flex:1 1 480px;min-width:0">
+<h2 id="cta-t" style="margin:0 0 24px;font-size:clamp(36px,5vw,64px);line-height:1.05">Vamos conversar sobre o seu próximo empreendimento?</h2>
+<p style="margin:0;font-size:20px;line-height:1.5;color:#CFCBC2;max-width:560px">Preencha seus dados para garantir sua vaga na live de lançamento. Em seguida, entre no grupo para receber o link do Zoom.</p>
+</div>
+<div id="inscricao" style="flex:1 1 380px;max-width:460px;background:#161616;border:1px solid #2A2A2A;border-radius:4px;padding:32px;box-sizing:border-box">
+<p style="margin:0 0 8px;font-size:13px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;color:#E7BC21">Inscrição gratuita</p>
+<h2 style="margin:0 0 6px;font-size:28px;line-height:1.15">Garanta sua vaga na live</h2>
+<p style="margin:0 0 24px;font-size:16px;color:#CFCBC2">Quarta, 9 de dezembro, às 20h, pelo Zoom.</p>
+<form method="post" action="https://www.ecossistemavs.com.br/nexia/inscricao.php" style="display:flex;flex-direction:column;gap:18px">
+<div style="position:absolute;left:-9999px" aria-hidden="true"><label for="f-site">Não preencha</label><input id="f-site" name="site" type="text" tabindex="-1" autocomplete="off"></div>
+<div><label for="f-nome" style="display:block;margin:0 0 6px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#CFCBC2">Nome</label><input id="f-nome" name="nome" type="text" autocomplete="name" placeholder="Seu nome completo" required="required" style="width:100%;box-sizing:border-box;background:#0A0A0A;border:1px solid #3A3936;border-radius:4px;padding:14px 16px;font:inherit;font-size:17px;color:#F5F3EE"></div>
+<div><label for="f-email" style="display:block;margin:0 0 6px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#CFCBC2">E-mail</label><input id="f-email" name="email" type="email" autocomplete="email" placeholder="seu@email.com" required="required" style="width:100%;box-sizing:border-box;background:#0A0A0A;border:1px solid #3A3936;border-radius:4px;padding:14px 16px;font:inherit;font-size:17px;color:#F5F3EE"></div>
+<div><label for="f-whats" style="display:block;margin:0 0 6px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#CFCBC2">WhatsApp</label><input id="f-whats" name="whatsapp" type="tel" autocomplete="tel" placeholder="(61) 99999-9999" required="required" style="width:100%;box-sizing:border-box;background:#0A0A0A;border:1px solid #3A3936;border-radius:4px;padding:14px 16px;font:inherit;font-size:17px;color:#F5F3EE"></div>
+<div style="display:flex;gap:10px;align-items:flex-start"><input id="f-lgpd" name="consentimento" type="checkbox" value="sim" required="required" style="margin:4px 0 0;width:18px;height:18px;accent-color:#E7BC21"><label for="f-lgpd" style="font-size:14px;line-height:1.5;color:#CFCBC2">Aceito receber do Ecossistema VS as informações da live e da NEXIA por e-mail e WhatsApp.</label></div>
+<button type="submit" style="display:block;text-align:center;background:#E7BC21;color:#0A0A0A;font-weight:700;font-size:18px;padding:18px 24px;border-radius:4px;border:0;cursor:pointer;font-family:inherit;width:100%">Quero participar da live</button>
+</form>
+<p style="margin:16px 0 0;font-size:13px;color:#8C8880">Seus dados ficam só com o Ecossistema VS.</p>
+</div>
 </div>
 </section>
 
