@@ -80,6 +80,7 @@ const MENU: (ItemMenu & { soPara?: readonly Papel[] })[] = [
   { href: "/mesa", rotulo: "Mesa do Victor" },
   { href: "/mesa/planejamentos", rotulo: "Planejamentos" },
   { href: "/mesa/board", rotulo: "Board" },
+  { href: "/mesa/encontros", rotulo: "Encontros" },
 ];
 
 /** Itens de menu que o papel enxerga. */

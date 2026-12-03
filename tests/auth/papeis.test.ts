@@ -69,7 +69,7 @@ describe("menu", () => {
   it("cada papel vê só o que pode abrir", () => {
     expect(menuPara("membro").map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos"]);
     expect(menuPara("equipe").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/equipe/pendencias", "/equipe", "/equipe/assinaturas", "/equipe/execucao"]);
-    expect(menuPara("admin").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/equipe", "/equipe/assinaturas", "/equipe/execucao", "/mesa", "/mesa/planejamentos", "/mesa/board"]);
+    expect(menuPara("admin").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/equipe", "/equipe/assinaturas", "/equipe/execucao", "/mesa", "/mesa/planejamentos", "/mesa/board", "/mesa/encontros"]);
   });
 });
 
