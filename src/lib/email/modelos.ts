@@ -85,10 +85,118 @@ export function emailPlanejamentoPublicado(nome: string, url: string, versao: nu
       `<p style="margin:0;line-height:1.5">${
         revisao
           ? `O Victor publicou a versão ${versao} do seu planejamento estratégico.`
-          : "O Victor publicou o seu planejamento estratégico: diagnóstico, meta, trajetória de crescimento e o plano de ação dos próximos meses."
+          : "O Victor publicou o seu planejamento estratégico: diagnóstico, meta, trajetória de crescimento e o plano de ação da sua etapa atual."
       }</p>`,
       { texto: "Ver o planejamento", url },
       "Dúvidas? Leve para o próximo encontro ou fale com a equipe NEXIA.",
+    ),
+  };
+}
+
+const primeiro = (nome: string) => escapar(nome.trim().split(/\s+/)[0] ?? "");
+const paragrafo = (t: string) => `<p style="margin:0 0 12px;line-height:1.5">${t}</p>`;
+
+export function emailLembreteEncontro(
+  nome: string,
+  encontro: string,
+  quando: string,
+  link: string,
+  janela: "vespera" | "uma_hora",
+): { assunto: string; html: string } {
+  const n = primeiro(nome);
+  const e = escapar(encontro);
+  return {
+    assunto: janela === "uma_hora" ? `${encontro} começa em 1 hora` : `Amanhã tem ${encontro}`,
+    html: moldura(
+      janela === "uma_hora" ? `${e} começa em 1 hora` : `Amanhã tem ${e}`,
+      paragrafo(`${n ? `${n}, a` : "A"} ${e} é ${escapar(quando)} (horário de Brasília).`) +
+        paragrafo("Traga suas dúvidas e o andamento do seu plano de ação."),
+      { texto: "Entrar na sala", url: link },
+      "O link também está na página inicial da NEXIA.",
+    ),
+  };
+}
+
+export function emailDossieIncompleto(nome: string, url: string, vez: number): { assunto: string; html: string } {
+  const n = primeiro(nome);
+  return {
+    assunto: vez >= 3 ? "Seu dossiê NEXIA ainda está esperando por você" : "Falta pouco para começar: complete seu dossiê",
+    html: moldura(
+      n ? `${n}, seu dossiê está esperando` : "Seu dossiê está esperando",
+      paragrafo("É pelo dossiê que o Victor monta o seu planejamento estratégico na reunião inicial. Suas respostas ficam salvas: continue de onde parou.") +
+        paragrafo("Leva uns 30 minutos e dá para fazer aos poucos."),
+      { texto: "Continuar o dossiê", url },
+      "Travou em alguma pergunta? Fale com a equipe NEXIA pelo WhatsApp.",
+    ),
+  };
+}
+
+export function emailDossieEnviadoAdmin(nomeMembro: string, url: string): { assunto: string; html: string } {
+  const m = escapar(nomeMembro.trim() || "Um membro");
+  return {
+    assunto: `Dossiê enviado: ${nomeMembro.trim() || "membro"}`,
+    html: moldura(
+      "Novo dossiê na Mesa",
+      paragrafo(`${m} enviou o dossiê. O rascunho do planejamento está sendo preparado e aparece em Planejamentos.`),
+      { texto: "Abrir o planejamento", url },
+      "Próximo passo: a reunião inicial com o membro.",
+    ),
+  };
+}
+
+export function emailResumoEquipe(itens: number, url: string): { assunto: string; html: string } {
+  return {
+    assunto: `${itens} ${itens === 1 ? "item espera" : "itens esperam"} confirmação na NEXIA`,
+    html: moldura(
+      "Itens para confirmar",
+      paragrafo(
+        `${itens === 1 ? "Há 1 item concluído" : `Há ${itens} itens concluídos`} pelos membros esperando a conferência da equipe. Confira as evidências e confirme ou devolva com um comentário.`,
+      ),
+      { texto: "Abrir a fila", url },
+      "Resumo diário da NEXIA. Só chega quando há itens na fila.",
+    ),
+  };
+}
+
+export function emailResumoMesa(r: { pendencias: number; pauta: number; confirmar: number }, url: string): { assunto: string; html: string } {
+  const linhas = [
+    r.pendencias ? `<li>${r.pendencias} pendência(s) na Mesa</li>` : "",
+    r.pauta ? `<li>${r.pauta} dúvida(s) ou necessidade(s) na pré-pauta do Board</li>` : "",
+    r.confirmar ? `<li>${r.confirmar} item(ns) esperando confirmação da equipe</li>` : "",
+  ].join("");
+  return {
+    assunto: "Resumo do dia na NEXIA",
+    html: moldura(
+      "Resumo do dia",
+      `<ul style="margin:0 0 12px;padding-left:20px;line-height:1.6">${linhas}</ul>`,
+      { texto: "Abrir a NEXIA", url },
+      "Resumo diário da Mesa do Victor. Só chega quando há algo esperando.",
+    ),
+  };
+}
+
+export function emailItemDevolvido(nome: string, acao: string, comentario: string, url: string): { assunto: string; html: string } {
+  const n = primeiro(nome);
+  return {
+    assunto: "Um item do seu plano voltou para ajuste",
+    html: moldura(
+      n ? `${n}, um item voltou para ajuste` : "Um item voltou para ajuste",
+      paragrafo(`<strong>${escapar(acao)}</strong>`) + paragrafo(`O que ajustar: ${escapar(comentario)}`),
+      { texto: "Ver o item", url },
+      "Ajustou? Anexe a nova evidência e clique em Concluí de novo.",
+    ),
+  };
+}
+
+export function emailNotaRespondida(nome: string, acao: string, url: string): { assunto: string; html: string } {
+  const n = primeiro(nome);
+  return {
+    assunto: "Sua nota no plano de ação foi respondida",
+    html: moldura(
+      n ? `${n}, sua nota foi respondida` : "Sua nota foi respondida",
+      paragrafo(`O Victor respondeu a sua nota no item <strong>${escapar(acao)}</strong>.`),
+      { texto: "Ver a resposta", url },
+      "A resposta fica registrada no item do seu plano de ação.",
     ),
   };
 }

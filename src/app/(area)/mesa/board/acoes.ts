@@ -1,7 +1,9 @@
 "use server";
 
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { obterUsuarioAtual } from "@/lib/auth/sessao";
+import { avisarNotaRespondida } from "@/lib/lembretes/avisos";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 export type Resultado = { ok: true } | { ok: false; erro: string };
@@ -21,6 +23,7 @@ export async function responderNota(id: string, resposta: string, discutida: boo
     .eq("id", id)
     .select("membro_id");
   if (error || !data?.length) return { ok: false, erro: "Não conseguimos salvar. Tente de novo." };
+  if (texto) after(() => avisarNotaRespondida(id));
   revalidatePath("/mesa/board");
   return { ok: true };
 }

@@ -5,7 +5,7 @@ import { carregarDossie, formatarData } from "@/lib/dossie/carregar";
 import { dossieVazio, progresso } from "@/lib/dossie/validacao";
 import { progresso as progressoPlano } from "@/lib/execucao/regras";
 import { detalharItens } from "@/lib/execucao/servidor";
-import { carregarSalas } from "@/lib/encontros";
+import { carregarSalas, proximaDaSala } from "@/lib/encontros";
 import { linkAgendamento } from "@/lib/site";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "./paginas.module.css";
@@ -47,6 +47,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         {salas.map((s) => (
           <li key={s.tipo}>
             <strong>{s.nome}</strong>
+            {proximaDaSala(s) ? <span>Próximo: {proximaDaSala(s)}</span> : null}
             {s.quando ? <span>{s.quando}</span> : null}
             {s.link ? (
               <a href={s.link} target="_blank" rel="noreferrer noopener" className="botao">

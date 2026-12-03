@@ -1,5 +1,7 @@
 import "server-only";
+import { after } from "next/server";
 import type { Respostas } from "@/lib/dossie/validacao";
+import { avisarDossieEnviado } from "@/lib/lembretes/avisos";
 import { criarClienteServico } from "@/lib/supabase/servico";
 import { empreendimentosDoDossie } from "./do-dossie";
 
@@ -51,5 +53,6 @@ export async function aposEnvioDoDossie(membroId: string, nomeMembro: string, re
       criada_por: membroId,
     });
     if (error) console.error("[dossiê] falha ao abrir pendência", { codigo: error.code });
+    else after(() => avisarDossieEnviado(membroId, nomeMembro));
   }
 }

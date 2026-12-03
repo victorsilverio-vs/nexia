@@ -16,8 +16,24 @@ export async function salvarSala(tipo: string, _anterior: Resultado | null, fd: 
   const link = limparLinkSala(fd.get("link"));
   if (!nome) return { ok: false, erro: "Dê um nome ao encontro." };
   if (link === "invalido") return { ok: false, erro: "Cole o link completo da sala, começando com https://" };
+  const diaTexto = String(fd.get("dia_semana") ?? "");
+  const dia = diaTexto === "" ? null : Number(diaTexto);
+  if (dia !== null && !(Number.isInteger(dia) && dia >= 0 && dia <= 6)) return { ok: false, erro: "Dia da semana inválido." };
+  const horaTexto = String(fd.get("hora") ?? "").trim();
+  const hora = /^([01]\d|2[0-3]):[0-5]\d$/.test(horaTexto) ? horaTexto : null;
+  if (horaTexto && !hora) return { ok: false, erro: "Hora inválida (use 18:00)." };
+  const aCada = fd.get("a_cada_semanas") === "2" ? 2 : 1;
+  const refTexto = String(fd.get("referencia") ?? "").trim();
+  const referencia = /^\d{4}-\d{2}-\d{2}$/.test(refTexto) ? refTexto : null;
+  if (aCada === 2 && !referencia) return { ok: false, erro: "Encontro quinzenal: informe a data do próximo encontro." };
+  const lembretes = fd.get("lembretes") === "on";
+
   const supabase = await criarClienteServidor();
-  const { data, error } = await supabase.from("salas_encontro").update({ nome, quando, link }).eq("tipo", tipo).select("tipo");
+  const { data, error } = await supabase
+    .from("salas_encontro")
+    .update({ nome, quando, link, dia_semana: dia, hora, a_cada_semanas: aCada, referencia: aCada === 2 ? referencia : null, lembretes })
+    .eq("tipo", tipo)
+    .select("tipo");
   if (error || !data?.length) return { ok: false, erro: "Não conseguimos salvar. Tente de novo." };
   revalidatePath("/mesa/encontros");
   revalidatePath("/");

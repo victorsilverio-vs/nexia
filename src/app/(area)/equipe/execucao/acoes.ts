@@ -1,9 +1,11 @@
 "use server";
 
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { podeConfirmarItens } from "@/lib/auth/papeis";
 import { obterUsuarioAtual } from "@/lib/auth/sessao";
 import { ID_ITEM } from "@/lib/execucao/regras";
+import { avisarItemDevolvido } from "@/lib/lembretes/avisos";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 export type Resultado = { ok: true } | { ok: false; erro: string };
@@ -29,6 +31,7 @@ export async function revisarItem(membroId: string, itemId: string, decisao: str
     p_comentario: texto || null,
   });
   if (error) return { ok: false, erro: "Não deu para registrar. Alguém pode ter revisado antes; atualize a página." };
+  if (decisao === "devolvido") after(() => avisarItemDevolvido(membroId, itemId, texto));
   revalidatePath("/equipe/execucao");
   revalidatePath(`/equipe/membros/${membroId}`);
   return { ok: true };
