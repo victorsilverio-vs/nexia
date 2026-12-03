@@ -51,3 +51,16 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+.grade2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.form .marcar {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
