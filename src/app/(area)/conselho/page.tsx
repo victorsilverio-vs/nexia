@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { TIPOLOGIAS } from "@/lib/dossie/perguntas";
 import { carregarSalas, proximaDaSala } from "@/lib/encontros";
 import { ETAPAS } from "@/lib/empreendimentos/do-dossie";
-import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
+import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "../paginas.module.css";
 import estilosC from "./conselho.module.css";
@@ -30,7 +30,7 @@ const dataBr = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("pt-
 
 /** Pauta do Conselho da Cúpula: só leitura, para a Cúpula, a equipe e o admin. */
 export default async function PaginaConselho() {
-  const usuario = await exigirUsuarioComTermo();
+  const usuario = await exigirUsuarioComTermo(PAPEIS_DE_MEMBRO);
   const supabase = await criarClienteServidor();
   if (usuario.papel === "membro") {
     const { data } = await supabase.from("membros_cupula").select("perfil_id").eq("perfil_id", usuario.id).maybeSingle();

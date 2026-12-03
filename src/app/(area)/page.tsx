@@ -23,15 +23,19 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const agenda = linkAgendamento();
   const supabase = await criarClienteServidor();
   const membro = usuario.papel === "membro";
+  const parceiro = usuario.papel === "parceiro";
+  const { data: perfilHub } = parceiro
+    ? await supabase.from("parceiros").select("visivel, nome_publico").eq("perfil_id", usuario.id).maybeSingle()
+    : { data: null };
   const [{ data: emps }, { count: abertas }, itensPlano, { count: paraConfirmar }, { count: naPauta }] = await Promise.all([
     usuario.papel === "membro"
       ? supabase.from("empreendimentos").select("id, nome").order("criado_em").limit(5)
       : Promise.resolve({ data: null }),
-    usuario.papel === "membro"
+    usuario.papel === "membro" || parceiro
       ? Promise.resolve({ count: 0 })
       : contarAbertas(supabase, usuario.papel === "admin" ? null : usuario.id),
     membro ? detalharItens(supabase, [usuario.id]).then((m) => m.get(usuario.id) ?? []) : Promise.resolve([]),
-    membro
+    membro || parceiro
       ? Promise.resolve({ count: 0 })
       : supabase.from("execucao_itens").select("id", { count: "exact", head: true }).eq("status", "feito_membro"),
     usuario.papel === "admin"
@@ -39,7 +43,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       : Promise.resolve({ count: 0 }),
   ]);
   const plano = progressoPlano(itensPlano.map((i) => i.status));
-  const salas = await carregarSalas(supabase);
+  const salas = parceiro ? [] : await carregarSalas(supabase);
   const cartaoEncontros = salas.length ? (
     <section className="cartao">
       <h2>Encontros</h2>
@@ -72,7 +76,37 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
 
       <h1 className={estilos.titulo}>{primeiroNome ? `Olá, ${primeiroNome}.` : "Olá."}</h1>
 
-      {usuario.papel === "membro" ? (
+      {parceiro ? (
+        <div className={estilos.grade}>
+          <section className="cartao">
+            <h2>Seu perfil no Hub</h2>
+            <p>
+              {perfilHub?.visivel
+                ? "Publicado: os membros da NEXIA já veem você na vitrine de parceiros. Mantenha serviços e contatos em dia."
+                : perfilHub
+                  ? "Salvo. A equipe NEXIA revisa e publica no Hub."
+                  : "Preencha o seu perfil: serviços, regiões, condição especial para membros e contatos."}
+            </p>
+            <Link href="/perfil" className="botao botao-primario">
+              {perfilHub ? "Editar perfil" : "Preencher perfil"}
+            </Link>
+          </section>
+          <section className="cartao">
+            <h2>Hub de Parceiros</h2>
+            <p>Veja a vitrine de parceiros como os membros veem.</p>
+            <Link href="/parceiros" className="botao">
+              Abrir
+            </Link>
+          </section>
+          <section className="cartao">
+            <h2>Termo de Parceria</h2>
+            <p>Sua cópia do termo aceito, com o registro do aceite.</p>
+            <Link href="/termo" className="botao">
+              Ver termo
+            </Link>
+          </section>
+        </div>
+      ) : usuario.papel === "membro" ? (
         <div className={estilos.grade}>
           <section className="cartao">
             <h2>Seu dossiê</h2>
@@ -140,6 +174,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             <h2>Membros</h2>
             <p>Cadastro e acompanhamento dos membros.</p>
             <Link href="/equipe" className="botao">
+              Abrir
+            </Link>
+          </section>
+          <section className="cartao">
+            <h2>Parceiros</h2>
+            <p>Cadastro dos parceiros e publicação no Hub.</p>
+            <Link href="/equipe/parceiros" className="botao">
               Abrir
             </Link>
           </section>

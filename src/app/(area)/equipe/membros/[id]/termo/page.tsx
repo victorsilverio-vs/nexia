@@ -18,7 +18,7 @@ export default async function PaginaTermoDoMembro({ params }: { params: Promise<
   const supabase = await criarClienteServidor();
   const { data: aceite } = await supabase
     .from("aceites_termo")
-    .select("conteudo, aceito_em, email_confirmado, ip, navegador, hash_conteudo, versao")
+    .select("termo, conteudo, aceito_em, email_confirmado, ip, navegador, hash_conteudo, versao")
     .eq("perfil_id", id)
     .order("aceito_em", { ascending: false })
     .limit(1)
@@ -37,8 +37,8 @@ export default async function PaginaTermoDoMembro({ params }: { params: Promise<
 
   return (
     <div className={estilosTermo.caixa}>
-      <Link href={`/equipe/membros/${id}`} className={estilosEquipe.voltar}>
-        ← Ficha do membro
+      <Link href={aceite.termo === "parceria_hub" ? `/equipe/parceiros/${id}` : `/equipe/membros/${id}`} className={estilosEquipe.voltar}>
+        ← {aceite.termo === "parceria_hub" ? "Ficha do parceiro" : "Ficha do membro"}
       </Link>
       <p className={estilosEquipe.detalhe}>Navegador no aceite: {aceite.navegador ?? "não registrado"}</p>
       <article className={estilosTermo.texto} dangerouslySetInnerHTML={{ __html: html }} />

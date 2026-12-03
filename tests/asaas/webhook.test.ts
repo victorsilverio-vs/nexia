@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decidir, faixaDeTeste, lerAviso, tokenValido, venceEm } from "@/lib/asaas/webhook";
+import { decidir, faixaDeParceiro, faixaDeTeste, lerAviso, tokenValido, venceEm } from "@/lib/asaas/webhook";
 import { faixaPorLinkAsaas, idLinkAsaas } from "@/lib/assinatura/agenda";
 
 const aviso = (event: string, payment: Record<string, unknown>) => lerAviso({ id: "evt_1", event, payment })!;
@@ -77,6 +77,17 @@ describe("link de teste", () => {
     expect(faixaDeTeste("teste123", undefined)).toBeNull();
     expect(faixaDeTeste("outro", "teste123")).toBeNull();
     expect(faixaDeTeste(null, "teste123")).toBeNull();
+  });
+});
+
+describe("link dos parceiros", () => {
+  it("aceita o endereço completo ou só o id, e marca a faixa como parceiro", () => {
+    const f = faixaDeParceiro("parc123", "https://www.asaas.com/c/parc123");
+    expect(f).toMatchObject({ perfil: "parceiro", ciclo: "mensal", valorTotal: 497 });
+    expect(faixaDeParceiro("parc123", " parc123 ")?.perfil).toBe("parceiro");
+    expect(faixaDeParceiro("outro", "parc123")).toBeNull();
+    expect(faixaDeParceiro("parc123", undefined)).toBeNull();
+    expect(faixaDeParceiro(null, "parc123")).toBeNull();
   });
 });
 

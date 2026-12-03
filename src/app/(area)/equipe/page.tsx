@@ -41,7 +41,7 @@ export default async function PaginaEquipe() {
   }
   const linhas = (data ?? []) as Linha[];
   const membros = linhas.filter((l) => l.papel === "membro");
-  const time = linhas.filter((l) => l.papel !== "membro");
+  const time = linhas.filter((l) => l.papel === "admin" || l.papel === "equipe");
 
   return (
     <>

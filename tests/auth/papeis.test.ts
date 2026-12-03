@@ -25,6 +25,17 @@ describe("acesso a rotas por papel", () => {
     expect(podeAcessarRota("membro", "/equipe")).toBe(false);
   });
 
+  it("parceiro não abre áreas de membro; só ele abre o próprio perfil do Hub", () => {
+    for (const rota of ["/dossie", "/planejamento", "/empreendimentos/1", "/conselho", "/equipe/parceiros"]) {
+      expect(podeAcessarRota("parceiro", rota)).toBe(false);
+    }
+    expect(podeAcessarRota("parceiro", "/perfil")).toBe(true);
+    expect(podeAcessarRota("parceiro", "/parceiros")).toBe(true);
+    expect(podeAcessarRota("parceiro", "/termo")).toBe(true);
+    expect(podeAcessarRota("membro", "/perfil")).toBe(false);
+    expect(podeAcessarRota("membro", "/parceiros")).toBe(true);
+  });
+
   it("prefixo parecido não abre área restrita", () => {
     expect(podeAcessarRota("membro", "/mesa-redonda")).toBe(true);
     expect(podeAcessarRota("membro", "/equipes")).toBe(true);
@@ -68,10 +79,11 @@ describe("ações por papel", () => {
 
 describe("menu", () => {
   it("cada papel vê só o que pode abrir", () => {
-    expect(menuPara("membro").map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos"]);
-    expect(menuPara("membro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/conselho"]);
-    expect(menuPara("equipe").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/conselho", "/equipe/pendencias", "/equipe", "/equipe/assinaturas", "/equipe/execucao"]);
-    expect(menuPara("admin").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/conselho", "/equipe", "/equipe/assinaturas", "/equipe/execucao", "/mesa", "/mesa/planejamentos", "/mesa/board", "/mesa/encontros"]);
+    expect(menuPara("membro").map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/parceiros"]);
+    expect(menuPara("membro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/conselho", "/parceiros"]);
+    expect(menuPara("parceiro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/perfil", "/parceiros"]);
+    expect(menuPara("equipe").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/conselho", "/equipe/pendencias", "/equipe", "/equipe/parceiros", "/equipe/assinaturas", "/equipe/execucao"]);
+    expect(menuPara("admin").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/conselho", "/equipe", "/equipe/parceiros", "/equipe/assinaturas", "/equipe/execucao", "/mesa", "/mesa/planejamentos", "/mesa/board", "/mesa/encontros"]);
   });
 });
 

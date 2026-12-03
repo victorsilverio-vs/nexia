@@ -16,6 +16,8 @@ export type Faixa = {
   ciclo?: CicloAssinatura;
   valorTotal?: number;
   parcelas?: number;
+  /** Quem paga por esta faixa vira membro (padrão) ou parceiro do Hub. */
+  perfil?: "membro" | "parceiro";
 };
 
 const GRUPO_WHATSAPP = "https://chat.whatsapp.com/H298uWOEuJZ1dox3rUaKmJ";

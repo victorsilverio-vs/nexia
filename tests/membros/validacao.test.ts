@@ -26,7 +26,7 @@ describe("cadastro de membro", () => {
     const r = validarCadastro(form({ nome: "Ana Souza", email: " Ana@Exemplo.com ", whatsapp: "62999990000", plano: "advisor" }));
     expect(r).toEqual({
       ok: true,
-      dados: { nome: "Ana Souza", email: "ana@exemplo.com", whatsapp: "5562999990000", plano: "advisor" },
+      dados: { nome: "Ana Souza", email: "ana@exemplo.com", whatsapp: "5562999990000", plano: "advisor", tipo: "membro" },
     });
   });
 
@@ -42,5 +42,14 @@ describe("edição de perfil", () => {
     expect(validarPerfil(form({ nome: "Ana" })).ok).toBe(true);
     const r = validarPerfil(form({ nome: "Ana", papel: "superadmin" }));
     expect(r.ok).toBe(false);
+  });
+});
+
+describe("cadastro de parceiro", () => {
+  it("parceiro não precisa de plano", () => {
+    const r = validarCadastro(form({ nome: "Paulo Crédito", email: "paulo@credito.com", tipo: "parceiro", plano: "advisor" }));
+    expect(r).toEqual({ ok: true, dados: { nome: "Paulo Crédito", email: "paulo@credito.com", whatsapp: null, plano: null, tipo: "parceiro" } });
+    const m = validarCadastro(form({ nome: "Ana Souza", email: "ana@exemplo.com" }));
+    expect(m.ok).toBe(false);
   });
 });

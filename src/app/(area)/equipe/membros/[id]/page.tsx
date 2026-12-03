@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ResumoDossie } from "@/components/dossie/resumo";
 import { ROTULO_PAPEL, type Papel, type PlanoAssinatura } from "@/lib/auth/papeis";
 import { exigirUsuario } from "@/lib/auth/sessao";
@@ -37,6 +37,7 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
     .eq("id", id)
     .maybeSingle();
   if (!perfil) notFound();
+  if (perfil.papel === "parceiro") redirect(`/equipe/parceiros/${id}`);
 
   const [dossie, consentimentos, { data: aceite }, { data: contratuais }, { data: participacoes }] = await Promise.all([
     carregarDossie(supabase, id),

@@ -17,6 +17,7 @@ const ERRO_TRAVADO = "Seu dossiê já foi enviado. Para corrigir algo, fale com 
 export async function salvarSecao(secaoId: string, valores: unknown): Promise<ResultadoAcao> {
   const usuario = await obterUsuarioAtual();
   if (!usuario) return { ok: false, erro: "Sua sessão expirou. Entre de novo." };
+  if (usuario.papel === "parceiro") return { ok: false, erro: "O dossiê é dos membros. Parceiros preenchem o perfil do Hub." };
 
   let limpos;
   try {
@@ -61,6 +62,7 @@ export async function registrarConsentimento(
   if (tipo === "mapa" && aceito && !opcaoValida) return { ok: false, erro: "Escolha como exibir no mapa." };
   const usuario = await obterUsuarioAtual();
   if (!usuario) return { ok: false, erro: "Sua sessão expirou. Entre de novo." };
+  if (usuario.papel === "parceiro") return { ok: false, erro: "O dossiê é dos membros. Parceiros preenchem o perfil do Hub." };
 
   const supabase = await criarClienteServidor();
   const { error } = await supabase.from("consentimentos").insert({ tipo, aceito, opcao: opcaoValida });
@@ -71,6 +73,7 @@ export async function registrarConsentimento(
 export async function enviarDossie(): Promise<ResultadoAcao> {
   const usuario = await obterUsuarioAtual();
   if (!usuario) return { ok: false, erro: "Sua sessão expirou. Entre de novo." };
+  if (usuario.papel === "parceiro") return { ok: false, erro: "O dossiê é dos membros. Parceiros preenchem o perfil do Hub." };
 
   const supabase = await criarClienteServidor();
   const { data: dossie } = await supabase

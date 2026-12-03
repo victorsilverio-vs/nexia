@@ -78,10 +78,21 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
     }
 
     // 5. Membro já existe (fundador, ou cadastrado pela equipe)? Senão, cria a conta.
+    const parceiro = faixa.perfil === "parceiro";
     let membroId: string | null = null;
     let contaNova = false;
-    const { data: perfil } = await db.from("perfis").select("id").eq("email", cliente.email).maybeSingle();
+    const { data: perfil } = await db.from("perfis").select("id, papel").eq("email", cliente.email).maybeSingle();
     if (perfil) {
+      // Uma conta, um papel: membro que paga o link de parceiro (ou o contrário) a equipe resolve à mão.
+      if (parceiro !== (perfil.papel === "parceiro")) {
+        await concluir({
+          erro: parceiro
+            ? `quem pagou o link de parceiro já tem conta como ${perfil.papel}: ajustar à mão`
+            : "quem pagou o link de membro já tem conta como parceiro: ajustar à mão",
+          membro_id: perfil.id,
+        });
+        return { ok: true, resultado: "papel diferente do link" };
+      }
       membroId = perfil.id;
     } else {
       const whatsapp = normalizarWhatsapp(cliente.telefone ?? "");
@@ -101,10 +112,13 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
       }
     }
 
-    // 6. Plano NEXIA e data do convite.
+    // 6. Papel e plano (membro: plano NEXIA; parceiro: papel parceiro, sem plano) e data do convite.
     await db
       .from("perfis")
-      .update({ plano_assinatura: "nexia", ...(contaNova ? { convidado_em: agora.toISOString() } : {}) })
+      .update({
+        ...(parceiro ? { papel: "parceiro" } : { plano_assinatura: "nexia" }),
+        ...(contaNova ? { convidado_em: agora.toISOString() } : {}),
+      })
       .eq("id", membroId);
 
     // 6b. Dados para o Termo de Adesão (o membro confere e completa na primeira tela).
@@ -139,7 +153,11 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
     if (erroAssinatura) throw new Error(`falha ao gravar assinatura (${erroAssinatura.code})`);
 
     // 8. E-mail de boas-vindas com o acesso.
-    const { assunto, html } = emailPagamentoConfirmado(cliente.nome, `${urlEntrar}?email=${encodeURIComponent(cliente.email)}`);
+    const { assunto, html } = emailPagamentoConfirmado(
+      cliente.nome,
+      `${urlEntrar}?email=${encodeURIComponent(cliente.email)}`,
+      parceiro ? "parceiro" : "membro",
+    );
     const envio = await enviarEmail(cliente.email, assunto, html);
     await db.from("notificacoes").insert({
       destinatario_id: membroId,
@@ -150,10 +168,10 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
     });
 
     await concluir({
-      resultado: `${contaNova ? "membro criado" : "assinatura ligada a membro existente"} (${faixa.rotulo})${envio.enviado ? "" : "; e-mail não saiu"}`,
+      resultado: `${contaNova ? (parceiro ? "parceiro criado" : "membro criado") : "assinatura ligada a conta existente"} (${faixa.rotulo})${envio.enviado ? "" : "; e-mail não saiu"}`,
       membro_id: membroId!,
     });
-    return { ok: true, resultado: contaNova ? "membro criado" : "assinatura ligada" };
+    return { ok: true, resultado: contaNova ? (parceiro ? "parceiro criado" : "membro criado") : "assinatura ligada" };
   } catch (e) {
     const mensagem = e instanceof Error ? e.message : "erro desconhecido";
     console.error("[asaas] falha ao processar aviso", { evento: aviso.eventoId, mensagem });

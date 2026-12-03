@@ -1,6 +1,13 @@
 import { PAPEIS, PLANOS_ASSINATURA, type Papel, type PlanoAssinatura } from "@/lib/auth/papeis";
 
-export type DadosMembro = { nome: string; email: string; whatsapp: string | null; plano: PlanoAssinatura | null };
+export type DadosMembro = {
+  nome: string;
+  email: string;
+  whatsapp: string | null;
+  plano: PlanoAssinatura | null;
+  /** Membro (com plano) ou parceiro do Hub (sem plano). */
+  tipo: "membro" | "parceiro";
+};
 export type DadosPerfil = { nome: string; whatsapp: string | null; plano: PlanoAssinatura | null; papel: Papel | null };
 export type Validacao<T> = { ok: true; dados: T } | { ok: false; erros: Record<string, string> };
 
@@ -36,17 +43,18 @@ export function validarCadastro(formData: FormData): Validacao<DadosMembro> {
   const nome = texto(formData, "nome");
   const email = texto(formData, "email").toLowerCase();
   const whatsapp = normalizarWhatsapp(texto(formData, "whatsapp"));
-  const planoEscolhido = plano(texto(formData, "plano"));
+  const tipo = texto(formData, "tipo") === "parceiro" ? "parceiro" : "membro";
+  const planoEscolhido = tipo === "parceiro" ? null : plano(texto(formData, "plano"));
 
   if (nome.length < 2 || nome.length > 120) erros.nome = "Informe o nome completo.";
   if (!EMAIL.test(email) || email.length > 200) erros.email = "Confira o e-mail.";
   if (whatsapp === "invalido") erros.whatsapp = "WhatsApp com DDD, ex.: (62) 99999-0000.";
-  if (planoEscolhido === "invalido" || planoEscolhido === null) erros.plano = "Escolha o plano.";
+  if (tipo === "membro" && (planoEscolhido === "invalido" || planoEscolhido === null)) erros.plano = "Escolha o plano.";
 
   if (Object.keys(erros).length) return { ok: false, erros };
   return {
     ok: true,
-    dados: { nome, email, whatsapp: whatsapp as string | null, plano: planoEscolhido as PlanoAssinatura },
+    dados: { nome, email, whatsapp: whatsapp as string | null, plano: planoEscolhido as PlanoAssinatura | null, tipo },
   };
 }
 

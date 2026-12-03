@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ResumoDossie } from "@/components/dossie/resumo";
 import estilosDossie from "@/components/dossie/dossie.module.css";
-import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
+import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { carregarConsentimentos, carregarDossie, formatarData } from "@/lib/dossie/carregar";
 import type { TipoConsentimento } from "@/lib/dossie/perguntas";
 import { linkAgendamento } from "@/lib/site";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Dossiê" };
 export const maxDuration = 300;
 
 export default async function PaginaDossie({ searchParams }: { searchParams: Promise<{ secao?: string }> }) {
-  const usuario = await exigirUsuarioComTermo();
+  const usuario = await exigirUsuarioComTermo(PAPEIS_DE_MEMBRO);
   const { secao } = await searchParams;
   const supabase = await criarClienteServidor();
   const dossie = await carregarDossie(supabase, usuario.id);

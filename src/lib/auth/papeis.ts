@@ -4,7 +4,7 @@
  * e para onde redireciona.
  */
 
-export const PAPEIS = ["admin", "equipe", "membro"] as const;
+export const PAPEIS = ["admin", "equipe", "membro", "parceiro"] as const;
 export type Papel = (typeof PAPEIS)[number];
 
 export const PLANOS_ASSINATURA = ["nexia", "advisor", "advisor_private"] as const;
@@ -14,6 +14,7 @@ export const ROTULO_PAPEL: Record<Papel, string> = {
   admin: "Admin",
   equipe: "Equipe",
   membro: "Membro",
+  parceiro: "Parceiro",
 };
 
 export const ROTULO_PLANO: Record<PlanoAssinatura, string> = {
@@ -33,6 +34,13 @@ const ROTAS_PUBLICAS = ["/entrar", "/auth", "/privacidade", "/assinar", "/api/as
 const AREAS_RESTRITAS: { prefixo: string; papeis: readonly Papel[] }[] = [
   { prefixo: "/mesa", papeis: ["admin"] },
   { prefixo: "/equipe", papeis: ["admin", "equipe"] },
+  // Áreas de membro: o parceiro não usa dossiê, plano, empreendimentos nem Conselho.
+  { prefixo: "/dossie", papeis: ["admin", "equipe", "membro"] },
+  { prefixo: "/planejamento", papeis: ["admin", "equipe", "membro"] },
+  { prefixo: "/empreendimentos", papeis: ["admin", "equipe", "membro"] },
+  { prefixo: "/conselho", papeis: ["admin", "equipe", "membro"] },
+  // Perfil do Hub de Parceiros: só o próprio parceiro edita.
+  { prefixo: "/perfil", papeis: ["parceiro"] },
 ];
 
 function casaPrefixo(caminho: string, prefixo: string): boolean {
@@ -73,9 +81,12 @@ const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean })[] = [
   { href: "/dossie", rotulo: "Dossiê", soPara: ["membro"] },
   { href: "/planejamento", rotulo: "Planejamento", soPara: ["membro"] },
   { href: "/empreendimentos", rotulo: "Empreendimentos" },
+  { href: "/perfil", rotulo: "Meu perfil", soPara: ["parceiro"] },
   { href: "/conselho", rotulo: "Conselho", soCupula: true },
+  { href: "/parceiros", rotulo: "Parceiros", soPara: ["membro", "parceiro"] },
   { href: "/equipe/pendencias", rotulo: "Pendências", soPara: ["equipe"] },
   { href: "/equipe", rotulo: "Membros" },
+  { href: "/equipe/parceiros", rotulo: "Parceiros" },
   { href: "/equipe/assinaturas", rotulo: "Assinaturas" },
   { href: "/equipe/execucao", rotulo: "Confirmar itens" },
   { href: "/mesa", rotulo: "Mesa do Victor" },
