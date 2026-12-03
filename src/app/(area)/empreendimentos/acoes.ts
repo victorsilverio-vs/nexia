@@ -10,7 +10,10 @@ export type Resultado = { ok: true; mensagem?: string } | { ok: false; erro: str
 
 const ID = /^[0-9a-f-]{36}$/i;
 const PAPEIS = ["titular", "socio", "parceiro_projeto"] as const;
-const txt = (fd: FormData, c: string, max = 300) => String(fd.get(c) ?? "").trim().slice(0, max);
+const txt = (fd: FormData, c: string, max = 300) =>
+  String(fd.get(c) ?? "")
+    .trim()
+    .slice(0, max);
 
 function percentual(valor: string): number | null | "invalido" {
   if (!valor) return null;
@@ -65,7 +68,11 @@ async function exigirEquipe() {
   return usuario && podeCadastrarMembros(usuario.papel) ? usuario : null;
 }
 
-export async function atualizarEmpreendimento(empreendimentoId: string, _anterior: Resultado | null, fd: FormData): Promise<Resultado> {
+export async function atualizarEmpreendimento(
+  empreendimentoId: string,
+  _anterior: Resultado | null,
+  fd: FormData,
+): Promise<Resultado> {
   if (!(await exigirEquipe())) return { ok: false, erro: "Seu perfil não pode fazer isso." };
   if (!ID.test(empreendimentoId)) return { ok: false, erro: "Empreendimento inválido." };
   const nome = txt(fd, "nome", 200);
@@ -95,7 +102,11 @@ export async function atualizarEmpreendimento(empreendimentoId: string, _anterio
   return { ok: true, mensagem: "Salvo." };
 }
 
-export async function adicionarParticipante(empreendimentoId: string, _anterior: Resultado | null, fd: FormData): Promise<Resultado> {
+export async function adicionarParticipante(
+  empreendimentoId: string,
+  _anterior: Resultado | null,
+  fd: FormData,
+): Promise<Resultado> {
   if (!(await exigirEquipe())) return { ok: false, erro: "Seu perfil não pode fazer isso." };
   const email = txt(fd, "email", 200).toLowerCase();
   const papel = txt(fd, "papel");
@@ -108,7 +119,10 @@ export async function adicionarParticipante(empreendimentoId: string, _anterior:
   if (!perfil) return { ok: false, erro: "Não há membro com esse e-mail. Cadastre a pessoa em Membros primeiro." };
   const { error } = await supabase
     .from("participacoes")
-    .upsert({ membro_id: perfil.id, empreendimento_id: empreendimentoId, papel, percentual: pct }, { onConflict: "membro_id,empreendimento_id" });
+    .upsert(
+      { membro_id: perfil.id, empreendimento_id: empreendimentoId, papel, percentual: pct },
+      { onConflict: "membro_id,empreendimento_id" },
+    );
   if (error) return { ok: false, erro: "Não conseguimos incluir." };
   revalidatePath(`/empreendimentos/${empreendimentoId}`);
   return { ok: true, mensagem: "Participante incluído." };
@@ -118,7 +132,11 @@ export async function removerParticipante(empreendimentoId: string, membroId: st
   if (!(await exigirEquipe())) return { ok: false, erro: "Seu perfil não pode fazer isso." };
   if (!ID.test(empreendimentoId) || !ID.test(membroId)) return { ok: false, erro: "Dados inválidos." };
   const supabase = await criarClienteServidor();
-  const { error } = await supabase.from("participacoes").delete().eq("empreendimento_id", empreendimentoId).eq("membro_id", membroId);
+  const { error } = await supabase
+    .from("participacoes")
+    .delete()
+    .eq("empreendimento_id", empreendimentoId)
+    .eq("membro_id", membroId);
   if (error) return { ok: false, erro: "Não conseguimos remover." };
   revalidatePath(`/empreendimentos/${empreendimentoId}`);
   return { ok: true };
