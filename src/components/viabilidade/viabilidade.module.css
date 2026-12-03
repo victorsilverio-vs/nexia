@@ -612,3 +612,48 @@
     gap: 14px;
   }
 }
+
+/* Loteamento: abas e tabelas editáveis */
+.abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border-bottom: 2px solid var(--preto);
+  margin: 26px 0 16px;
+}
+.abas button {
+  border: 0;
+  background: none;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--mudo);
+}
+.abas button[aria-selected="true"] {
+  background: var(--preto);
+  color: var(--branco);
+}
+.tabela input {
+  width: 100%;
+  min-width: 72px;
+  border: 1px solid var(--cinza-400);
+  background: var(--branco);
+  padding: 5px 6px;
+  font-size: 14px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tabela input.textoEsq {
+  text-align: left;
+  min-width: 140px;
+}
+.tabela tr.total td {
+  font-weight: 700;
+  border-top: 2px solid var(--preto);
+}
+.tabela td.esq {
+  text-align: left;
+  white-space: normal;
+  min-width: 220px;
+}

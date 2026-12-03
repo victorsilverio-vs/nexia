@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EditorEdificio } from "@/components/viabilidade/editor-edificio";
+import { EditorLoteamento } from "@/components/viabilidade/editor-loteamento";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { normalizar } from "@/lib/viabilidade/edificio/premissas";
+import { normalizar as normalizarLot } from "@/lib/viabilidade/loteamento/premissas";
 import { COLUNAS_ESTUDO, type LinhaEstudo } from "@/lib/viabilidade/estudos";
 
 export const metadata: Metadata = { title: "Estudo de viabilidade" };
@@ -22,6 +24,16 @@ export default async function PaginaEstudo({ params }: { params: Promise<{ id: s
   ]);
   if (!estudo || !emp) notFound();
   const e = estudo as LinhaEstudo;
+  const comum = {
+    estudoId: e.id,
+    empreendimentoId: id,
+    empreendimentoNome: emp.nome,
+    travado: e.travado,
+    travadoEm: e.travado_em,
+    ehAdmin: usuario.papel === "admin",
+  };
+  if (e.tipo === "loteamento")
+    return <EditorLoteamento key={`${e.id}-${e.travado}`} {...comum} inicial={normalizarLot(e.dados)} />;
   if (e.tipo !== "edificio") notFound();
 
   return (

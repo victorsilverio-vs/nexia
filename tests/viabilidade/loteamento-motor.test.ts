@@ -1,0 +1,150 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import vm from "node:vm";
+import { describe, expect, it } from "vitest";
+import { run, vazio, type EstudoLoteamento } from "@/lib/viabilidade/loteamento/motor";
+import { avisos, normalizar, vereditoLot } from "@/lib/viabilidade/loteamento/premissas";
+
+/** Motor original do protótipo (referencia/prototipo-viabilidade-loteamento.html), rodado à parte. */
+function motorOriginal() {
+  const html = readFileSync(join(__dirname, "../../referencia/prototipo-viabilidade-loteamento.html"), "utf8");
+  const ini = html.indexOf("/* Motor de viabilidade de loteamento");
+  const fim = html.indexOf("const $=s=>document");
+  const codigo = html.slice(ini, fim).trimEnd().replace(/\{$/, ""); // o bloco da tela começa logo depois
+  const ctx: Record<string, unknown> = { Math, JSON, Object, Array, Number, isFinite };
+  vm.createContext(ctx);
+  vm.runInContext(codigo + "\n;globalThis.ESTIVA = ESTIVA;", ctx);
+  return { LotEngine: ctx.LotEngine as { run: (p: unknown) => Record<string, unknown> }, ESTIVA: ctx.ESTIVA };
+}
+const orig = motorOriginal();
+const copia = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+
+/** Gleba de 30 ha em duas etapas, para exercitar todo o motor. */
+function base(): EstudoLoteamento {
+  const e = vazio();
+  Object.assign(e, {
+    nome: "Teste",
+    gleba: 300000,
+    app: 12000,
+    faixas: 3000,
+    precoBase: 520,
+    etapas: 2,
+    intervalo: 18,
+    infraE1: 0.6,
+    infraE2: 0.4,
+    avaliacao: 4_000_000,
+  });
+  e.lotes = [
+    { nome: "Padrão", etapa: 1, qtd: 300, area: 250, agio: 0 },
+    { nome: "Esquina", etapa: 1, qtd: 40, area: 300, agio: 0.1 },
+    { nome: "Padrão E2", etapa: 2, qtd: 280, area: 250, agio: 0.05 },
+  ];
+  e.planos[0].pct = 0.1;
+  e.planos[1].pct = 0.2;
+  e.planos[2].pct = 0.5;
+  e.planos[3].pct = 0.2;
+  return e;
+}
+
+const variacoes: [string, (e: EstudoLoteamento) => void][] = [
+  ["permuta financeira, 2 etapas", () => {}],
+  [
+    "compra + ITBI + Price",
+    (e) => Object.assign(e, { terrModalidade: "Compra", compraValor: 6_000_000, comissaoTerreno: 120_000, sistema: "Price" }),
+  ],
+  [
+    "permuta física + SAC + 3 etapas",
+    (e) =>
+      Object.assign(e, { terrModalidade: "Permuta física", sistema: "SAC", etapas: 3, infraE1: 0.5, infraE2: 0.3, infraE3: 0.2 }),
+  ],
+  [
+    "repasse diferido + cessão + caução + investidores",
+    (e) => Object.assign(e, { diferirTerr: "Sim", cessao: "Sim", cessaoMes: 20, caucao: 0.2, invLotes: 30, integraliza: "Sim" }),
+  ],
+  [
+    "condomínio, ETE, poço, paramétrico ajustado",
+    (e) =>
+      Object.assign(e, {
+        tipologia: "Condomínio de lotes",
+        esgoto: "ETE própria",
+        agua: "Poço próprio",
+        calcadas: "Sim",
+        eletrica: "Subterrânea",
+        fatorRegional: 1.1,
+      }),
+  ],
+  [
+    "método paramétrico + preços por velocidade",
+    (e) => Object.assign(e, { metodo: "Paramétrico", custoParam: 95, precoLento: 480, precoRapido: 560 }),
+  ],
+  [
+    "valores informados no orçamento + fossa",
+    (e) => {
+      e.esgoto = "Fossa / biodigestor (comprador)";
+      e.precoInf = { PAV: 130, GAL: 520, PURB: 1.5 };
+      e.qtdInf = { GAL: 900, ESG: 0 };
+    },
+  ],
+  [
+    "cenário ativo pessimista + SCP curta",
+    (e) => Object.assign(e, { cenVenda: "Lento", cenCusto: "Pessimista", cenPreco: "Pessimista", scpLimite: 300000 }),
+  ],
+  ["estudo em branco", (e) => Object.assign(e, vazio())],
+];
+
+describe("motor do loteamento igual ao protótipo", () => {
+  it.each(variacoes)("%s", (_n, mudar) => {
+    const e = base();
+    mudar(e);
+    const nosso = run(e);
+    const deles = orig.LotEngine.run(copia(e));
+    for (const k of ["all", "active", "A", "T", "O", "pre"] as const) expect(copia(nosso[k])).toEqual(copia(deles[k]));
+    expect(copia(nosso.B.cal)).toEqual(copia((deles.B as Record<string, unknown>).cal));
+  });
+
+  it("estudo em branco é igual ao do protótipo", () => {
+    expect(vazio()).toEqual(orig.ESTIVA);
+  });
+});
+
+describe("dados salvos, avisos e veredito", () => {
+  it("normalizar preserva um estudo válido e descarta lixo", () => {
+    const e = base();
+    e.precoInf = { PAV: 130 };
+    expect(normalizar(copia(e))).toEqual(e);
+    const sujo = normalizar({
+      ...copia(e),
+      gleba: "muito",
+      sistema: "Outro",
+      hack: 1,
+      precoInf: { PAV: "x", "<script>": 1, GAL: 400 },
+    });
+    expect(sujo.gleba).toBe(0);
+    expect(sujo.sistema).toBe("Progressiva");
+    expect(sujo.precoInf).toEqual({ GAL: 400 });
+    expect("hack" in sujo).toBe(false);
+    expect(normalizar(null)).toEqual(vazio());
+  });
+
+  it("estudo em branco: pede gleba, lotes e preço, e o mix de planos", () => {
+    const e = vazio();
+    const r = run(e);
+    const av = avisos(e, r);
+    expect(av[0]).toEqual({
+      sev: "imp",
+      m: "Para calcular, preencha a área da gleba, a quantidade de lotes na tabela de venda e o preço base por m².",
+    });
+    expect(vereditoLot(e, r, true).c).toBe("warn");
+  });
+
+  it("veredito segue lucro e VPL do cenário ativo", () => {
+    const e = base();
+    const r = run(e);
+    expect(avisos(e, r).filter((a) => a.sev === "imp")).toEqual([]);
+    const v = vereditoLot(e, r, false);
+    expect(v.c).toBe(r.active.lucro <= 0 ? "bad" : r.active.vpl < 0 ? "warn" : "good");
+    e.precoBase = 80;
+    const ruim = run(e);
+    expect(vereditoLot(e, ruim, false).c).toBe("bad");
+  });
+});

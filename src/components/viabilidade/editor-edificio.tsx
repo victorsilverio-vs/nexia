@@ -1,9 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { apagarEstudo, duplicarEstudo, salvarEstudo, travarEstudo } from "@/app/(area)/empreendimentos/[id]/viabilidade/acoes";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { indiceCenario, matriz27, type Cenario } from "@/lib/viabilidade/edificio/motor";
 import {
   ETAPAS,
@@ -18,7 +15,8 @@ import {
 } from "@/lib/viabilidade/edificio/premissas";
 import { brl, mi, num, pc } from "@/lib/viabilidade/formato";
 import { Campo, EntradaNumero, Saida, Segmento, definir, type PropsCampo } from "./campos";
-import { CLASSE_SELO, ResultadoEdificio, type Metrica } from "./resultado-edificio";
+import { BarraIndicadores, CabecalhoEstudo, useSalvamento } from "./estudo-base";
+import { ResultadoEdificio, type Metrica } from "./resultado-edificio";
 import e from "./viabilidade.module.css";
 
 type Props = {
@@ -31,16 +29,10 @@ type Props = {
   ehAdmin: boolean;
 };
 
-const hora = (iso: string) =>
-  new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
-
 export function EditorEdificio({ estudoId, empreendimentoId, empreendimentoNome, inicial, travado, travadoEm, ehAdmin }: Props) {
-  const router = useRouter();
   const [S, setS] = useState<Estudo>(inicial);
   const [etapa, setEtapa] = useState(travado ? 6 : 0);
   const [metrica, setMetrica] = useState<Metrica>("lucro");
-  const [msgAcao, setMsgAcao] = useState<string | null>(null);
-  const [ocupado, iniciar] = useTransition();
   const painel = useRef<HTMLElement>(null);
   const desab = travado;
 
@@ -62,41 +54,7 @@ export function EditorEdificio({ estudoId, empreendimentoId, empreendimentoNome,
   const { t, P, pend, bloqueado, m27 } = base;
   const r = m27 ? m27[indiceCenario(S.sel)] : null;
 
-  // ---------- salvamento automático, em fila (um de cada vez, sempre a versão mais nova) ----------
-  const [salvo, setSalvo] = useState<{ dados: Estudo; em: string | null }>({ dados: inicial, em: null });
-  const [salvando, setSalvando] = useState(false);
-  const [erroSalvar, setErroSalvar] = useState<string | null>(null);
-  const pendente = !travado && S !== salvo.dados;
-  const ultimo = useRef(S);
-  const fila = useRef<Promise<void>>(Promise.resolve());
-  useEffect(() => {
-    ultimo.current = S;
-    if (travado || S === salvo.dados) return;
-    const timer = setTimeout(() => {
-      fila.current = fila.current.then(async () => {
-        if (ultimo.current !== S) return; // uma mudança mais nova já agendou outro salvamento
-        setSalvando(true);
-        const res = await salvarEstudo(estudoId, S).catch(() => ({
-          ok: false as const,
-          erro: "Sem conexão. Vamos tentar de novo na próxima alteração.",
-        }));
-        setSalvando(false);
-        if (res.ok) {
-          setSalvo({ dados: S, em: res.salvoEm });
-          setErroSalvar(null);
-        } else setErroSalvar(res.erro);
-      });
-    }, 900);
-    return () => clearTimeout(timer);
-  }, [S, estudoId, travado, salvo.dados]);
-
-  useEffect(() => {
-    const aviso = (ev: BeforeUnloadEvent) => {
-      if (pendente || salvando) ev.preventDefault();
-    };
-    window.addEventListener("beforeunload", aviso);
-    return () => window.removeEventListener("beforeunload", aviso);
-  }, [pendente, salvando]);
+  const salvamento = useSalvamento(estudoId, S, inicial, travado);
 
   const mudar = useCallback(
     (caminho: string, v: unknown) => {
@@ -112,17 +70,6 @@ export function EditorEdificio({ estudoId, empreendimentoId, empreendimentoNome,
   const escolherCenario = (c: Cenario) => setS((atual) => ({ ...atual, sel: c }));
 
   const f = (p: PropsCampo) => <Campo key={p.caminho} {...p} estudo={S} mudar={mudar} desabilitado={desab} />;
-
-  // ---------- ações do topo ----------
-  const acao = (fn: () => Promise<{ ok: boolean; erro?: string }>, depois?: () => void, confirmar?: string) => {
-    if (confirmar && !window.confirm(confirmar)) return;
-    setMsgAcao(null);
-    iniciar(async () => {
-      const res = await fn();
-      if (!res.ok) setMsgAcao(res.erro ?? "Não deu certo. Tente de novo.");
-      else depois?.();
-    });
-  };
 
   const statusEtapa = (i: number) => {
     if (i === 0) return S.nome ? "ok" : "";
@@ -834,92 +781,18 @@ export function EditorEdificio({ estudoId, empreendimentoId, empreendimentoNome,
 
   return (
     <div className={e.raiz}>
-      <Link href={`/empreendimentos/${empreendimentoId}`} className={e.botaoTexto} style={{ fontSize: 14 }}>
-        ← {empreendimentoNome}
-      </Link>
-      <div className={e.topo}>
-        <div>
-          <div className={e.marca}>Estudo de viabilidade · Edifício</div>
-          <h1 className={e.titulo}>{S.nome || "Estudo sem nome"}</h1>
-        </div>
-        <div className={e.acoesTopo}>
-          {!travado ? (
-            erroSalvar ? (
-              <span className={e.salvoErro} role="status">
-                {erroSalvar}
-              </span>
-            ) : (
-              <span className={e.salvo} role="status">
-                {pendente || salvando ? "Salvando…" : salvo.em ? `Salvo às ${hora(salvo.em)}` : "Salvo"}
-              </span>
-            )
-          ) : null}
-          <button
-            type="button"
-            className="botao"
-            disabled={ocupado || pendente || salvando}
-            onClick={() => {
-              setMsgAcao(null);
-              iniciar(async () => {
-                const res = await duplicarEstudo(estudoId);
-                if (res.ok) router.push(`/empreendimentos/${res.empreendimentoId}/viabilidade/${res.id}`);
-                else setMsgAcao(res.erro);
-              });
-            }}
-          >
-            Duplicar
-          </button>
-          {!travado ? (
-            <button
-              type="button"
-              className="botao"
-              disabled={ocupado}
-              onClick={() =>
-                acao(
-                  () => apagarEstudo(estudoId),
-                  () => router.push(`/empreendimentos/${empreendimentoId}`),
-                  "Apagar este estudo? Não dá para desfazer.",
-                )
-              }
-            >
-              Apagar
-            </button>
-          ) : null}
-          {ehAdmin ? (
-            <button
-              type="button"
-              className="botao botao-primario"
-              disabled={ocupado || pendente || salvando}
-              onClick={() =>
-                acao(
-                  () => travarEstudo(estudoId, !travado),
-                  () => router.refresh(),
-                  travado
-                    ? "Destravar o estudo? Quem participa volta a poder editar."
-                    : "Travar o estudo? Os números ficam congelados para consulta.",
-                )
-              }
-            >
-              {travado ? "Destravar" : "Travar estudo"}
-            </button>
-          ) : null}
-        </div>
-      </div>
-      {msgAcao ? (
-        <p className={e.salvoErro} role="alert">
-          {msgAcao}
-        </p>
-      ) : null}
-      {travado ? (
-        <div className={e.aviso}>
-          <b>
-            Estudo travado
-            {travadoEm ? ` em ${new Date(travadoEm).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}` : ""}.
-          </b>{" "}
-          Os números estão congelados para consulta. Use os cenários (venda, custo de obra e preço) para ver como o resultado
-          muda. Para testar outras premissas, use Duplicar.
-        </div>
-      ) : null}
+      <CabecalhoEstudo
+        estudoId={estudoId}
+        empreendimentoId={empreendimentoId}
+        empreendimentoNome={empreendimentoNome}
+        tipoRotulo="Edifício"
+        titulo={S.nome}
+        travado={travado}
+        travadoEm={travadoEm}
+        ehAdmin={ehAdmin}
+        salvamento={salvamento}
+        textoTravado="Os números estão congelados para consulta. Use os cenários (venda, custo de obra e preço) para ver como o resultado muda. Para testar outras premissas, use Duplicar."
+      />
 
       <div className={e.layout}>
         <nav className={e.etapas} aria-label="Etapas do estudo">
@@ -971,31 +844,19 @@ export function EditorEdificio({ estudoId, empreendimentoId, empreendimentoNome,
         </main>
       </div>
 
-      <div className={e.barra}>
-        <div className={e.barraDentro}>
-          {(
-            [
-              ["VGV líquido", mi(t.vgvLiq), false],
-              ["Custo da obra", mi(P.custoObraBase), false],
-              ["Lucro", ok ? mi(r.lucro) : "—", Boolean(ok && r.lucro < 0)],
-              ["Margem", ok ? pc(r.margem, 1) : "—", false],
-              ["VPL", ok ? mi(r.vpl) : "—", Boolean(ok && r.vpl < 0)],
-              ["TIR a.a.", ok ? pc(r.tirA, 1) : "—", false],
-              ["Pico de dívida", ok ? mi(r.picoExp) : "—", false],
-            ] as const
-          ).map(([rot, v, neg]) => (
-            <div key={rot} className={e.indicador}>
-              <span>{rot}</span>
-              <b className={neg ? e.negativo : undefined}>{v}</b>
-            </div>
-          ))}
-          <span className={e.espaco} />
-          <span className={CLASSE_SELO[selo.c]}>{selo.h}</span>
-          <button type="button" className="botao botao-primario" onClick={() => irPara(etapa === 6 ? 1 : 6)}>
-            {etapa === 6 ? "Ajustar premissas" : "Ver resultado"}
-          </button>
-        </div>
-      </div>
+      <BarraIndicadores
+        itens={[
+          ["VGV líquido", mi(t.vgvLiq), false],
+          ["Custo da obra", mi(P.custoObraBase), false],
+          ["Lucro", ok ? mi(r.lucro) : "—", Boolean(ok && r.lucro < 0)],
+          ["Margem", ok ? pc(r.margem, 1) : "—", false],
+          ["VPL", ok ? mi(r.vpl) : "—", Boolean(ok && r.vpl < 0)],
+          ["TIR a.a.", ok ? pc(r.tirA, 1) : "—", false],
+          ["Pico de dívida", ok ? mi(r.picoExp) : "—", false],
+        ]}
+        selo={selo}
+        botao={{ rotulo: etapa === 6 ? "Ajustar premissas" : "Ver resultado", aoClicar: () => irPara(etapa === 6 ? 1 : 6) }}
+      />
     </div>
   );
 }

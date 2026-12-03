@@ -34,7 +34,6 @@ function calor(v: number | null, lo: number, hi: number) {
   return `hsl(${h.toFixed(0)},62%,${80 - Math.abs(x - 0.5) * 6}%)`;
 }
 
-export const CLASSE_SELO = { good: e.seloGood, warn: e.seloWarn, bad: e.seloBad } as const;
 const CLASSE_VEREDITO = { good: e.vereditoGood, warn: e.vereditoWarn, bad: e.vereditoBad } as const;
 
 function Cartao({ rotulo, valor, sub, ruim }: { rotulo: string; valor: string; sub: string; ruim?: boolean }) {

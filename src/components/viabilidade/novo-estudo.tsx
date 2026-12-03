@@ -9,24 +9,27 @@ export function NovoEstudo({ empreendimentoId }: { empreendimentoId: string }) {
   const router = useRouter();
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, iniciar] = useTransition();
-  const criar = (modelo: "branco" | "exemplo") =>
+  const criar = (tipo: "edificio" | "loteamento", modelo: "branco" | "exemplo") =>
     iniciar(async () => {
       setErro(null);
-      const r = await criarEstudo(empreendimentoId, "edificio", modelo);
+      const r = await criarEstudo(empreendimentoId, tipo, modelo);
       if (r.ok) router.push(`/empreendimentos/${empreendimentoId}/viabilidade/${r.id}`);
       else setErro(r.erro);
     });
   return (
     <>
       <div className={e.novo}>
-        <button type="button" className="botao botao-primario" disabled={ocupado} onClick={() => criar("branco")}>
+        <button type="button" className="botao botao-primario" disabled={ocupado} onClick={() => criar("edificio", "branco")}>
           {ocupado ? "Criando…" : "Novo estudo de edifício"}
         </button>
-        <button type="button" className="botao" disabled={ocupado} onClick={() => criar("exemplo")}>
-          Começar pelo exemplo
+        <button type="button" className="botao" disabled={ocupado} onClick={() => criar("edificio", "exemplo")}>
+          Edifício pelo exemplo
+        </button>
+        <button type="button" className="botao botao-primario" disabled={ocupado} onClick={() => criar("loteamento", "branco")}>
+          Novo estudo de loteamento
         </button>
       </div>
-      <p className={e.nota}>Loteamento e hotel chegam em breve.</p>
+      <p className={e.nota}>Hotel, resort e pousada chegam em breve.</p>
       {erro ? (
         <p className={e.salvoErro} role="alert">
           {erro}

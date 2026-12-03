@@ -1,21 +1,13 @@
 /** Estudos de viabilidade guardados por empreendimento: tipos e resumo calculado pelo motor (nunca pela IA). */
 import { indiceCenario, matriz27 } from "./edificio/motor";
-import {
-  exemplo,
-  normalizar,
-  pendencias,
-  premissas,
-  totais,
-  vazio,
-  veredito,
-  type Estudo,
-  type Veredito,
-} from "./edificio/premissas";
+import * as edificio from "./edificio/premissas";
+import { run, vazio as vazioLot } from "./loteamento/motor";
+import * as loteamento from "./loteamento/premissas";
 
 export const TIPOS_ESTUDO = {
-  edificio: { rotulo: "Edifício (incorporação vertical)", disponivel: true },
-  loteamento: { rotulo: "Loteamento", disponivel: false },
-  hotel: { rotulo: "Hotel, resort ou pousada", disponivel: false },
+  edificio: { rotulo: "Edifício (incorporação vertical)", curto: "Edifício", disponivel: true, exemplo: true },
+  loteamento: { rotulo: "Loteamento ou condomínio de lotes", curto: "Loteamento", disponivel: true, exemplo: false },
+  hotel: { rotulo: "Hotel, resort ou pousada", curto: "Hotel", disponivel: false, exemplo: false },
 } as const;
 export type TipoEstudo = keyof typeof TIPOS_ESTUDO;
 
@@ -32,16 +24,24 @@ export type LinhaEstudo = {
 
 export const COLUNAS_ESTUDO = "id, empreendimento_id, tipo, nome, dados, travado, travado_em, atualizado_em";
 
-export function estudoInicial(modelo: "branco" | "exemplo", nome: string): Estudo {
-  const e = modelo === "exemplo" ? exemplo() : vazio();
+/** Dados iniciais de um estudo novo. Só o edifício tem exemplo pronto (o ECO da planilha). */
+export function estudoInicial(tipo: TipoEstudo, modelo: "branco" | "exemplo", nome: string): { nome: string } {
+  if (tipo === "loteamento") return { ...vazioLot(), nome };
+  const e = modelo === "exemplo" ? edificio.exemplo() : edificio.vazio();
   if (modelo === "branco") e.nome = nome;
   return e;
 }
 
+/** Valida os dados conforme o tipo do estudo (o tipo vem do banco, nunca do navegador). */
+export function normalizarPorTipo(tipo: TipoEstudo, bruto: unknown): { nome: string } {
+  if (tipo === "loteamento") return loteamento.normalizar(bruto);
+  return edificio.normalizar(bruto);
+}
+
 export type ResumoEstudo = {
-  veredito: Veredito;
+  veredito: { c: "good" | "warn" | "bad"; h: string; t: string };
   bloqueado: boolean;
-  vgvLiq: number;
+  vgv: number;
   lucro: number | null;
   margem: number | null;
   tirA: number | null;
@@ -49,19 +49,34 @@ export type ResumoEstudo = {
 };
 
 /** Resultado do cenário escolhido no estudo, para a lista do empreendimento. */
-export function resumir(dados: unknown): ResumoEstudo {
-  const e = normalizar(dados);
-  const pend = pendencias(e);
+export function resumir(tipo: TipoEstudo, dados: unknown): ResumoEstudo {
+  if (tipo === "loteamento") {
+    const e = loteamento.normalizar(dados);
+    const r = run(e);
+    const bloqueado = loteamento.avisos(e, r).some((x) => x.sev === "imp");
+    const a = bloqueado ? null : r.active;
+    return {
+      veredito: loteamento.vereditoLot(e, r, bloqueado),
+      bloqueado,
+      vgv: r.active.vgvVista,
+      lucro: a?.lucro ?? null,
+      margem: a?.margem ?? null,
+      tirA: a?.tirA ?? null,
+      vpl: a?.vpl ?? null,
+    };
+  }
+  const e = edificio.normalizar(dados);
+  const pend = edificio.pendencias(e);
   const bloqueado = pend.some((x) => x.sev === "imp");
-  const t = totais(e);
-  const p = premissas(e);
+  const t = edificio.totais(e);
+  const p = edificio.premissas(e);
   let r = null;
   if (t.areaVenda > 0 && t.preco > 0 && p.custoObraBase > 0) r = matriz27(p)[indiceCenario(e.sel)];
   const ok = bloqueado ? null : r;
   return {
-    veredito: veredito(e, r, bloqueado),
+    veredito: edificio.veredito(e, r, bloqueado),
     bloqueado,
-    vgvLiq: t.vgvLiq,
+    vgv: t.vgvLiq,
     lucro: ok?.lucro ?? null,
     margem: ok?.margem ?? null,
     tirA: ok?.tirA ?? null,

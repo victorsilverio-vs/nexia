@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { mi, pc } from "@/lib/viabilidade/formato";
 import { TIPOS_ESTUDO, resumir, type LinhaEstudo } from "@/lib/viabilidade/estudos";
-import { CLASSE_SELO } from "./resultado-edificio";
+import { CLASSE_SELO } from "./selos";
 import { NovoEstudo } from "./novo-estudo";
 import e from "./viabilidade.module.css";
 
@@ -12,7 +12,7 @@ export function ListaEstudos({ empreendimentoId, estudos }: { empreendimentoId: 
       {estudos.length ? (
         <ul className={e.lista}>
           {estudos.map((est) => {
-            const r = resumir(est.dados);
+            const r = resumir(est.tipo, est.dados);
             return (
               <li key={est.id} className={e.itemEstudo}>
                 <div>
@@ -26,7 +26,7 @@ export function ListaEstudos({ empreendimentoId, estudos }: { empreendimentoId: 
                   </small>
                 </div>
                 <div className={e.numeros}>
-                  <span>VGV {mi(r.vgvLiq)}</span>
+                  <span>VGV {mi(r.vgv)}</span>
                   {r.lucro != null ? (
                     <>
                       <span>Lucro {mi(r.lucro)}</span>

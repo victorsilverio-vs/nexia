@@ -3,8 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { obterUsuarioAtual } from "@/lib/auth/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
-import { normalizar } from "@/lib/viabilidade/edificio/premissas";
-import { TIPOS_ESTUDO, estudoInicial, type TipoEstudo } from "@/lib/viabilidade/estudos";
+import { TIPOS_ESTUDO, estudoInicial, normalizarPorTipo, type TipoEstudo } from "@/lib/viabilidade/estudos";
 
 export type Resultado<T = object> = ({ ok: true } & T) | { ok: false; erro: string };
 
@@ -32,7 +31,9 @@ export async function criarEstudo(
   if (!TIPOS_ESTUDO[tipo]?.disponivel) return { ok: false, erro: "Esse tipo de estudo ainda não está disponível." };
   const { data: emp } = await s.supabase.from("empreendimentos").select("nome").eq("id", empreendimentoId).maybeSingle();
   if (!emp) return { ok: false, erro: "Empreendimento não encontrado." };
-  const dados = estudoInicial(modelo, emp.nome);
+  if (modelo === "exemplo" && !TIPOS_ESTUDO[tipo].exemplo)
+    return { ok: false, erro: "Esse tipo de estudo ainda não tem exemplo." };
+  const dados = estudoInicial(tipo, modelo, emp.nome);
   const { data, error } = await s.supabase
     .from("estudos_viabilidade")
     .insert({ empreendimento_id: empreendimentoId, tipo, nome: dados.nome.slice(0, 200) || "Estudo", dados })
@@ -47,7 +48,9 @@ export async function criarEstudo(
 export async function salvarEstudo(estudoId: string, bruto: unknown): Promise<Resultado<{ salvoEm: string }>> {
   const s = await sessao();
   if (!s || !ID.test(estudoId)) return { ok: false, erro: "Estudo não encontrado." };
-  const dados = normalizar(bruto);
+  const { data: atual } = await s.supabase.from("estudos_viabilidade").select("tipo").eq("id", estudoId).maybeSingle();
+  if (!atual) return { ok: false, erro: "Estudo não encontrado." };
+  const dados = normalizarPorTipo(atual.tipo as TipoEstudo, bruto);
   const nome = dados.nome.trim().slice(0, 200) || "Estudo sem nome";
   const { data, error } = await s.supabase
     .from("estudos_viabilidade")
@@ -75,9 +78,11 @@ export async function duplicarEstudo(estudoId: string): Promise<Resultado<{ id: 
     .eq("id", estudoId)
     .maybeSingle();
   if (!orig) return { ok: false, erro: "Estudo não encontrado." };
-  const dados = normalizar(orig.dados);
-  dados.nome = `${orig.nome} (cópia)`.slice(0, 200);
-  dados.exemplo = false;
+  const dados = {
+    ...normalizarPorTipo(orig.tipo as TipoEstudo, orig.dados),
+    nome: `${orig.nome} (cópia)`.slice(0, 200),
+    exemplo: false,
+  };
   const { data, error } = await s.supabase
     .from("estudos_viabilidade")
     .insert({ empreendimento_id: orig.empreendimento_id, tipo: orig.tipo, nome: dados.nome, dados })
