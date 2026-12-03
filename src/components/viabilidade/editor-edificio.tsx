@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useMemo, useRef, useState, useTransition, type Dispatch, type SetStateAction } from "react";
+import { criarEstudo } from "@/app/(area)/empreendimentos/[id]/viabilidade/acoes";
 import { indiceCenario, matriz27, type Cenario } from "@/lib/viabilidade/edificio/motor";
 import {
   ETAPAS,
@@ -30,11 +32,20 @@ type Props = {
 };
 
 export function EditorEdificio({ estudoId, empreendimentoId, empreendimentoNome, inicial, travado, travadoEm, ehAdmin }: Props) {
-  const [S, setS] = useState<Estudo>(inicial);
+  const [meu, setMeu] = useState<Estudo>(inicial);
+  // Exemplo aberto só para consulta: não substitui nem salva nada no estudo da pessoa.
+  const [ex, setEx] = useState<Estudo | null>(null);
+  const S = ex ?? meu;
+  const setS: Dispatch<SetStateAction<Estudo>> = ex
+    ? (f) => setEx((a) => (a ? (typeof f === "function" ? f(a) : f) : a))
+    : setMeu;
   const [etapa, setEtapa] = useState(travado ? 6 : 0);
   const [metrica, setMetrica] = useState<Metrica>("lucro");
   const painel = useRef<HTMLElement>(null);
-  const desab = travado;
+  const router = useRouter();
+  const [criando, iniciarCriacao] = useTransition();
+  const [erroExemplo, setErroExemplo] = useState<string | null>(null);
+  const desab = travado || ex != null;
 
   // ---------- cálculo (sempre pelo motor; o cenário escolhido não recalcula os 27) ----------
   const base = useMemo(() => {
@@ -54,15 +65,26 @@ export function EditorEdificio({ estudoId, empreendimentoId, empreendimentoNome,
   const { t, P, pend, bloqueado, m27 } = base;
   const r = m27 ? m27[indiceCenario(S.sel)] : null;
 
-  const salvamento = useSalvamento(estudoId, S, inicial, travado);
+  const salvamento = useSalvamento(estudoId, meu, inicial, travado);
 
   const mudar = useCallback(
     (caminho: string, v: unknown) => {
-      if (travado) return;
-      setS((atual) => ({ ...definir(atual, caminho, v), exemplo: atual.exemplo && caminho === "nome" }));
+      if (desab) return;
+      setMeu((atual) => ({ ...definir(atual, caminho, v), exemplo: atual.exemplo && caminho === "nome" }));
     },
-    [travado],
+    [desab],
   );
+  const verExemplo = () => {
+    setEx(exemplo());
+    window.scrollTo({ top: 0 });
+  };
+  const novoComExemplo = () =>
+    iniciarCriacao(async () => {
+      setErroExemplo(null);
+      const res = await criarEstudo(empreendimentoId, "edificio", "exemplo");
+      if (res.ok) router.push(`/empreendimentos/${empreendimentoId}/viabilidade/${res.id}`);
+      else setErroExemplo(res.erro);
+    });
   const irPara = (i: number) => {
     setEtapa(Math.min(6, Math.max(0, i)));
     painel.current?.scrollIntoView({ block: "start" });
@@ -137,6 +159,19 @@ export function EditorEdificio({ estudoId, empreendimentoId, empreendimentoNome,
           <div className={e.dica}>O mês 1 do cronograma. Todas as datas partem dele.</div>
         </div>
       </div>
+      {!ex ? (
+        <div className={e.secao}>
+          <h3>Exemplo</h3>
+          <p className={e.nota} style={{ marginTop: 0 }}>
+            Veja o edifício ECO preenchido, com o resultado, sem mexer nos números deste estudo.
+          </p>
+          <div className={e.novo}>
+            <button type="button" className="botao" onClick={verExemplo}>
+              Ver exemplo
+            </button>
+          </div>
+        </div>
+      ) : null}
       {!desab ? (
         <div className={e.secao}>
           <h3>Recomeçar</h3>
@@ -147,14 +182,10 @@ export function EditorEdificio({ estudoId, empreendimentoId, empreendimentoNome,
             <button
               type="button"
               className="botao"
-              onClick={() => window.confirm("Trocar tudo pelos números do exemplo ECO?") && setS(exemplo())}
-            >
-              Carregar exemplo
-            </button>
-            <button
-              type="button"
-              className="botao"
-              onClick={() => window.confirm("Apagar todos os números e começar em branco?") && setS({ ...vazio(), nome: S.nome })}
+              onClick={() =>
+                window.confirm("Apagar todos os números deste estudo e começar em branco? Não dá para desfazer.") &&
+                setS({ ...vazio(), nome: S.nome })
+              }
             >
               Começar em branco
             </button>
@@ -786,7 +817,7 @@ export function EditorEdificio({ estudoId, empreendimentoId, empreendimentoNome,
         empreendimentoId={empreendimentoId}
         empreendimentoNome={empreendimentoNome}
         tipoRotulo="Edifício"
-        titulo={S.nome}
+        titulo={meu.nome}
         travado={travado}
         travadoEm={travadoEm}
         ehAdmin={ehAdmin}
@@ -794,6 +825,22 @@ export function EditorEdificio({ estudoId, empreendimentoId, empreendimentoNome,
         textoTravado="Os números estão congelados para consulta. Use os cenários (venda, custo de obra e preço) para ver como o resultado muda. Para testar outras premissas, use Duplicar."
       />
 
+      {ex ? (
+        <div className={e.faixa} role="status">
+          <span>
+            Você está vendo o <b>exemplo do edifício ECO</b>, só para consulta. Os números do seu estudo continuam guardados.
+            {erroExemplo ? <b className={e.salvoErro}> {erroExemplo}</b> : null}
+          </span>
+          <span className={e.novo}>
+            <button type="button" className="botao botao-primario" onClick={() => setEx(null)}>
+              Voltar ao meu estudo
+            </button>
+            <button type="button" className="botao" disabled={criando} onClick={novoComExemplo}>
+              {criando ? "Criando…" : "Criar estudo novo com este exemplo"}
+            </button>
+          </span>
+        </div>
+      ) : null}
       <div className={e.layout}>
         <nav className={e.etapas} aria-label="Etapas do estudo">
           {ETAPAS.map((nome, i) => {
