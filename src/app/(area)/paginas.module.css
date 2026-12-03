@@ -50,3 +50,24 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+.encontros {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.encontros li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.encontros span {
+  font-size: 0.92rem;
+  color: var(--cinza-700);
+}

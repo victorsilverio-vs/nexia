@@ -5,6 +5,7 @@ import { carregarDossie, formatarData } from "@/lib/dossie/carregar";
 import { dossieVazio, progresso } from "@/lib/dossie/validacao";
 import { progresso as progressoPlano } from "@/lib/execucao/regras";
 import { detalharItens } from "@/lib/execucao/servidor";
+import { carregarSalas } from "@/lib/encontros";
 import { linkAgendamento } from "@/lib/site";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "./paginas.module.css";
@@ -38,6 +39,27 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       : Promise.resolve({ count: 0 }),
   ]);
   const plano = progressoPlano(itensPlano.map((i) => i.status));
+  const salas = await carregarSalas(supabase);
+  const cartaoEncontros = salas.length ? (
+    <section className="cartao">
+      <h2>Encontros</h2>
+      <ul className={estilos.encontros}>
+        {salas.map((s) => (
+          <li key={s.tipo}>
+            <strong>{s.nome}</strong>
+            {s.quando ? <span>{s.quando}</span> : null}
+            {s.link ? (
+              <a href={s.link} target="_blank" rel="noreferrer noopener" className="botao">
+                Entrar na sala
+              </a>
+            ) : (
+              <span>Link em breve.</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ) : null;
 
   return (
     <>
@@ -103,10 +125,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               </Link>
             </section>
           ) : null}
-          <section className="cartao">
-            <h2>Live NEXIA</h2>
-            <p>Toda quarta, às 18h. Casos reais e aulas.</p>
-          </section>
+          {cartaoEncontros}
           {usuario.planoAssinatura ? (
             <section className="cartao">
               <h2>Seu plano</h2>
@@ -148,6 +167,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               </Link>
             </section>
           ) : null}
+          {cartaoEncontros}
           {usuario.papel === "admin" ? (
             <section className="cartao">
               <h2>Mesa do Victor</h2>

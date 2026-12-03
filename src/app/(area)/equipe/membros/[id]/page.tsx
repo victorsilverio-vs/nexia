@@ -19,6 +19,7 @@ import estilosEquipe from "../../equipe.module.css";
 import { AcoesMembro } from "./acoes-membro";
 import { FormularioPerfil } from "./formulario-perfil";
 import { FormularioCondicao } from "./condicao";
+import { MarcarCupula } from "./cupula";
 
 export const metadata: Metadata = { title: "Membro" };
 
@@ -44,7 +45,10 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
     supabase.from("dados_contratuais").select("condicao_promocional").eq("perfil_id", id).maybeSingle(),
     supabase.from("participacoes").select("papel, empreendimentos(id, nome)").eq("membro_id", id),
   ]);
-  const itensPlano = (await detalharItens(supabase, [perfil.id])).get(perfil.id) ?? [];
+  const [itensPlano, { data: cupula }] = await Promise.all([
+    detalharItens(supabase, [perfil.id]).then((m) => m.get(perfil.id) ?? []),
+    supabase.from("membros_cupula").select("perfil_id").eq("perfil_id", perfil.id).maybeSingle(),
+  ]);
   const planoResumo = progressoPlano(itensPlano.map((i) => i.status));
   const empreendimentos = (participacoes ?? []).flatMap((p) => {
     const e = p.empreendimentos as unknown as { id: string; nome: string } | null;
@@ -90,6 +94,13 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
               papel={perfil.papel as Papel}
               podeMudarPapel={usuario.papel === "admin"}
             />
+            {perfil.papel === "membro" ? (
+              usuario.papel === "admin" ? (
+                <MarcarCupula membroId={perfil.id} naCupula={Boolean(cupula)} />
+              ) : cupula ? (
+                <p className={estilosEquipe.detalhe}>Membro da Cúpula.</p>
+              ) : null
+            ) : null}
           </section>
 
           {perfil.papel === "membro" ? (

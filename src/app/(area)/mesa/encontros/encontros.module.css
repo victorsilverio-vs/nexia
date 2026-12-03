@@ -1,0 +1,53 @@
+.lista {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.ajuda {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--cinza-700);
+}
+
+.ok {
+  margin: 0;
+  color: var(--sucesso);
+}
+
+.erro {
+  margin: 0;
+  color: var(--erro);
+}
+
+@media (min-width: 900px) {
+  .lista {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
