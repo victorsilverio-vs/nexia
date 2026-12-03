@@ -68,11 +68,12 @@ export function podeAlterarPapel(papel: Papel): boolean {
 
 export type ItemMenu = { href: string; rotulo: string };
 
-const MENU: (ItemMenu & { soPara?: readonly Papel[] })[] = [
+const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean })[] = [
   { href: "/", rotulo: "Início" },
   { href: "/dossie", rotulo: "Dossiê", soPara: ["membro"] },
   { href: "/planejamento", rotulo: "Planejamento", soPara: ["membro"] },
   { href: "/empreendimentos", rotulo: "Empreendimentos" },
+  { href: "/conselho", rotulo: "Conselho", soCupula: true },
   { href: "/equipe/pendencias", rotulo: "Pendências", soPara: ["equipe"] },
   { href: "/equipe", rotulo: "Membros" },
   { href: "/equipe/assinaturas", rotulo: "Assinaturas" },
@@ -83,9 +84,14 @@ const MENU: (ItemMenu & { soPara?: readonly Papel[] })[] = [
   { href: "/mesa/encontros", rotulo: "Encontros" },
 ];
 
-/** Itens de menu que o papel enxerga. */
-export function menuPara(papel: Papel): ItemMenu[] {
-  return MENU.filter((item) => podeAcessarRota(papel, item.href) && (!item.soPara || item.soPara.includes(papel))).map(
+/** Itens de menu que o papel enxerga. O Conselho aparece para membros da Cúpula, equipe e admin. */
+export function menuPara(papel: Papel, opcoes: { cupula?: boolean } = {}): ItemMenu[] {
+  return MENU.filter(
+    (item) =>
+      podeAcessarRota(papel, item.href) &&
+      (!item.soPara || item.soPara.includes(papel)) &&
+      (!item.soCupula || papel !== "membro" || opcoes.cupula),
+  ).map(
     ({ href, rotulo }) => ({ href, rotulo }),
   );
 }

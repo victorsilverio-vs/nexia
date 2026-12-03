@@ -2,12 +2,18 @@ import Link from "next/link";
 import { Marca } from "@/components/marca";
 import { menuPara, ROTULO_PAPEL } from "@/lib/auth/papeis";
 import { exigirUsuario } from "@/lib/auth/sessao";
+import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "./area.module.css";
 
 /** Moldura das telas logadas: cabeçalho, menu por papel e sair. */
 export default async function LayoutArea({ children }: { children: React.ReactNode }) {
   const usuario = await exigirUsuario();
-  const menu = menuPara(usuario.papel);
+  let cupula = false;
+  if (usuario.papel === "membro") {
+    const { data } = await (await criarClienteServidor()).from("membros_cupula").select("perfil_id").eq("perfil_id", usuario.id).maybeSingle();
+    cupula = Boolean(data);
+  }
+  const menu = menuPara(usuario.papel, { cupula });
 
   return (
     <div className={estilos.moldura}>

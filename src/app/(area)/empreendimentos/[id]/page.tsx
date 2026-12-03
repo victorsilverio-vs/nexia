@@ -11,6 +11,7 @@ import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "../../paginas.module.css";
 import estilosE from "../empreendimentos.module.css";
+import { CartaoConselho } from "../../conselho/cartao-empreendimento";
 import { BotaoRemover, FormularioEdicao, FormularioParticipante, FormularioSolicitacao } from "./formularios";
 
 export const metadata: Metadata = { title: "Empreendimento" };
@@ -37,6 +38,14 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
     carregarPendencias(supabase, { abertas: true, empreendimentoId: id }),
     usuario.papel === "admin" ? carregarEquipe(supabase) : Promise.resolve([]),
   ]);
+  const conselho =
+    usuario.papel === "admin"
+      ? (await supabase.from("conselho_pauta").select("id, resumo, data_conselho, analisado_em, parecer").eq("empreendimento_id", id).order("incluido_em", { ascending: false })).data ?? []
+      : [];
+  const aberta = conselho.find((c) => !c.analisado_em);
+  const acessos = aberta
+    ? ((await supabase.from("conselho_acessos").select("perfil_id", { count: "exact", head: true }).eq("pauta_id", aberta.id)).count ?? 0)
+    : 0;
   const historico = usuario.papel === "membro" ? await carregarPendencias(supabase, { abertas: false, empreendimentoId: id, limite: 20 }) : [];
   const local = [emp.bairro, [emp.cidade, emp.uf].filter(Boolean).join("/")].filter(Boolean).join(", ");
   const lista = (participantes ?? []) as { membro_id: string; nome: string; papel: keyof typeof ROTULO_PAPEL_PARTICIPACAO; percentual: number | null }[];
@@ -98,6 +107,18 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
             <h2>Incluir participante</h2>
             <FormularioParticipante empreendimentoId={id} />
           </section>
+          {usuario.papel === "admin" ? (
+            <section className={estilosE.secao}>
+              <h2>Conselho da Cúpula</h2>
+              <CartaoConselho
+                empreendimentoId={id}
+                pauta={aberta ? { id: aberta.id, resumo: aberta.resumo, dataConselho: aberta.data_conselho, acessos } : null}
+                analisados={conselho
+                  .filter((c) => c.analisado_em)
+                  .map((c) => ({ id: c.id, analisadoEm: c.analisado_em as string, parecer: c.parecer }))}
+              />
+            </section>
+          ) : null}
           <section className={estilosE.secao}>
             <h2>Editar dados</h2>
             <FormularioEdicao empreendimentoId={id} dados={emp} />
