@@ -1,0 +1,39 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { EditorEdificio } from "@/components/viabilidade/editor-edificio";
+import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
+import { normalizar } from "@/lib/viabilidade/edificio/premissas";
+import { COLUNAS_ESTUDO, type LinhaEstudo } from "@/lib/viabilidade/estudos";
+
+export const metadata: Metadata = { title: "Estudo de viabilidade" };
+
+const ID = /^[0-9a-f-]{36}$/i;
+
+export default async function PaginaEstudo({ params }: { params: Promise<{ id: string; estudoId: string }> }) {
+  const usuario = await exigirUsuarioComTermo(PAPEIS_DE_MEMBRO);
+  const { id, estudoId } = await params;
+  if (!ID.test(id) || !ID.test(estudoId)) notFound();
+
+  const supabase = await criarClienteServidor();
+  const [{ data: estudo }, { data: emp }] = await Promise.all([
+    supabase.from("estudos_viabilidade").select(COLUNAS_ESTUDO).eq("id", estudoId).eq("empreendimento_id", id).maybeSingle(),
+    supabase.from("empreendimentos").select("nome").eq("id", id).maybeSingle(),
+  ]);
+  if (!estudo || !emp) notFound();
+  const e = estudo as LinhaEstudo;
+  if (e.tipo !== "edificio") notFound();
+
+  return (
+    <EditorEdificio
+      key={`${e.id}-${e.travado}`}
+      estudoId={e.id}
+      empreendimentoId={id}
+      empreendimentoNome={emp.nome}
+      inicial={normalizar(e.dados)}
+      travado={e.travado}
+      travadoEm={e.travado_em}
+      ehAdmin={usuario.papel === "admin"}
+    />
+  );
+}

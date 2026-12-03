@@ -12,6 +12,8 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "../../paginas.module.css";
 import estilosE from "../empreendimentos.module.css";
 import { CartaoConselho } from "../../conselho/cartao-empreendimento";
+import { ListaEstudos } from "@/components/viabilidade/lista-estudos";
+import { COLUNAS_ESTUDO, type LinhaEstudo } from "@/lib/viabilidade/estudos";
 import { BotaoRemover, FormularioEdicao, FormularioParticipante, FormularioSolicitacao } from "./formularios";
 
 export const metadata: Metadata = { title: "Empreendimento" };
@@ -33,22 +35,36 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
   if (!emp) notFound();
 
   const equipeOuAdmin = podeCadastrarMembros(usuario.papel);
-  const [{ data: participantes }, pendencias, equipe] = await Promise.all([
+  const [{ data: participantes }, pendencias, equipe, { data: estudos }] = await Promise.all([
     supabase.rpc("participantes_do_empreendimento", { p_empreendimento: id }),
     carregarPendencias(supabase, { abertas: true, empreendimentoId: id }),
     usuario.papel === "admin" ? carregarEquipe(supabase) : Promise.resolve([]),
+    supabase.from("estudos_viabilidade").select(COLUNAS_ESTUDO).eq("empreendimento_id", id).order("criado_em"),
   ]);
   const conselho =
     usuario.papel === "admin"
-      ? (await supabase.from("conselho_pauta").select("id, resumo, data_conselho, analisado_em, parecer").eq("empreendimento_id", id).order("incluido_em", { ascending: false })).data ?? []
+      ? ((
+          await supabase
+            .from("conselho_pauta")
+            .select("id, resumo, data_conselho, analisado_em, parecer")
+            .eq("empreendimento_id", id)
+            .order("incluido_em", { ascending: false })
+        ).data ?? [])
       : [];
   const aberta = conselho.find((c) => !c.analisado_em);
   const acessos = aberta
-    ? ((await supabase.from("conselho_acessos").select("perfil_id", { count: "exact", head: true }).eq("pauta_id", aberta.id)).count ?? 0)
+    ? ((await supabase.from("conselho_acessos").select("perfil_id", { count: "exact", head: true }).eq("pauta_id", aberta.id))
+        .count ?? 0)
     : 0;
-  const historico = usuario.papel === "membro" ? await carregarPendencias(supabase, { abertas: false, empreendimentoId: id, limite: 20 }) : [];
+  const historico =
+    usuario.papel === "membro" ? await carregarPendencias(supabase, { abertas: false, empreendimentoId: id, limite: 20 }) : [];
   const local = [emp.bairro, [emp.cidade, emp.uf].filter(Boolean).join("/")].filter(Boolean).join(", ");
-  const lista = (participantes ?? []) as { membro_id: string; nome: string; papel: keyof typeof ROTULO_PAPEL_PARTICIPACAO; percentual: number | null }[];
+  const lista = (participantes ?? []) as {
+    membro_id: string;
+    nome: string;
+    papel: keyof typeof ROTULO_PAPEL_PARTICIPACAO;
+    percentual: number | null;
+  }[];
 
   return (
     <>
@@ -62,13 +78,17 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
           <li
             key={e}
             title={`${i + 1}. ${e}`}
-            className={emp.etapa_atual === i + 1 ? estilosE.atual : emp.etapa_atual && i + 1 < emp.etapa_atual ? estilosE.feita : undefined}
+            className={
+              emp.etapa_atual === i + 1 ? estilosE.atual : emp.etapa_atual && i + 1 < emp.etapa_atual ? estilosE.feita : undefined
+            }
           >
             {i + 1}
           </li>
         ))}
       </ol>
-      <p>{emp.etapa_atual ? `Etapa ${emp.etapa_atual}: ${ETAPAS[emp.etapa_atual - 1]}` : "Etapa a definir na reunião inicial."}</p>
+      <p>
+        {emp.etapa_atual ? `Etapa ${emp.etapa_atual}: ${ETAPAS[emp.etapa_atual - 1]}` : "Etapa a definir na reunião inicial."}
+      </p>
 
       <section className={estilosE.secao}>
         <h2>Dados</h2>
@@ -78,10 +98,19 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
           <dt>Área do terreno</dt>
           <dd>{emp.area_terreno ? `${Number(emp.area_terreno).toLocaleString("pt-BR")} m²` : "—"}</dd>
           <dt>Tipologia</dt>
-          <dd>{emp.tipologias?.length ? emp.tipologias.map((t: string) => TIPOLOGIAS.find((o) => o.valor === t)?.rotulo ?? t).join(", ") : "—"}</dd>
+          <dd>
+            {emp.tipologias?.length
+              ? emp.tipologias.map((t: string) => TIPOLOGIAS.find((o) => o.valor === t)?.rotulo ?? t).join(", ")
+              : "—"}
+          </dd>
           <dt>Terreno</dt>
           <dd>{emp.situacao_terreno || "—"}</dd>
         </dl>
+      </section>
+
+      <section className={estilosE.secao} id="viabilidade">
+        <h2>Estudos de viabilidade</h2>
+        <ListaEstudos empreendimentoId={id} estudos={(estudos ?? []) as LinhaEstudo[]} />
       </section>
 
       <section className={estilosE.secao}>
@@ -95,7 +124,9 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
                 {ROTULO_PAPEL_PARTICIPACAO[p.papel]}
                 {p.percentual != null ? ` · ${Number(p.percentual).toLocaleString("pt-BR")}%` : ""}
               </span>
-              {equipeOuAdmin ? <BotaoRemover empreendimentoId={id} membroId={p.membro_id} nome={p.nome || "este membro"} /> : null}
+              {equipeOuAdmin ? (
+                <BotaoRemover empreendimentoId={id} membroId={p.membro_id} nome={p.nome || "este membro"} />
+              ) : null}
             </li>
           ))}
         </ul>

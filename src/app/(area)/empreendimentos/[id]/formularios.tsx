@@ -31,11 +31,23 @@ export function FormularioSolicitacao({ empreendimentoId }: { empreendimentoId: 
     <form action={acao} className={estilos.formulario}>
       <div className={estilos.abas} role="radiogroup" aria-label="O que você precisa?">
         <label>
-          <input type="radio" name="tipo" value="incluir_participante" checked={tipo === "incluir_participante"} onChange={() => setTipo("incluir_participante")} />
+          <input
+            type="radio"
+            name="tipo"
+            value="incluir_participante"
+            checked={tipo === "incluir_participante"}
+            onChange={() => setTipo("incluir_participante")}
+          />
           Incluir sócio ou parceiro
         </label>
         <label>
-          <input type="radio" name="tipo" value="alteracao" checked={tipo === "alteracao"} onChange={() => setTipo("alteracao")} />
+          <input
+            type="radio"
+            name="tipo"
+            value="alteracao"
+            checked={tipo === "alteracao"}
+            onChange={() => setTipo("alteracao")}
+          />
           Corrigir ou atualizar dados
         </label>
       </div>
@@ -69,7 +81,14 @@ export function FormularioSolicitacao({ empreendimentoId }: { empreendimentoId: 
       ) : (
         <label>
           O que precisa mudar?
-          <textarea name="pedido" rows={3} required minLength={5} maxLength={2000} placeholder="Ex.: a área do terreno é 2.400 m², não 2.000." />
+          <textarea
+            name="pedido"
+            rows={3}
+            required
+            minLength={5}
+            maxLength={2000}
+            placeholder="Ex.: a área do terreno é 2.400 m², não 2.000."
+          />
         </label>
       )}
       <button type="submit" className="botao botao-primario" disabled={pendente}>
