@@ -112,7 +112,7 @@ function CartaoItem({ item, membroId }: { item: ItemExecucao; membroId: string }
         <span className={`${estilos.selo} ${estilos[item.status]}`}>{ROTULO_STATUS[item.status]}</span>
       </div>
       <p className={estilos.meta}>
-        {[item.responsavel && `Responsável: ${item.responsavel}`, item.prazo && `Prazo: ${item.prazo}`, item.concluidoEm && `Concluído em ${dataCurta(item.concluidoEm)}`]
+        {[item.responsavel && `Responsável: ${item.responsavel}`, item.concluidoEm && `Concluído em ${dataCurta(item.concluidoEm)}`]
           .filter(Boolean)
           .join(" · ")}
       </p>

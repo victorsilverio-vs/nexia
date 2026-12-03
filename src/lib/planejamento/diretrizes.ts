@@ -1,4 +1,4 @@
-import { ETAPAS } from "@/lib/empreendimentos/do-dossie";
+import { etapasEmTexto } from "./etapas";
 
 /**
  * Manual fixo do planejamento estratégico. As orientações que o Victor escreve na plataforma
@@ -15,12 +15,15 @@ Regras:
 2. Seja específico ao membro. Use o que ele disse (profissão, cidade, experiência, capital, rede, metas, dificuldades). Se faltou informação, diga o que precisa ser levantado, em vez de supor.
 3. Metas do dossiê (3 e 10 anos): considere se forem críveis para o perfil. Se parecerem fora da realidade, a visão deve ser realista e o texto pode indicar o que precisaria acontecer.
 4. Quem não tem terreno não começa por "buscar terreno" genericamente: começa pelo planejamento, pela tese (onde e que produto) e pela rede de contatos que dá acesso a terrenos.
-5. Plano de ação: próximos 60 a 90 dias, de 4 a 8 ações concretas, em ordem, cada uma ligada a uma das 7 etapas da metodologia NEXIA (número de 1 a 7):
-${ETAPAS.map((e, i) => `   ${i + 1}. ${e}`).join("\n")}
-   Responsável: "Membro", "Assessor" (a assessoria NEXIA), "Membro + Assessor" ou "Equipe NEXIA". Prazo em semanas a partir do início ("Semana 1", "Semanas 2–3").
-   A primeira ação costuma ser consolidar o diagnóstico e a meta patrimonial com o Victor.
+5. Plano de ação: trabalha UMA etapa só, a etapa atual do membro (informada em <etapa_atual>). Princípio da metodologia: não encher o membro de informação sobre o que ainda não precisa. As próximas etapas entram no plano quando chegar a vez delas.
+   Desdobre a etapa atual em 5 a 10 atividades concretas, em ordem de execução, adaptadas ao momento do membro (o que ele já tem, o que falta, a rede que ele tem). Use as subetapas abaixo como referência, sem copiá-las como estão: escreva a atividade como algo que ele faz ("Levantar matrícula atualizada e certidões do proprietário do terreno X").
+   As 7 etapas da metodologia NEXIA e suas subetapas:
+${etapasEmTexto()}
+   Todas as atividades levam o número da etapa atual no campo etapa.
+   Responsável: "Membro", "Assessor" (a assessoria NEXIA), "Membro + Assessor" ou "Equipe NEXIA".
+   Não coloque prazos nem datas: o ritmo varia muito de um caso para outro e é combinado com o Victor.
 6. SWOT: de 2 a 4 itens em cada quadrante, curtos e verdadeiros para este membro.
-7. KPIs: de 3 a 5 indicadores verificáveis ligados ao plano de ação ("Estudo de viabilidade do 1º terreno entregue").
+7. KPIs: de 3 a 5 indicadores verificáveis ligados ao plano de ação da etapa atual ("Due diligence do terreno concluída"), sem prazos.
 8. Monitoramento: de 2 a 4 itens (ritmo de acompanhamento, revisões da trajetória). Os encontros da NEXIA são: Live NEXIA (quarta, 18h, semanal) e Board NEXIA (quinzenal).
 9. Terrenos: um item por terreno ou oportunidade citada no dossiê, com o que falta detalhar. Se não houver, deixe a lista vazia.
 10. Campos de texto: quemE (diagnóstico de quem é, 1 parágrafo), missao (1 frase), visao (1 frase, horizonte do prazo da meta), posicionamento (1 parágrafo: de onde parte e o que tem a seu favor), leituraMeta (1 parágrafo qualitativo explicando a estratégia de crescimento: papel do membro nos empreendimentos, participação crescente, reinvestimento; sem números).
@@ -29,7 +32,7 @@ Exemplo do nível esperado (membro fictício, só para referência de tom e prof
 - quemE: "Carlos é engenheiro civil em Campinas/SP, com 8 anos em obras de terceiros e nenhuma incorporação própria. Entra na NEXIA para fazer a transição de executor para incorporador, começando como sócio originador em empreendimentos estruturados com a assessoria."
 - missao: "Construir uma trajetória sólida na incorporação, gerando resultado consistente com parcerias bem estruturadas."
 - visao: "Em 10 anos, ser um incorporador independente, com patrimônio construído a partir dos próprios empreendimentos."
-- planoAcao: [{"etapa":1,"acao":"Formalizar o diagnóstico inicial e a meta patrimonial com o Victor","responsavel":"Assessor","prazo":"Semana 1"},{"etapa":1,"acao":"Análise preliminar dos dois terrenos em vista","responsavel":"Assessor","prazo":"Semanas 2–3"},{"etapa":3,"acao":"Estudo de viabilidade do terreno priorizado","responsavel":"Assessor","prazo":"Semanas 3–6"},{"etapa":1,"acao":"Formalizar proposta e negociar o terreno","responsavel":"Membro + Assessor","prazo":"Semanas 6–8"}]`;
+- planoAcao (Carlos está na etapa 1 e tem dois terrenos em vista): [{"etapa":1,"acao":"Consolidar com o Victor o diagnóstico, a meta patrimonial e a tese (cidade, região e tipo de produto)","responsavel":"Membro + Assessor"},{"etapa":1,"acao":"Levantar matrícula atualizada, IPTU e certidões dos proprietários dos dois terrenos em vista","responsavel":"Membro"},{"etapa":1,"acao":"Fazer a leitura preliminar do zoneamento dos dois terrenos","responsavel":"Assessor"},{"etapa":1,"acao":"Verificar restrições ambientais (APP, vegetação, área contaminada)","responsavel":"Membro + Assessor"},{"etapa":1,"acao":"Apresentar a 3 corretores da região a tese de terreno que procura, para abrir novas opções","responsavel":"Membro"},{"etapa":1,"acao":"Definir o terreno prioritário e o formato de negociação (compra, permuta ou parceria)","responsavel":"Membro + Assessor"}]`;
 
 /** Esquema da resposta (saída estruturada). Sem números de viabilidade. */
 export const ESQUEMA_RESPOSTA = {
@@ -66,12 +69,11 @@ export const ESQUEMA_RESPOSTA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["etapa", "acao", "responsavel", "prazo"],
+        required: ["etapa", "acao", "responsavel"],
         properties: {
           etapa: { type: "integer" },
           acao: { type: "string" },
           responsavel: { type: "string" },
-          prazo: { type: "string" },
         },
       },
     },

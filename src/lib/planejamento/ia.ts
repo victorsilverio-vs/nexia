@@ -1,6 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { normalizarConteudo, type Conteudo } from "./conteudo";
+import { ETAPAS } from "@/lib/empreendimentos/do-dossie";
 import { DIRETRIZES, ESQUEMA_RESPOSTA } from "./diretrizes";
 
 export const MODELO_IA = "claude-opus-5-5";
@@ -14,6 +15,8 @@ export type EntradaIA = {
   dossie: string;
   empreendimentos: string;
   trajetoria: string;
+  /** Etapa (1 a 7) do empreendimento principal, se a equipe já definiu. */
+  etapaAtual: number | null;
   orientacoes: string;
   exemplos: string[];
 };
@@ -36,7 +39,12 @@ export function montarPedido(e: EntradaIA) {
     `Prepare o rascunho do planejamento estratégico de ${e.primeiroNome}.\n\n` +
     `<dossie>\n${e.dossie}\n</dossie>\n\n` +
     `<empreendimentos>\n${e.empreendimentos || "(nenhum cadastrado)"}\n</empreendimentos>\n\n` +
-    `<trajetoria_calculada>\n${e.trajetoria}\n</trajetoria_calculada>`;
+    `<trajetoria_calculada>\n${e.trajetoria}\n</trajetoria_calculada>\n\n` +
+    `<etapa_atual>\n${
+      e.etapaAtual && e.etapaAtual >= 1 && e.etapaAtual <= 7
+        ? `${e.etapaAtual}. ${ETAPAS[e.etapaAtual - 1]}`
+        : "Não definida pela equipe. Deduza do dossiê (quem ainda não tem terreno negociado está na etapa 1) e use essa etapa em todo o plano de ação."
+    }\n</etapa_atual>`;
   return { sistema, usuario };
 }
 

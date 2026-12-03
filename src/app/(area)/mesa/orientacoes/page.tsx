@@ -22,7 +22,7 @@ export default async function PaginaOrientacoes() {
       </p>
       <p>
         Exemplos: &quot;Para quem está na etapa 1 e não tem capital, o primeiro empreendimento é sempre como parceiro originador.&quot;
-        &quot;Nunca proponha prazo menor que 2 semanas para estudo de viabilidade.&quot;
+        &quot;Na etapa 2, sempre inclua uma visita a pelo menos 3 empreendimentos concorrentes.&quot;
       </p>
       <p>
         Outra forma de ensinar: no planejamento de um membro, depois de publicado, marque &quot;Usar como referência para a IA&quot;.

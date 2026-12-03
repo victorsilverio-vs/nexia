@@ -46,7 +46,6 @@ export function CartaoRevisao({ membroId, nomeMembro, item }: Props) {
       <p className={estilos.meta}>
         {[
           item.responsavel && `Responsável: ${item.responsavel}`,
-          item.prazo && `Prazo: ${item.prazo}`,
           item.concluidoEm && `Membro concluiu em ${dataCurta(item.concluidoEm)}`,
           item.revisadoEm && `Revisado em ${dataCurta(item.revisadoEm)}`,
         ]

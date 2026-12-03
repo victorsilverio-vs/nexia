@@ -35,6 +35,7 @@ describe("pedido à IA", () => {
       dossie: "DOSSIE",
       empreendimentos: "",
       trajetoria: "TRAJ",
+      etapaAtual: 2,
       orientacoes: "Nunca prazo menor que 2 semanas.",
       exemplos: ['{"missao":"x"}'],
     });
@@ -43,6 +44,15 @@ describe("pedido à IA", () => {
     expect(sistema).toContain("Projetos e aprovações");
     expect(usuario).toContain("<dossie>\nDOSSIE");
     expect(usuario).toContain("(nenhum cadastrado)");
+    expect(usuario).toContain("<etapa_atual>\n2. Mercado e produto");
+    // Subetapas entram nas diretrizes; o plano de ação não pede prazo.
+    expect(sistema).toContain("Registro da incorporação");
+    expect(sistema).toContain("Não coloque prazos");
+  });
+
+  it("sem etapa definida, a IA deduz pelo dossiê", () => {
+    const { usuario } = montarPedido({ primeiroNome: "Ana", dossie: "", empreendimentos: "", trajetoria: "", etapaAtual: null, orientacoes: "", exemplos: [] });
+    expect(usuario).toContain("Não definida pela equipe");
   });
 });
 

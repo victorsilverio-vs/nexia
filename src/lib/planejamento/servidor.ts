@@ -122,11 +122,18 @@ export async function gerarRascunho(membroId: string, opcoes: { forcar?: boolean
       .filter(Boolean)
       .join("\n");
 
+    // Etapa atual: a do empreendimento em que o membro é titular (a primeira definida), senão a de qualquer outro.
+    const etapas = (parts ?? [])
+      .map((p) => ({ papel: p.papel, etapa: (p.empreendimentos as unknown as { etapa_atual: number | null } | null)?.etapa_atual ?? null }))
+      .filter((x) => x.etapa);
+    const etapaAtual = (etapas.find((x) => x.papel === "titular") ?? etapas[0])?.etapa ?? null;
+
     const resultado = await gerarRascunhoIA({
       primeiroNome: (perfil?.nome ?? "").split(" ")[0] || "o membro",
       dossie: dossieEmTexto((dossie?.respostas as Respostas) ?? {}),
       empreendimentos,
       trajetoria: trajetoriaEmTexto(normalizarPremissas(atual?.premissas)),
+      etapaAtual,
       orientacoes: orient?.valor ?? "",
       exemplos,
     });
