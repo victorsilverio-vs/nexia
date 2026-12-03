@@ -39,9 +39,18 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       ? Promise.resolve({ count: 0 })
       : supabase.from("execucao_itens").select("id", { count: "exact", head: true }).eq("status", "feito_membro"),
     usuario.papel === "admin"
-      ? supabase.from("notas").select("id", { count: "exact", head: true }).in("tipo", ["duvida", "necessidade"]).is("discutida_em", null)
+      ? supabase
+          .from("notas")
+          .select("id", { count: "exact", head: true })
+          .in("tipo", ["duvida", "necessidade"])
+          .is("discutida_em", null)
       : Promise.resolve({ count: 0 }),
   ]);
+  // Acordo comercial esperando o aceite da própria pessoa (o RLS só devolve os dela já enviados).
+  const { count: acordoPendente } =
+    membro || parceiro
+      ? await supabase.from("acordos_comerciais").select("id", { count: "exact", head: true }).eq("status", "enviado")
+      : { count: 0 };
   const plano = progressoPlano(itensPlano.map((i) => i.status));
   const salas = parceiro ? [] : await carregarSalas(supabase);
   const cartaoEncontros = salas.length ? (
@@ -75,6 +84,19 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       ) : null}
 
       <h1 className={estilos.titulo}>{primeiroNome ? `Olá, ${primeiroNome}.` : "Olá."}</h1>
+
+      {acordoPendente ? (
+        <section className="cartao" style={{ marginBottom: 16 }}>
+          <h2>Acordo comercial esperando o seu aceite</h2>
+          <p>
+            A NEXIA registrou condições comerciais específicas para você. Leia e, se estiver de acordo, aceite com o código
+            enviado ao seu e-mail.
+          </p>
+          <Link href="/acordos" className="botao botao-primario">
+            Ver acordo
+          </Link>
+        </section>
+      ) : null}
 
       {parceiro ? (
         <div className={estilos.grade}>
@@ -132,7 +154,10 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               </>
             ) : (
               <>
-                <p>É por ele que começamos: você, seu momento e seus empreendimentos. Reserve uns 30 minutos; dá para fazer aos poucos.</p>
+                <p>
+                  É por ele que começamos: você, seu momento e seus empreendimentos. Reserve uns 30 minutos; dá para fazer aos
+                  poucos.
+                </p>
                 <Link href="/dossie" className="botao botao-primario">
                   Começar dossiê
                 </Link>
@@ -195,7 +220,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           ) : null}
           <section className="cartao">
             <h2>Confirmar itens</h2>
-            <p>{paraConfirmar ? `${paraConfirmar} item(ns) concluído(s) pelos membros esperando confirmação.` : "Nenhum item esperando confirmação."}</p>
+            <p>
+              {paraConfirmar
+                ? `${paraConfirmar} item(ns) concluído(s) pelos membros esperando confirmação.`
+                : "Nenhum item esperando confirmação."}
+            </p>
             <Link href="/equipe/execucao" className="botao">
               Abrir
             </Link>

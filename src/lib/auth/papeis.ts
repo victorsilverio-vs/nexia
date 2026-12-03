@@ -41,6 +41,8 @@ const AREAS_RESTRITAS: { prefixo: string; papeis: readonly Papel[] }[] = [
   { prefixo: "/conselho", papeis: ["admin", "equipe", "membro"] },
   // Perfil do Hub de Parceiros: só o próprio parceiro edita.
   { prefixo: "/perfil", papeis: ["parceiro"] },
+  // Acordos comerciais da própria pessoa (a equipe usa /equipe/acordos).
+  { prefixo: "/acordos", papeis: ["membro", "parceiro"] },
 ];
 
 function casaPrefixo(caminho: string, prefixo: string): boolean {
@@ -76,7 +78,7 @@ export function podeAlterarPapel(papel: Papel): boolean {
 
 export type ItemMenu = { href: string; rotulo: string };
 
-const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean })[] = [
+const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean; soComAcordo?: boolean })[] = [
   { href: "/", rotulo: "Início" },
   { href: "/dossie", rotulo: "Dossiê", soPara: ["membro"] },
   { href: "/planejamento", rotulo: "Planejamento", soPara: ["membro"] },
@@ -84,9 +86,11 @@ const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean })[] = [
   { href: "/perfil", rotulo: "Meu perfil", soPara: ["parceiro"] },
   { href: "/conselho", rotulo: "Conselho", soCupula: true },
   { href: "/parceiros", rotulo: "Parceiros", soPara: ["membro", "parceiro"] },
+  { href: "/acordos", rotulo: "Acordos", soComAcordo: true },
   { href: "/equipe/pendencias", rotulo: "Pendências", soPara: ["equipe"] },
   { href: "/equipe", rotulo: "Membros" },
   { href: "/equipe/parceiros", rotulo: "Parceiros" },
+  { href: "/equipe/acordos", rotulo: "Acordos" },
   { href: "/equipe/assinaturas", rotulo: "Assinaturas" },
   { href: "/equipe/execucao", rotulo: "Confirmar itens" },
   { href: "/mesa", rotulo: "Mesa do Victor" },
@@ -95,13 +99,17 @@ const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean })[] = [
   { href: "/mesa/encontros", rotulo: "Encontros" },
 ];
 
-/** Itens de menu que o papel enxerga. O Conselho aparece para membros da Cúpula, equipe e admin. */
-export function menuPara(papel: Papel, opcoes: { cupula?: boolean } = {}): ItemMenu[] {
+/**
+ * Itens de menu que o papel enxerga. O Conselho aparece para membros da Cúpula, equipe e admin;
+ * "Acordos" só para quem (membro ou parceiro) já recebeu algum acordo comercial.
+ */
+export function menuPara(papel: Papel, opcoes: { cupula?: boolean; acordos?: boolean } = {}): ItemMenu[] {
   return MENU.filter(
     (item) =>
       podeAcessarRota(papel, item.href) &&
       (!item.soPara || item.soPara.includes(papel)) &&
-      (!item.soCupula || papel !== "membro" || opcoes.cupula),
+      (!item.soCupula || papel !== "membro" || opcoes.cupula) &&
+      (!item.soComAcordo || opcoes.acordos),
   ).map(
     ({ href, rotulo }) => ({ href, rotulo }),
   );

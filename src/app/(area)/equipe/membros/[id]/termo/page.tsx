@@ -20,6 +20,7 @@ export default async function PaginaTermoDoMembro({ params }: { params: Promise<
     .from("aceites_termo")
     .select("termo, conteudo, aceito_em, email_confirmado, ip, navegador, hash_conteudo, versao")
     .eq("perfil_id", id)
+    .in("termo", ["adesao_membro", "parceria_hub"])
     .order("aceito_em", { ascending: false })
     .limit(1)
     .maybeSingle();

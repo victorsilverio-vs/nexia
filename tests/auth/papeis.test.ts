@@ -34,6 +34,9 @@ describe("acesso a rotas por papel", () => {
     expect(podeAcessarRota("parceiro", "/termo")).toBe(true);
     expect(podeAcessarRota("membro", "/perfil")).toBe(false);
     expect(podeAcessarRota("membro", "/parceiros")).toBe(true);
+    expect(podeAcessarRota("parceiro", "/acordos")).toBe(true);
+    expect(podeAcessarRota("admin", "/acordos")).toBe(false);
+    expect(podeAcessarRota("equipe", "/equipe/acordos")).toBe(true);
   });
 
   it("prefixo parecido não abre área restrita", () => {
@@ -82,8 +85,10 @@ describe("menu", () => {
     expect(menuPara("membro").map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/parceiros"]);
     expect(menuPara("membro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/conselho", "/parceiros"]);
     expect(menuPara("parceiro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/perfil", "/parceiros"]);
-    expect(menuPara("equipe").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/conselho", "/equipe/pendencias", "/equipe", "/equipe/parceiros", "/equipe/assinaturas", "/equipe/execucao"]);
-    expect(menuPara("admin").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/conselho", "/equipe", "/equipe/parceiros", "/equipe/assinaturas", "/equipe/execucao", "/mesa", "/mesa/planejamentos", "/mesa/board", "/mesa/encontros"]);
+    expect(menuPara("parceiro", { acordos: true }).map((i) => i.href)).toEqual(["/", "/perfil", "/parceiros", "/acordos"]);
+    expect(menuPara("membro", { acordos: true }).map((i) => i.href)).toContain("/acordos");
+    expect(menuPara("equipe").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/conselho", "/equipe/pendencias", "/equipe", "/equipe/parceiros", "/equipe/acordos", "/equipe/assinaturas", "/equipe/execucao"]);
+    expect(menuPara("admin").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/conselho", "/equipe", "/equipe/parceiros", "/equipe/acordos", "/equipe/assinaturas", "/equipe/execucao", "/mesa", "/mesa/planejamentos", "/mesa/board", "/mesa/encontros"]);
   });
 });
 

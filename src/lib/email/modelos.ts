@@ -69,14 +69,15 @@ export function emailPagamentoConfirmado(
   };
 }
 
-export function emailCodigoAceite(codigo: string): { assunto: string; html: string } {
+export function emailCodigoAceite(codigo: string, documento: "termo" | "acordo" = "termo"): { assunto: string; html: string } {
+  const oQue = documento === "acordo" ? "do acordo comercial" : "do termo";
   return {
-    assunto: `Código para aceitar o Termo da NEXIA: ${codigo}`,
+    assunto: `Código para aceitar ${documento === "acordo" ? "o acordo comercial" : "o Termo"} da NEXIA: ${codigo}`,
     html: `<div style="background:#F5F3EE;padding:32px 16px;font-family:'Red Hat Display',Arial,sans-serif;color:#0A0A0A">
   <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border-top:4px solid #E7BC21;border-radius:4px;padding:32px 24px">
     <p style="margin:0 0 24px;font-weight:800;font-size:20px;letter-spacing:3px">NEXIA</p>
     <h1 style="margin:0 0 12px;font-size:22px">Seu código de confirmação</h1>
-    <p style="margin:0 0 16px;line-height:1.5">Digite este código na plataforma para concluir o aceite do termo:</p>
+    <p style="margin:0 0 16px;line-height:1.5">Digite este código na plataforma para concluir o aceite ${oQue}:</p>
     <p style="margin:0 0 16px;font-size:36px;font-weight:800;letter-spacing:8px">${escapar(codigo)}</p>
     <p style="margin:0;color:#5C5852;font-size:14px;line-height:1.5">O código vale por 15 minutos. Se você não pediu, ignore este e-mail.</p>
   </div>
@@ -224,6 +225,20 @@ export function emailNotaRespondida(nome: string, acao: string, url: string): { 
       paragrafo(`O Victor respondeu a sua nota no item <strong>${escapar(acao)}</strong>.`),
       { texto: "Ver a resposta", url },
       "A resposta fica registrada no item do seu plano de ação.",
+    ),
+  };
+}
+
+export function emailAcordoParaAceite(nome: string, url: string, versao: number): { assunto: string; html: string } {
+  const primeiroNome = escapar(nome.trim().split(/\s+/)[0] ?? "");
+  return {
+    assunto: "Seu acordo comercial com a NEXIA está pronto para aceite",
+    html: moldura(
+      primeiroNome ? `${primeiroNome}, seu acordo comercial está pronto` : "Seu acordo comercial está pronto",
+      `<p style="margin:0 0 12px;line-height:1.5">Registramos na plataforma as condições comerciais que combinamos com você (versão ${versao}).</p>
+       <p style="margin:0;line-height:1.5">Confira e, se estiver de acordo, aceite com o código que enviaremos ao seu e-mail.</p>`,
+      { texto: "Ver o acordo", url },
+      "Dúvidas? Fale com a equipe NEXIA pelo WhatsApp.",
     ),
   };
 }

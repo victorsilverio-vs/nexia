@@ -1,0 +1,177 @@
+.painel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ajuda {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--cinza-700);
+}
+
+.acordo {
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--raio-cartao);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--branco);
+}
+
+.vigente {
+  border-left: 4px solid var(--amarelo);
+}
+
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: baseline;
+}
+
+.status {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rolagem {
+  overflow-x: auto;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.tabela th,
+.tabela td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--cinza-100);
+  vertical-align: top;
+}
+
+.tabela th {
+  font-weight: 700;
+  border-bottom-color: var(--cinza-200);
+}
+
+.condicoes {
+  margin: 0;
+  white-space: pre-line;
+  line-height: 1.5;
+}
+
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.linha {
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--raio-cartao);
+  margin: 0;
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.linha legend {
+  font-weight: 700;
+  padding: 0 4px;
+}
+
+.erroCampo {
+  color: var(--erro);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.ok {
+  margin: 0;
+  color: var(--sucesso);
+}
+
+.erro {
+  margin: 0;
+  color: var(--erro);
+}
+
+.texto {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.texto table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.92rem;
+  display: block;
+  overflow-x: auto;
+}
+
+.texto th,
+.texto td {
+  border: 1px solid var(--cinza-200);
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  margin: 0 0 16px;
+}
+
+.filtros label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+@media (min-width: 760px) {
+  .linha {
+    grid-template-columns: 2fr 0.7fr 2fr 2fr;
+    align-items: start;
+  }
+  .linha .link {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}

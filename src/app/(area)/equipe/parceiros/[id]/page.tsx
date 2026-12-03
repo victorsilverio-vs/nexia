@@ -11,6 +11,8 @@ import { TERMO_PARCERIA, formatarDocumento } from "@/lib/termos/termo";
 import estilos from "../../../paginas.module.css";
 import estilosEquipe from "../../equipe.module.css";
 import { BotoesParceiro } from "./botoes";
+import { PainelAcordos } from "@/components/acordos/painel-equipe";
+import { carregarAcordos } from "@/lib/acordos/servidor";
 
 export const metadata: Metadata = { title: "Parceiro" };
 
@@ -29,7 +31,7 @@ export default async function PaginaParceiro({ params }: { params: Promise<{ id:
     .maybeSingle();
   if (!perfil || perfil.papel !== "parceiro") notFound();
 
-  const [{ data: hub }, { data: aceite }, { data: contrato }, { data: assinatura }] = await Promise.all([
+  const [{ data: hub }, { data: aceite }, { data: contrato }, { data: assinatura }, acordos] = await Promise.all([
     supabase.from("parceiros").select("*").eq("perfil_id", id).maybeSingle(),
     supabase
       .from("aceites_termo")
@@ -47,6 +49,7 @@ export default async function PaginaParceiro({ params }: { params: Promise<{ id:
       .order("iniciada_em", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    carregarAcordos(supabase, id),
   ]);
   const p = hub as LinhaParceiro | null;
 
@@ -86,7 +89,9 @@ export default async function PaginaParceiro({ params }: { params: Promise<{ id:
             <strong>Contribuição de Parceria:</strong>{" "}
             {assinatura
               ? `${assinatura.origem} · ${STATUS[assinatura.status] ?? assinatura.status}${
-                  assinatura.ultimo_pagamento_em ? ` · último pagamento em ${formatarData(assinatura.ultimo_pagamento_em).slice(0, 10)}` : ""
+                  assinatura.ultimo_pagamento_em
+                    ? ` · último pagamento em ${formatarData(assinatura.ultimo_pagamento_em).slice(0, 10)}`
+                    : ""
                 }`
               : "sem pagamento registrado pelo Asaas (cadastro manual ou permuta)"}
           </p>
@@ -105,6 +110,11 @@ export default async function PaginaParceiro({ params }: { params: Promise<{ id:
           <BotoesParceiro perfilId={id} visivel={Boolean(p?.visivel)} temPerfil={Boolean(p)} />
         </section>
       </div>
+
+      <section className="cartao" id="acordos" style={{ marginTop: 16 }}>
+        <h2>Acordos comerciais (Matriz Comercial)</h2>
+        <PainelAcordos perfilId={id} acordos={acordos} />
+      </section>
 
       {p ? (
         <>

@@ -20,6 +20,8 @@ import { AcoesMembro } from "./acoes-membro";
 import { FormularioPerfil } from "./formulario-perfil";
 import { FormularioCondicao } from "./condicao";
 import { MarcarCupula } from "./cupula";
+import { PainelAcordos } from "@/components/acordos/painel-equipe";
+import { carregarAcordos } from "@/lib/acordos/servidor";
 
 export const metadata: Metadata = { title: "Membro" };
 
@@ -42,13 +44,21 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
   const [dossie, consentimentos, { data: aceite }, { data: contratuais }, { data: participacoes }] = await Promise.all([
     carregarDossie(supabase, id),
     carregarConsentimentos(supabase, id),
-    supabase.from("aceites_termo").select("versao, aceito_em").eq("perfil_id", id).order("aceito_em", { ascending: false }).limit(1).maybeSingle(),
+    supabase
+      .from("aceites_termo")
+      .select("versao, aceito_em")
+      .eq("perfil_id", id)
+      .eq("termo", "adesao_membro")
+      .order("aceito_em", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
     supabase.from("dados_contratuais").select("condicao_promocional").eq("perfil_id", id).maybeSingle(),
     supabase.from("participacoes").select("papel, empreendimentos(id, nome)").eq("membro_id", id),
   ]);
-  const [itensPlano, { data: cupula }] = await Promise.all([
+  const [itensPlano, { data: cupula }, acordos] = await Promise.all([
     detalharItens(supabase, [perfil.id]).then((m) => m.get(perfil.id) ?? []),
     supabase.from("membros_cupula").select("perfil_id").eq("perfil_id", perfil.id).maybeSingle(),
+    carregarAcordos(supabase, perfil.id),
   ]);
   const planoResumo = progressoPlano(itensPlano.map((i) => i.status));
   const empreendimentos = (participacoes ?? []).flatMap((p) => {
@@ -118,6 +128,13 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
                 )}
               </p>
               <FormularioCondicao membroId={perfil.id} condicao={contratuais?.condicao_promocional ?? ""} bloqueado={Boolean(aceite)} />
+            </section>
+          ) : null}
+
+          {perfil.papel === "membro" ? (
+            <section className="cartao" id="acordos">
+              <h2>Acordos comerciais</h2>
+              <PainelAcordos perfilId={perfil.id} acordos={acordos} />
             </section>
           ) : null}
 

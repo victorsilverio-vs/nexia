@@ -9,11 +9,20 @@ import estilos from "./area.module.css";
 export default async function LayoutArea({ children }: { children: React.ReactNode }) {
   const usuario = await exigirUsuario();
   let cupula = false;
-  if (usuario.papel === "membro") {
-    const { data } = await (await criarClienteServidor()).from("membros_cupula").select("perfil_id").eq("perfil_id", usuario.id).maybeSingle();
+  let acordos = false;
+  if (usuario.papel === "membro" || usuario.papel === "parceiro") {
+    const supabase = await criarClienteServidor();
+    const [{ data }, { count }] = await Promise.all([
+      usuario.papel === "membro"
+        ? supabase.from("membros_cupula").select("perfil_id").eq("perfil_id", usuario.id).maybeSingle()
+        : Promise.resolve({ data: null }),
+      // O RLS só devolve os acordos da própria pessoa já enviados.
+      supabase.from("acordos_comerciais").select("id", { count: "exact", head: true }).eq("perfil_id", usuario.id),
+    ]);
     cupula = Boolean(data);
+    acordos = Boolean(count);
   }
-  const menu = menuPara(usuario.papel, { cupula });
+  const menu = menuPara(usuario.papel, { cupula, acordos });
 
   return (
     <div className={estilos.moldura}>
