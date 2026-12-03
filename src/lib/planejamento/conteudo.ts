@@ -1,6 +1,7 @@
 /** Formato do planejamento estratégico (texto). Os números ficam nas premissas/trajetória. */
 
-export type ItemAcao = { id: string; etapa: number; acao: string; responsavel: string; prazo: string };
+/** Atividade do plano de ação. Sem prazo: o ritmo é combinado com o Victor (prazos antigos são ignorados). */
+export type ItemAcao = { id: string; etapa: number; acao: string; responsavel: string };
 
 export type Conteudo = {
   quemE: string;
@@ -79,7 +80,6 @@ export function normalizarConteudo(entrada: unknown): Conteudo {
         etapa: etapa >= 1 && etapa <= 7 ? etapa : 1,
         acao,
         responsavel: texto(o.responsavel, 120),
-        prazo: texto(o.prazo, 80),
       };
     })
     .filter((i): i is ItemAcao => i !== null)

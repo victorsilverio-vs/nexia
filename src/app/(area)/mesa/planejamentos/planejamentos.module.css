@@ -218,7 +218,7 @@
   }
 
   .acoes li {
-    grid-template-columns: 220px 1fr 160px 150px auto;
+    grid-template-columns: 220px 1fr 180px auto;
     align-items: start;
   }
 }

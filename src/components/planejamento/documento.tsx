@@ -1,4 +1,5 @@
 import { ETAPAS } from "@/lib/empreendimentos/do-dossie";
+import { SUBETAPAS } from "@/lib/planejamento/etapas";
 import type { Conteudo } from "@/lib/planejamento/conteudo";
 import { calcularTrajetoria, formatarReais, margem, reaisPorExtenso, type Premissas } from "@/lib/planejamento/trajetoria";
 import estilos from "./documento.module.css";
@@ -32,6 +33,9 @@ export function DocumentoPlanejamento({
   etapaAtual?: number | null;
 }) {
   const t = calcularTrajetoria(p);
+  const etapasDoPlano = [...new Set(c.planoAcao.map((a) => a.etapa))].sort((a, b) => a - b);
+  // Sem etapa definida no empreendimento, vale a do plano de ação (quando ele trata de uma etapa só).
+  const etapaMarcada = etapaAtual ?? (etapasDoPlano.length === 1 ? etapasDoPlano[0] : null);
   const primeiro = nome.split(" ")[0] || "O membro";
   const meta = reaisPorExtenso(t.metaPatrimonio);
   const swot = [
@@ -167,39 +171,49 @@ export function DocumentoPlanejamento({
 
       <section>
         <h2>3. As 7 etapas do desenvolvimento imobiliário</h2>
-        <p>Cada empreendimento do plano percorre as mesmas 7 etapas da metodologia NEXIA, que orientam o acompanhamento da assessoria.</p>
+        <p>
+          Cada empreendimento percorre as mesmas 7 etapas da metodologia NEXIA. Cada uma reúne muitas atividades; estas são as
+          principais:
+        </p>
         <ol className={estilos.etapas}>
           {ETAPAS.map((e, i) => (
-            <li key={e} className={etapaAtual === i + 1 ? estilos.etapaAtual : undefined}>
-              {e}
-              {etapaAtual === i + 1 ? " (etapa atual)" : ""}
+            <li key={e} className={etapaMarcada === i + 1 ? estilos.etapaAtual : undefined}>
+              <strong>{e}</strong>
+              {etapaMarcada === i + 1 ? " (etapa atual)" : ""}: {SUBETAPAS[i].map((x, j) => (j ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join("; ")}.
             </li>
           ))}
         </ol>
+        <p>
+          O plano de ação trabalha uma etapa de cada vez: a etapa em que você está, desdobrada nas atividades que fazem sentido para o
+          seu momento. As próximas etapas entram no plano quando chegar a vez delas.
+        </p>
       </section>
 
       {c.planoAcao.length ? (
         <section>
-          <h2>4. Plano de ação</h2>
+          <h2>
+            4. Plano de ação
+            {etapasDoPlano.length === 1 ? ` · Etapa ${etapasDoPlano[0]}. ${ETAPAS[etapasDoPlano[0] - 1]}` : ""}
+          </h2>
           <div className={estilos.tabelaRolagem}>
             <table className={estilos.tabela}>
               <thead>
                 <tr>
-                  <th>Etapa</th>
-                  <th>Ação</th>
+                  {etapasDoPlano.length > 1 ? <th>Etapa</th> : null}
+                  <th>Atividade</th>
                   <th>Responsável</th>
-                  <th>Prazo</th>
                 </tr>
               </thead>
               <tbody>
                 {c.planoAcao.map((a) => (
                   <tr key={a.id}>
-                    <td>
-                      {a.etapa}. {ETAPAS[a.etapa - 1]}
-                    </td>
+                    {etapasDoPlano.length > 1 ? (
+                      <td>
+                        {a.etapa}. {ETAPAS[a.etapa - 1]}
+                      </td>
+                    ) : null}
                     <td>{a.acao}</td>
                     <td>{a.responsavel}</td>
-                    <td>{a.prazo}</td>
                   </tr>
                 ))}
               </tbody>

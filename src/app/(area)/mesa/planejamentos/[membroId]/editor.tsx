@@ -270,6 +270,7 @@ export function EditorPlanejamento(props: Props) {
 
           <section className={estilos.bloco}>
             <h2>Plano de ação</h2>
+            <p className={estilos.ajuda}>Só a etapa em que o membro está, desdobrada em atividades. Sem prazos.</p>
             <ol className={estilos.acoes}>
               {c.planoAcao.map((a, i) => (
                 <li key={a.id}>
@@ -280,9 +281,8 @@ export function EditorPlanejamento(props: Props) {
                       </option>
                     ))}
                   </select>
-                  <textarea aria-label="Ação" rows={2} value={a.acao} placeholder="Ação" onChange={(e) => setItem(a.id, "acao", e.target.value)} />
+                  <textarea aria-label="Atividade" rows={2} value={a.acao} placeholder="Atividade" onChange={(e) => setItem(a.id, "acao", e.target.value)} />
                   <input aria-label="Responsável" value={a.responsavel} placeholder="Responsável" onChange={(e) => setItem(a.id, "responsavel", e.target.value)} />
-                  <input aria-label="Prazo" value={a.prazo} placeholder="Prazo (ex.: Semana 2)" onChange={(e) => setItem(a.id, "prazo", e.target.value)} />
                   <span className={estilos.mover}>
                     <button type="button" aria-label="Subir" disabled={i === 0} onClick={() => mover(a.id, -1)}>
                       ↑
@@ -308,11 +308,11 @@ export function EditorPlanejamento(props: Props) {
               type="button"
               className="botao"
               onClick={() => {
-                setC((x) => ({ ...x, planoAcao: [...x.planoAcao, { id: novoIdItem(), etapa: 1, acao: "", responsavel: "Assessor", prazo: "" }] }));
+                setC((x) => ({ ...x, planoAcao: [...x.planoAcao, { id: novoIdItem(), etapa: x.planoAcao.at(-1)?.etapa ?? 1, acao: "", responsavel: "Assessor" }] }));
                 mudar();
               }}
             >
-              + Adicionar ação
+              + Adicionar atividade
             </button>
           </section>
         </fieldset>
