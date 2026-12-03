@@ -40,14 +40,15 @@ export function ylab(v: number): string {
 }
 
 /** Valor de campo para exibir (porcentagens guardadas como fração aparecem ×100). */
-export function paraCampo(v: number | null | undefined, tipo: "money" | "num" | "int" | "pct", dec = 2): string {
+export function paraCampo(v: number | null | undefined, tipo: "money" | "num" | "int" | "pct" | "ano", dec = 2): string {
   if (v == null || isNaN(v)) return "";
+  if (tipo === "ano") return String(v);
   const x = tipo === "pct" ? v * 100 : v;
   return x.toLocaleString("pt-BR", { maximumFractionDigits: dec });
 }
 
 /** Lê o que a pessoa digitou (aceita "1.234,56", "1234.5", "1.000.000"). Igual a `parseIn` do protótipo. */
-export function doCampo(s: string, tipo: "money" | "num" | "int" | "pct"): number {
+export function doCampo(s: string, tipo: "money" | "num" | "int" | "pct" | "ano"): number {
   s = String(s).trim();
   if (s === "") return 0;
   let n: number;
@@ -56,4 +57,24 @@ export function doCampo(s: string, tipo: "money" | "num" | "int" | "pct"): numbe
   else n = Number(s);
   if (!isFinite(n)) n = 0;
   return tipo === "pct" ? n / 100 : n;
+}
+
+/** Valor em reais ou dólares, curto (ex.: "R$ 12,3 mi", "US$ 1,25 bi"), como no estudo hoteleiro. */
+export function moeda(v: number | null | undefined, usd = false): string {
+  if (vazio(v)) return "—";
+  const a = Math.abs(v);
+  const s = v < 0 ? "−" : "";
+  const p = usd ? "US$ " : "R$ ";
+  return a >= 1e9
+    ? s + p + (a / 1e9).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " bi"
+    : a >= 1e6
+      ? s + p + (a / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " mi"
+      : a >= 1e3
+        ? s + p + nf0.format(a / 1e3) + " mil"
+        : s + p + nf0.format(a);
+}
+
+/** Múltiplo (ex.: "1,85×"). */
+export function vezes(v: number | null | undefined): string {
+  return vazio(v) ? "—" : num(v, 2) + "×";
 }

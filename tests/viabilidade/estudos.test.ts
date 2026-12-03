@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { estudoInicial, normalizarPorTipo, resumir } from "@/lib/viabilidade/estudos";
+import { analisar, ativo, exemplo } from "@/lib/viabilidade/hotel/premissas";
 import { normalizar } from "@/lib/viabilidade/loteamento/premissas";
 
 describe("estudos por tipo", () => {
@@ -30,5 +31,29 @@ describe("estudos por tipo", () => {
     expect(r.bloqueado).toBe(false);
     expect(r.vgv).toBeGreaterThan(0);
     expect(typeof r.lucro).toBe("number");
+  });
+
+  it("hotel em branco fica com pendências; o exemplo calcula pelo motor", () => {
+    const b = estudoInicial("hotel", "branco", "Pousada Sul") as { nome: string };
+    expect(b.nome).toBe("Pousada Sul");
+    const rb = resumir("hotel", b);
+    expect(rb.bloqueado).toBe(true);
+    expect(rb.lucro).toBeNull();
+
+    const ex = estudoInicial("hotel", "exemplo", "ignorado");
+    const a = analisar(exemplo());
+    const at = ativo(exemplo(), a.r!);
+    const r = resumir("hotel", ex);
+    expect(r.rotuloValor).toBe("Investimento");
+    expect(r.vgv).toBe(a.r!.investimento);
+    expect(r.tirA).toBe(at.ind.tir);
+    expect(r.lucro).toBe(at.ind.lucro);
+    expect(r.lucroUsd).toBe(true);
+  });
+
+  it("normaliza o hotel pelo tipo: chaves de outros modelos somem", () => {
+    const d = normalizarPorTipo("hotel", { nome: "H", gleba: 1000, chaves: 80 }) as Record<string, unknown>;
+    expect(d.gleba).toBeUndefined();
+    expect(d.chaves).toBe(80);
   });
 });
