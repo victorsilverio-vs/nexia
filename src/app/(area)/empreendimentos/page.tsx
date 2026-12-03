@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ETAPAS } from "@/lib/empreendimentos/do-dossie";
-import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
+import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "../paginas.module.css";
 import estilosE from "./empreendimentos.module.css";
@@ -9,7 +9,7 @@ import estilosE from "./empreendimentos.module.css";
 export const metadata: Metadata = { title: "Empreendimentos" };
 
 export default async function PaginaEmpreendimentos() {
-  const usuario = await exigirUsuarioComTermo();
+  const usuario = await exigirUsuarioComTermo(PAPEIS_DE_MEMBRO);
   const supabase = await criarClienteServidor();
   // RLS: o membro recebe só os dele; equipe e admin recebem todos.
   const { data } = await supabase

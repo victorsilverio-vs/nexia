@@ -7,15 +7,16 @@ import { FormularioCadastro } from "./formulario";
 
 export const metadata: Metadata = { title: "Cadastrar membro" };
 
-export default async function PaginaNovoMembro() {
+export default async function PaginaNovoMembro({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
   await exigirUsuario(["admin", "equipe"]);
+  const parceiro = (await searchParams).tipo === "parceiro";
   return (
     <>
-      <Link href="/equipe" className={estilosEquipe.voltar}>
-        ← Membros
+      <Link href={parceiro ? "/equipe/parceiros" : "/equipe"} className={estilosEquipe.voltar}>
+        ← {parceiro ? "Parceiros" : "Membros"}
       </Link>
-      <h1 className={estilos.titulo}>Cadastrar membro</h1>
-      <FormularioCadastro />
+      <h1 className={estilos.titulo}>{parceiro ? "Cadastrar parceiro" : "Cadastrar membro"}</h1>
+      <FormularioCadastro tipoInicial={parceiro ? "parceiro" : "membro"} />
     </>
   );
 }

@@ -1,0 +1,173 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 760px;
+}
+
+.form label,
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.form fieldset {
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--raio-cartao);
+  padding: 12px 14px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form legend {
+  font-weight: 700;
+  padding: 0 4px;
+}
+
+.opcoes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px 16px;
+  margin-top: 6px;
+}
+
+.ufs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.form .marcar {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.ajuda {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--cinza-700);
+}
+
+.erroCampo {
+  color: var(--erro);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.ok {
+  margin: 0;
+  color: var(--sucesso);
+}
+
+.erro {
+  margin: 0;
+  color: var(--erro);
+}
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin: 0 0 16px;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  margin: 0 0 20px;
+}
+
+.filtros label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.vitrine {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.cartaoParceiro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cartaoParceiro h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.cartaoParceiro p {
+  margin: 0;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.servicos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.servicos li {
+  background: var(--claro);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--raio-cartao);
+  padding: 2px 8px;
+  font-size: 0.85rem;
+}
+
+.condicao {
+  border-left: 3px solid var(--amarelo);
+  padding-left: 10px;
+}
+
+.contatos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 0.95rem;
+}
+
+.detalhe {
+  font-size: 0.9rem;
+  color: var(--cinza-700);
+}
+
+@media (min-width: 640px) {
+  .opcoes {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ufs {
+    grid-template-columns: repeat(7, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .vitrine {
+    grid-template-columns: 1fr 1fr;
+  }
+}

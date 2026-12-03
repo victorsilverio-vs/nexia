@@ -7,7 +7,7 @@ import { podeCadastrarMembros } from "@/lib/auth/papeis";
 import { TIPOLOGIAS } from "@/lib/dossie/perguntas";
 import { ETAPAS, ROTULO_PAPEL_PARTICIPACAO } from "@/lib/empreendimentos/do-dossie";
 import { carregarEquipe, carregarPendencias } from "@/lib/pendencias";
-import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
+import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "../../paginas.module.css";
 import estilosE from "../empreendimentos.module.css";
@@ -20,7 +20,7 @@ const ID_VALIDO = /^[0-9a-f-]{36}$/i;
 const STATUS = { aberta: "Em análise", resolvida: "Atendida", recusada: "Não atendida" } as const;
 
 export default async function PaginaEmpreendimento({ params }: { params: Promise<{ id: string }> }) {
-  const usuario = await exigirUsuarioComTermo();
+  const usuario = await exigirUsuarioComTermo(PAPEIS_DE_MEMBRO);
   const { id } = await params;
   if (!ID_VALIDO.test(id)) notFound();
 

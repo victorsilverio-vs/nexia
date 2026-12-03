@@ -23,23 +23,36 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const agenda = linkAgendamento();
   const supabase = await criarClienteServidor();
   const membro = usuario.papel === "membro";
+  const parceiro = usuario.papel === "parceiro";
+  const { data: perfilHub } = parceiro
+    ? await supabase.from("parceiros").select("visivel, nome_publico").eq("perfil_id", usuario.id).maybeSingle()
+    : { data: null };
   const [{ data: emps }, { count: abertas }, itensPlano, { count: paraConfirmar }, { count: naPauta }] = await Promise.all([
     usuario.papel === "membro"
       ? supabase.from("empreendimentos").select("id, nome").order("criado_em").limit(5)
       : Promise.resolve({ data: null }),
-    usuario.papel === "membro"
+    usuario.papel === "membro" || parceiro
       ? Promise.resolve({ count: 0 })
       : contarAbertas(supabase, usuario.papel === "admin" ? null : usuario.id),
     membro ? detalharItens(supabase, [usuario.id]).then((m) => m.get(usuario.id) ?? []) : Promise.resolve([]),
-    membro
+    membro || parceiro
       ? Promise.resolve({ count: 0 })
       : supabase.from("execucao_itens").select("id", { count: "exact", head: true }).eq("status", "feito_membro"),
     usuario.papel === "admin"
-      ? supabase.from("notas").select("id", { count: "exact", head: true }).in("tipo", ["duvida", "necessidade"]).is("discutida_em", null)
+      ? supabase
+          .from("notas")
+          .select("id", { count: "exact", head: true })
+          .in("tipo", ["duvida", "necessidade"])
+          .is("discutida_em", null)
       : Promise.resolve({ count: 0 }),
   ]);
+  // Acordo comercial esperando o aceite da própria pessoa (o RLS só devolve os dela já enviados).
+  const { count: acordoPendente } =
+    membro || parceiro
+      ? await supabase.from("acordos_comerciais").select("id", { count: "exact", head: true }).eq("status", "enviado")
+      : { count: 0 };
   const plano = progressoPlano(itensPlano.map((i) => i.status));
-  const salas = await carregarSalas(supabase);
+  const salas = parceiro ? [] : await carregarSalas(supabase);
   const cartaoEncontros = salas.length ? (
     <section className="cartao">
       <h2>Encontros</h2>
@@ -72,7 +85,50 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
 
       <h1 className={estilos.titulo}>{primeiroNome ? `Olá, ${primeiroNome}.` : "Olá."}</h1>
 
-      {usuario.papel === "membro" ? (
+      {acordoPendente ? (
+        <section className="cartao" style={{ marginBottom: 16 }}>
+          <h2>Acordo comercial esperando o seu aceite</h2>
+          <p>
+            A NEXIA registrou condições comerciais específicas para você. Leia e, se estiver de acordo, aceite com o código
+            enviado ao seu e-mail.
+          </p>
+          <Link href="/acordos" className="botao botao-primario">
+            Ver acordo
+          </Link>
+        </section>
+      ) : null}
+
+      {parceiro ? (
+        <div className={estilos.grade}>
+          <section className="cartao">
+            <h2>Seu perfil no Hub</h2>
+            <p>
+              {perfilHub?.visivel
+                ? "Publicado: os membros da NEXIA já veem você na vitrine de parceiros. Mantenha serviços e contatos em dia."
+                : perfilHub
+                  ? "Salvo. A equipe NEXIA revisa e publica no Hub."
+                  : "Preencha o seu perfil: serviços, regiões, condição especial para membros e contatos."}
+            </p>
+            <Link href="/perfil" className="botao botao-primario">
+              {perfilHub ? "Editar perfil" : "Preencher perfil"}
+            </Link>
+          </section>
+          <section className="cartao">
+            <h2>Hub de Parceiros</h2>
+            <p>Veja a vitrine de parceiros como os membros veem.</p>
+            <Link href="/parceiros" className="botao">
+              Abrir
+            </Link>
+          </section>
+          <section className="cartao">
+            <h2>Termo de Parceria</h2>
+            <p>Sua cópia do termo aceito, com o registro do aceite.</p>
+            <Link href="/termo" className="botao">
+              Ver termo
+            </Link>
+          </section>
+        </div>
+      ) : usuario.papel === "membro" ? (
         <div className={estilos.grade}>
           <section className="cartao">
             <h2>Seu dossiê</h2>
@@ -98,7 +154,10 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               </>
             ) : (
               <>
-                <p>É por ele que começamos: você, seu momento e seus empreendimentos. Reserve uns 30 minutos; dá para fazer aos poucos.</p>
+                <p>
+                  É por ele que começamos: você, seu momento e seus empreendimentos. Reserve uns 30 minutos; dá para fazer aos
+                  poucos.
+                </p>
                 <Link href="/dossie" className="botao botao-primario">
                   Começar dossiê
                 </Link>
@@ -143,6 +202,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               Abrir
             </Link>
           </section>
+          <section className="cartao">
+            <h2>Parceiros</h2>
+            <p>Cadastro dos parceiros e publicação no Hub.</p>
+            <Link href="/equipe/parceiros" className="botao">
+              Abrir
+            </Link>
+          </section>
           {usuario.papel === "equipe" ? (
             <section className="cartao">
               <h2>Pendências</h2>
@@ -154,7 +220,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           ) : null}
           <section className="cartao">
             <h2>Confirmar itens</h2>
-            <p>{paraConfirmar ? `${paraConfirmar} item(ns) concluído(s) pelos membros esperando confirmação.` : "Nenhum item esperando confirmação."}</p>
+            <p>
+              {paraConfirmar
+                ? `${paraConfirmar} item(ns) concluído(s) pelos membros esperando confirmação.`
+                : "Nenhum item esperando confirmação."}
+            </p>
             <Link href="/equipe/execucao" className="botao">
               Abrir
             </Link>

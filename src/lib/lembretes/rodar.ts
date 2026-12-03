@@ -61,7 +61,7 @@ async function pessoasPorPapel(db: SupabaseClient, papel: "admin" | "equipe" | "
 
 /** Membros que já aceitaram o Termo de Adesão (são os que participam dos encontros). */
 async function membrosAtivos(db: SupabaseClient): Promise<Pessoa[]> {
-  const [membros, { data: aceites }] = await Promise.all([pessoasPorPapel(db, "membro"), db.from("aceites_termo").select("perfil_id")]);
+  const [membros, { data: aceites }] = await Promise.all([pessoasPorPapel(db, "membro"), db.from("aceites_termo").select("perfil_id").eq("termo", "adesao_membro")]);
   const comTermo = new Set((aceites ?? []).map((a) => a.perfil_id));
   return membros.filter((m) => comTermo.has(m.id));
 }

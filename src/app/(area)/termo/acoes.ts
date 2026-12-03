@@ -9,7 +9,6 @@ import { emailCodigoAceite, emailCopiaTermo } from "@/lib/email/modelos";
 import { contextoTermo, termoAceito } from "@/lib/termos/servidor";
 import {
   TENTATIVAS_CODIGO,
-  TERMO_ADESAO,
   VALIDADE_CODIGO_MIN,
   gerarCodigo,
   hashCodigo,
@@ -17,6 +16,7 @@ import {
   preencherTermo,
   soDigitos,
   termoComRegistro,
+  termoDoPapel,
   validarDadosParte,
   type DadosParte,
   type EscolhaMapa,
@@ -30,12 +30,12 @@ export type Resultado =
   | { ok: true }
   | { ok: false; erro: string; erros?: Record<string, string>; valores?: Record<string, string> };
 
-const FINALIDADE = "aceite_adesao";
-
 export async function salvarDadosContratuais(_anterior: Resultado | null, formData: FormData): Promise<Resultado> {
   const usuario = await obterUsuarioAtual();
   if (!usuario) return { ok: false, erro: "Sua sessão expirou. Entre de novo." };
 
+  const def = termoDoPapel(usuario.papel);
+  if (!def) return { ok: false, erro: "Seu perfil não aceita termo." };
   const tipoPessoa: TipoPessoa = formData.get("tipo_pessoa") === "pj" ? "pj" : "pf";
   const txt = (c: string) => String(formData.get(c) ?? "").trim().slice(0, 300);
   const dados: DadosParte = {
@@ -47,11 +47,16 @@ export async function salvarDadosContratuais(_anterior: Resultado | null, formDa
     whatsapp: "",
     representanteNome: tipoPessoa === "pj" ? txt("representante_nome") : "",
     representanteCpf: tipoPessoa === "pj" ? soDigitos(txt("representante_cpf")) : "",
+    representanteCargo: tipoPessoa === "pj" ? txt("representante_cargo").slice(0, 120) : "",
   };
   const erros = validarDadosParte(dados);
+  // O Termo de Parceria qualifica o representante com o cargo.
+  if (def.termo === "parceria_hub" && tipoPessoa === "pj" && (dados.representanteCargo ?? "").length < 2) {
+    erros.representanteCargo = "Informe o cargo de quem representa a empresa.";
+  }
   // Devolve o que foi digitado, para o formulário não apagar tudo em caso de erro.
   const valores = Object.fromEntries(
-    ["tipo_pessoa", "nome", "documento", "endereco", "representante_nome", "representante_cpf"].map((c) => [c, txt(c)]),
+    ["tipo_pessoa", "nome", "documento", "endereco", "representante_nome", "representante_cpf", "representante_cargo"].map((c) => [c, txt(c)]),
   );
   if (Object.keys(erros).length) return { ok: false, erro: "Confira os campos destacados.", erros, valores };
 
@@ -63,6 +68,7 @@ export async function salvarDadosContratuais(_anterior: Resultado | null, formDa
     endereco: dados.endereco,
     representante_nome: dados.representanteNome || null,
     representante_cpf: dados.representanteCpf || null,
+    representante_cargo: dados.representanteCargo || null,
   };
   // Atualiza se já existe; senão cria. (Upsert tentaria regravar perfil_id, que ninguém pode alterar.)
   const { data: atualizados, error: erroUpdate } = await supabase
@@ -81,6 +87,9 @@ export async function salvarDadosContratuais(_anterior: Resultado | null, formDa
 export async function enviarCodigo(): Promise<Resultado> {
   const usuario = await obterUsuarioAtual();
   if (!usuario) return { ok: false, erro: "Sua sessão expirou. Entre de novo." };
+  const def = termoDoPapel(usuario.papel);
+  if (!def) return { ok: false, erro: "Seu perfil não aceita termo." };
+  const FINALIDADE = def.finalidade;
 
   const servico = criarClienteServico();
   const umMinutoAtras = new Date(Date.now() - 60_000).toISOString();
@@ -120,12 +129,19 @@ export type DadosAceite = {
 export async function confirmarAceite(entrada: DadosAceite): Promise<Resultado> {
   const usuario = await obterUsuarioAtual();
   if (!usuario) return { ok: false, erro: "Sua sessão expirou. Entre de novo." };
+  const def = termoDoPapel(usuario.papel);
+  if (!def) return { ok: false, erro: "Seu perfil não aceita termo." };
+  const parceria = def.termo === "parceria_hub";
+  const FINALIDADE = def.finalidade;
   if (entrada?.aceitaTermo !== true) return { ok: false, erro: "Para continuar, marque que leu e aceita o Termo e a Política de Privacidade." };
   const mapa: EscolhaMapa = ["com_nome", "anonimo", "nao"].includes(entrada.mapa) ? entrada.mapa : "nao";
-  const escolhas: Escolhas = { conexoes: entrada.conexoes === true, mapa, gravacao: entrada.gravacao === true };
+  // O Termo de Parceria não tem as autorizações da cláusula 8.3 do Termo de Adesão.
+  const escolhas: Escolhas | Record<string, never> = parceria
+    ? {}
+    : { conexoes: entrada.conexoes === true, mapa, gravacao: entrada.gravacao === true };
 
   const supabase = await criarClienteServidor();
-  if (await termoAceito(supabase, usuario.id)) return { ok: true };
+  if (await termoAceito(supabase, usuario.id, def)) return { ok: true };
 
   // 1. Confere o código mais recente.
   const servico = criarClienteServico();
@@ -148,12 +164,18 @@ export async function confirmarAceite(entrada: DadosAceite): Promise<Resultado> 
   const contexto = await contextoTermo(supabase, usuario.id, usuario.email);
   const erros = validarDadosParte(contexto.dados);
   if (Object.keys(erros).length) return { ok: false, erro: "Seus dados contratuais estão incompletos. Volte ao passo 1." };
-  const pj = contexto.dados.tipoPessoa === "pj";
-  const texto = preencherTermo(TERMO_ADESAO.modelo, {
+  if (parceria && contexto.dados.tipoPessoa === "pj" && !(contexto.dados.representanteCargo ?? "").trim()) {
+    return { ok: false, erro: "Falta o cargo de quem representa a empresa. Volte ao passo 1." };
+  }
+  // Arbitragem: no Termo de Adesão só para pessoa jurídica; no de Parceria, para todos.
+  const comArbitragem = parceria || contexto.dados.tipoPessoa === "pj";
+  const aceiteArbitragem = comArbitragem ? entrada.aceitaArbitragem === true : null;
+  const texto = preencherTermo(def.modelo, {
     dados: contexto.dados,
     condicaoPromocional: contexto.condicaoPromocional,
-    escolhas,
-    aceitaArbitragem: pj ? entrada.aceitaArbitragem === true : null,
+    escolhas: parceria ? { conexoes: false, mapa: "nao", gravacao: false } : (escolhas as Escolhas),
+    aceitaArbitragem: aceiteArbitragem,
+    termo: def.termo,
   });
   const hash = hashTexto(texto);
   const h = await headers();
@@ -164,13 +186,13 @@ export async function confirmarAceite(entrada: DadosAceite): Promise<Resultado> 
   // 3. Grava a prova (só o servidor pode) e marca o código como usado.
   const { error } = await servico.from("aceites_termo").insert({
     perfil_id: usuario.id,
-    termo: TERMO_ADESAO.termo,
-    versao: TERMO_ADESAO.versao,
+    termo: def.termo,
+    versao: def.versao,
     hash_conteudo: hash,
     conteudo: texto,
     dados_parte: contexto.dados,
     escolhas,
-    aceite_arbitragem: pj ? entrada.aceitaArbitragem === true : null,
+    aceite_arbitragem: aceiteArbitragem,
     email_confirmado: usuario.email,
     ip,
     navegador,
@@ -179,17 +201,26 @@ export async function confirmarAceite(entrada: DadosAceite): Promise<Resultado> 
   if (error) return { ok: false, erro: "Não conseguimos registrar o aceite. Tente de novo." };
   await servico.from("codigos_confirmacao").update({ usado_em: aceitoEm.toISOString() }).eq("id", registro.id);
 
-  // 4. Consentimentos da cláusula 8.3 (e o aceite da Política de Privacidade), pelo próprio membro.
-  await supabase.from("consentimentos").insert([
-    { tipo: "lgpd", aceito: true },
-    { tipo: "conexoes", aceito: escolhas.conexoes },
-    { tipo: "mapa", aceito: escolhas.mapa !== "nao", opcao: escolhas.mapa === "nao" ? null : escolhas.mapa },
-    { tipo: "gravacao", aceito: escolhas.gravacao },
-  ]);
+  // 4. Aceite da Política de Privacidade e, no Termo de Adesão, os consentimentos da cláusula 8.3.
+  if (parceria) {
+    await supabase.from("consentimentos").insert([{ tipo: "lgpd", aceito: true }]);
+  } else {
+    const e = escolhas as Escolhas;
+    await supabase.from("consentimentos").insert([
+      { tipo: "lgpd", aceito: true },
+      { tipo: "conexoes", aceito: e.conexoes },
+      { tipo: "mapa", aceito: e.mapa !== "nao", opcao: e.mapa === "nao" ? null : e.mapa },
+      { tipo: "gravacao", aceito: e.gravacao },
+    ]);
+  }
 
   // 5. Cópia por e-mail (não bloqueia o aceite se o e-mail falhar).
-  const completo = termoComRegistro(texto, { aceitoEm, emailConfirmado: usuario.email, ip, hash, versao: TERMO_ADESAO.versao });
-  const { assunto, html } = emailCopiaTermo(contexto.dados.nome, await marked.parse(completo));
+  const completo = termoComRegistro(texto, { aceitoEm, emailConfirmado: usuario.email, ip, hash, versao: def.versao });
+  const { assunto, html } = emailCopiaTermo(
+    contexto.dados.nome,
+    await marked.parse(completo),
+    parceria ? "Termo de Parceria" : "Termo de Adesão",
+  );
   await enviarEmail(usuario.email, assunto, html);
 
   revalidatePath("/termo");

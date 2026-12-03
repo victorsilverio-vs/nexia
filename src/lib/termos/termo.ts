@@ -4,13 +4,40 @@
  */
 import { createHash, randomInt } from "node:crypto";
 import { MODELO_ADESAO_MEMBRO } from "./modelo-adesao-membro";
+import { MODELO_PARCERIA } from "./modelo-parceria";
+import { formatarWhatsapp } from "@/lib/membros/validacao";
+
+export type DefTermo = {
+  termo: "adesao_membro" | "parceria_hub";
+  versao: string;
+  titulo: string;
+  modelo: string;
+  /** Finalidade do código de confirmação por e-mail. */
+  finalidade: string;
+};
 
 export const TERMO_ADESAO = {
   termo: "adesao_membro",
   versao: "minuta-2026-12-02",
   titulo: "Termo de Adesão – Membro NEXIA",
   modelo: MODELO_ADESAO_MEMBRO,
-} as const;
+  finalidade: "aceite_adesao",
+} as const satisfies DefTermo;
+
+export const TERMO_PARCERIA = {
+  termo: "parceria_hub",
+  versao: "minuta-2026-12-02",
+  titulo: "Termo de Parceria – Hub de Parceiros NEXIA",
+  modelo: MODELO_PARCERIA,
+  finalidade: "aceite_parceria",
+} as const satisfies DefTermo;
+
+/** Termo que cada papel aceita na primeira entrada (equipe e admin não aceitam termo). */
+export function termoDoPapel(papel: string): DefTermo | null {
+  if (papel === "membro") return TERMO_ADESAO;
+  if (papel === "parceiro") return TERMO_PARCERIA;
+  return null;
+}
 
 export type TipoPessoa = "pf" | "pj";
 
@@ -23,6 +50,7 @@ export type DadosParte = {
   whatsapp: string;
   representanteNome?: string;
   representanteCpf?: string; // só dígitos
+  representanteCargo?: string;
 };
 
 export type EscolhaMapa = "com_nome" | "anonimo" | "nao";
@@ -116,7 +144,12 @@ export function textoEscolhas(e: Escolhas): string {
   return `(i) uso do dossiê para sugerir conexões: ${sim(e.conexoes)}; (ii) NEXIA Maps: ${mapa}; (iii) gravação e transcrição de reuniões: ${sim(e.gravacao)}`;
 }
 
-export function textoArbitragem(tipo: TipoPessoa, aceitaArbitragem: boolean | null): string {
+export function textoArbitragem(tipo: TipoPessoa, aceitaArbitragem: boolean | null, termo: DefTermo["termo"] = "adesao_membro"): string {
+  if (termo === "parceria_hub") {
+    return aceitaArbitragem
+      ? "**O PARCEIRO concordou expressamente com a Cláusula 11 (arbitragem), em campo destacado e separado, no aceite deste Termo na Plataforma (art. 4º, § 2º, da Lei nº 9.307/1996).**"
+      : "O PARCEIRO não concordou com a arbitragem da Cláusula 11.2; eventual controvérsia será resolvida no foro de Brasília/DF.";
+  }
   if (tipo === "pf") return "Por se tratar de MEMBRO pessoa física, aplica-se a cláusula 12.3.";
   return aceitaArbitragem
     ? "**O MEMBRO concordou expressamente com a cláusula 12.2, em campo destacado e separado, no aceite deste Termo na Plataforma (art. 4º, § 2º, da Lei nº 9.307/1996).**"
@@ -139,6 +172,8 @@ export type DadosPreenchimento = {
   condicaoPromocional: string;
   escolhas: Escolhas;
   aceitaArbitragem: boolean | null;
+  /** Qual termo está sendo preenchido (muda só o texto da arbitragem). Padrão: adesão de membro. */
+  termo?: DefTermo["termo"];
 };
 
 /** Texto do termo preenchido, sem o registro do aceite (é sobre ele que se calcula o hash). */
@@ -151,13 +186,14 @@ export function preencherTermo(modelo: string, p: DadosPreenchimento): string {
     documento: formatarDocumento(d.documento),
     endereco: escaparMd(d.endereco),
     email: escaparMd(d.email),
-    whatsapp: escaparMd(d.whatsapp || "não informado"),
+    whatsapp: escaparMd(formatarWhatsapp(d.whatsapp) || "não informado"),
     representante: pj
-      ? `, neste ato representada por ${escaparMd(d.representanteNome ?? "")}, CPF ${formatarDocumento(d.representanteCpf ?? "")}`
+      ? `, neste ato representada por ${escaparMd(d.representanteNome ?? "")}` +
+        `${d.representanteCargo?.trim() ? `, ${escaparMd(d.representanteCargo)}` : ""}, CPF ${formatarDocumento(d.representanteCpf ?? "")}`
       : "",
     condicao_promocional: p.condicaoPromocional,
     escolhas_8_3: textoEscolhas(p.escolhas),
-    aceite_arbitragem: textoArbitragem(d.tipoPessoa, p.aceitaArbitragem),
+    aceite_arbitragem: textoArbitragem(d.tipoPessoa, p.aceitaArbitragem, p.termo),
     registro_aceite: "",
   };
   return modelo.replace(/\{\{(\w+)\}\}/g, (_, chave: string) => valores[chave] ?? "").trimEnd() + "\n";

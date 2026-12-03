@@ -7,14 +7,14 @@ import { detalharItens } from "@/lib/execucao/servidor";
 import { caminhoAssinatura } from "@/lib/planejamento/assinatura";
 import { normalizarConteudo } from "@/lib/planejamento/conteudo";
 import { normalizarPremissas } from "@/lib/planejamento/trajetoria";
-import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
+import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "../paginas.module.css";
 
 export const metadata: Metadata = { title: "Planejamento estratégico" };
 
 export default async function PaginaPlanejamentoMembro() {
-  const usuario = await exigirUsuarioComTermo();
+  const usuario = await exigirUsuarioComTermo(PAPEIS_DE_MEMBRO);
   if (usuario.papel === "admin") redirect("/mesa/planejamentos");
   if (usuario.papel !== "membro") redirect("/");
 

@@ -3,7 +3,7 @@
  * Formato: { id: "evt_...", event: "PAYMENT_CONFIRMED", payment: { id, customer, paymentLink, value, installment, ... } }
  */
 import { timingSafeEqual } from "node:crypto";
-import { faixaPorLinkAsaas, type CicloAssinatura, type Faixa } from "@/lib/assinatura/agenda";
+import { faixaPorLinkAsaas, idLinkAsaas, type CicloAssinatura, type Faixa } from "@/lib/assinatura/agenda";
 
 /** Eventos que significam dinheiro confirmado (cartão aprovado ou Pix/boleto compensado). */
 export const EVENTOS_DE_PAGAMENTO = ["PAYMENT_CONFIRMED", "PAYMENT_RECEIVED"] as const;
@@ -56,7 +56,8 @@ export function decidir(aviso: AvisoAsaas): Decisao {
     return { acao: "ignorar", motivo: `evento ${aviso.tipo} não libera acesso` };
   }
   if (!aviso.clienteId) return { acao: "ignorar", motivo: "aviso sem cliente" };
-  const faixa = faixaPorLinkAsaas(aviso.linkPagamento) ?? faixaDeTeste(aviso.linkPagamento);
+  const faixa =
+    faixaPorLinkAsaas(aviso.linkPagamento) ?? faixaDeParceiro(aviso.linkPagamento) ?? faixaDeTeste(aviso.linkPagamento);
   if (!faixa || !faixa.ciclo) {
     return { acao: "ignorar", motivo: "pagamento não veio de um link da NEXIA" };
   }
@@ -79,4 +80,25 @@ export function venceEm(ciclo: CicloAssinatura, inicio: Date): Date | null {
 export function faixaDeTeste(linkId: string | null, idTeste = process.env.ASAAS_LINK_TESTE): Faixa | null {
   if (!linkId || !idTeste || linkId !== idTeste.trim()) return null;
   return { inicio: "2000-01-01T00:00:00-03:00", destino: "", rotulo: "Teste", ciclo: "mensal", parcelas: 1 };
+}
+
+/** Valor da Contribuição de Parceria (cláusula 6.7 do Termo de Parceria). */
+export const CONTRIBUICAO_PARCERIA = 497;
+
+/**
+ * Link de assinatura dos parceiros do Hub (R$ 497/mês), configurado na variável ASAAS_LINK_PARCEIRO
+ * com o endereço do link (https://www.asaas.com/c/...) ou só o id. Quem paga por ele vira parceiro.
+ */
+export function faixaDeParceiro(linkId: string | null, config = process.env.ASAAS_LINK_PARCEIRO): Faixa | null {
+  const id = config?.trim() ? (idLinkAsaas(config.trim()) ?? config.trim()) : null;
+  if (!linkId || !id || linkId !== id) return null;
+  return {
+    inicio: "2000-01-01T00:00:00-03:00",
+    destino: "",
+    rotulo: `Parceiro R$ ${CONTRIBUICAO_PARCERIA}`,
+    ciclo: "mensal",
+    valorTotal: CONTRIBUICAO_PARCERIA,
+    parcelas: 1,
+    perfil: "parceiro",
+  };
 }

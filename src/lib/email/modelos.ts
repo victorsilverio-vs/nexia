@@ -17,13 +17,23 @@ function moldura(titulo: string, corpo: string, botao: { texto: string; url: str
 </div>`;
 }
 
-export function emailConvite(nome: string, urlEntrar: string): { assunto: string; html: string } {
+export function emailConvite(
+  nome: string,
+  urlEntrar: string,
+  perfil: "membro" | "parceiro" = "membro",
+): { assunto: string; html: string } {
   const primeiroNome = escapar(nome.trim().split(/\s+/)[0] ?? "");
+  const parceiro = perfil === "parceiro";
+  const casa = parceiro ? "ao Hub de Parceiros NEXIA" : "à NEXIA";
   return {
-    assunto: "Seu acesso à NEXIA está pronto",
+    assunto: parceiro ? "Seu acesso ao Hub de Parceiros NEXIA está pronto" : "Seu acesso à NEXIA está pronto",
     html: moldura(
-      primeiroNome ? `${primeiroNome}, bem-vindo à NEXIA` : "Bem-vindo à NEXIA",
-      `<p style="margin:0 0 12px;line-height:1.5">Seu acesso à plataforma está liberado. O primeiro passo é preencher o seu dossiê: é a partir dele que montamos o seu plano de ação.</p>
+      primeiroNome ? `${primeiroNome}, bem-vindo ${casa}` : `Bem-vindo ${casa}`,
+      `<p style="margin:0 0 12px;line-height:1.5">${
+        parceiro
+          ? "Seu acesso à plataforma está liberado. O primeiro passo é aceitar o Termo de Parceria e preencher o seu perfil: é ele que os membros veem no Hub."
+          : "Seu acesso à plataforma está liberado. O primeiro passo é preencher o seu dossiê: é a partir dele que montamos o seu plano de ação."
+      }</p>
        <p style="margin:0;line-height:1.5">Para entrar, use este mesmo e-mail. Não tem senha: a cada acesso enviamos um link.</p>`,
       { texto: "Entrar na NEXIA", url: urlEntrar },
       "Dúvidas? Fale com a equipe NEXIA pelo WhatsApp.",
@@ -31,14 +41,27 @@ export function emailConvite(nome: string, urlEntrar: string): { assunto: string
   };
 }
 
-export function emailPagamentoConfirmado(nome: string, urlEntrar: string): { assunto: string; html: string } {
+export function emailPagamentoConfirmado(
+  nome: string,
+  urlEntrar: string,
+  perfil: "membro" | "parceiro" = "membro",
+): { assunto: string; html: string } {
   const primeiroNome = escapar(nome.trim().split(/\s+/)[0] ?? "");
+  const parceiro = perfil === "parceiro";
   return {
-    assunto: "Pagamento confirmado: seu acesso à NEXIA está pronto",
+    assunto: parceiro
+      ? "Pagamento confirmado: seu acesso ao Hub de Parceiros NEXIA está pronto"
+      : "Pagamento confirmado: seu acesso à NEXIA está pronto",
     html: moldura(
-      primeiroNome ? `${primeiroNome}, bem-vindo à NEXIA` : "Bem-vindo à NEXIA",
+      primeiroNome
+        ? `${primeiroNome}, bem-vindo ${parceiro ? "ao Hub de Parceiros" : "à NEXIA"}`
+        : `Bem-vindo ${parceiro ? "ao Hub de Parceiros" : "à NEXIA"}`,
       `<p style="margin:0 0 12px;line-height:1.5">Recebemos o seu pagamento e o seu acesso à plataforma está liberado.</p>
-       <p style="margin:0 0 12px;line-height:1.5">O primeiro passo é preencher o seu dossiê: é a partir dele que montamos o seu plano de ação na reunião com o Victor.</p>
+       <p style="margin:0 0 12px;line-height:1.5">${
+         parceiro
+           ? "O primeiro passo é aceitar o Termo de Parceria e preencher o seu perfil: é ele que os membros veem no Hub."
+           : "O primeiro passo é preencher o seu dossiê: é a partir dele que montamos o seu plano de ação na reunião com o Victor."
+       }</p>
        <p style="margin:0;line-height:1.5">Para entrar, use este mesmo e-mail. Não tem senha: a cada acesso enviamos um link.</p>`,
       { texto: "Entrar na NEXIA", url: urlEntrar },
       "Dúvidas? Fale com a equipe NEXIA pelo WhatsApp.",
@@ -46,14 +69,15 @@ export function emailPagamentoConfirmado(nome: string, urlEntrar: string): { ass
   };
 }
 
-export function emailCodigoAceite(codigo: string): { assunto: string; html: string } {
+export function emailCodigoAceite(codigo: string, documento: "termo" | "acordo" = "termo"): { assunto: string; html: string } {
+  const oQue = documento === "acordo" ? "do acordo comercial" : "do termo";
   return {
-    assunto: `Código para aceitar o Termo da NEXIA: ${codigo}`,
+    assunto: `Código para aceitar ${documento === "acordo" ? "o acordo comercial" : "o Termo"} da NEXIA: ${codigo}`,
     html: `<div style="background:#F5F3EE;padding:32px 16px;font-family:'Red Hat Display',Arial,sans-serif;color:#0A0A0A">
   <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border-top:4px solid #E7BC21;border-radius:4px;padding:32px 24px">
     <p style="margin:0 0 24px;font-weight:800;font-size:20px;letter-spacing:3px">NEXIA</p>
     <h1 style="margin:0 0 12px;font-size:22px">Seu código de confirmação</h1>
-    <p style="margin:0 0 16px;line-height:1.5">Digite este código na plataforma para concluir o aceite do Termo de Adesão:</p>
+    <p style="margin:0 0 16px;line-height:1.5">Digite este código na plataforma para concluir o aceite ${oQue}:</p>
     <p style="margin:0 0 16px;font-size:36px;font-weight:800;letter-spacing:8px">${escapar(codigo)}</p>
     <p style="margin:0;color:#5C5852;font-size:14px;line-height:1.5">O código vale por 15 minutos. Se você não pediu, ignore este e-mail.</p>
   </div>
@@ -61,10 +85,14 @@ export function emailCodigoAceite(codigo: string): { assunto: string; html: stri
   };
 }
 
-export function emailCopiaTermo(nome: string, termoHtml: string): { assunto: string; html: string } {
+export function emailCopiaTermo(
+  nome: string,
+  termoHtml: string,
+  titulo = "Termo de Adesão",
+): { assunto: string; html: string } {
   const primeiroNome = escapar(nome.trim().split(/\s+/)[0] ?? "");
   return {
-    assunto: "Sua cópia do Termo de Adesão da NEXIA",
+    assunto: `Sua cópia do ${titulo} da NEXIA`,
     html: `<div style="background:#F5F3EE;padding:32px 16px;font-family:'Red Hat Display',Arial,sans-serif;color:#0A0A0A">
   <div style="max-width:680px;margin:0 auto;background:#FFFFFF;border-top:4px solid #E7BC21;border-radius:4px;padding:32px 24px;line-height:1.55;font-size:15px">
     <p style="margin:0 0 24px;font-weight:800;font-size:20px;letter-spacing:3px">NEXIA</p>
@@ -197,6 +225,20 @@ export function emailNotaRespondida(nome: string, acao: string, url: string): { 
       paragrafo(`O Victor respondeu a sua nota no item <strong>${escapar(acao)}</strong>.`),
       { texto: "Ver a resposta", url },
       "A resposta fica registrada no item do seu plano de ação.",
+    ),
+  };
+}
+
+export function emailAcordoParaAceite(nome: string, url: string, versao: number): { assunto: string; html: string } {
+  const primeiroNome = escapar(nome.trim().split(/\s+/)[0] ?? "");
+  return {
+    assunto: "Seu acordo comercial com a NEXIA está pronto para aceite",
+    html: moldura(
+      primeiroNome ? `${primeiroNome}, seu acordo comercial está pronto` : "Seu acordo comercial está pronto",
+      `<p style="margin:0 0 12px;line-height:1.5">Registramos na plataforma as condições comerciais que combinamos com você (versão ${versao}).</p>
+       <p style="margin:0;line-height:1.5">Confira e, se estiver de acordo, aceite com o código que enviaremos ao seu e-mail.</p>`,
+      { texto: "Ver o acordo", url },
+      "Dúvidas? Fale com a equipe NEXIA pelo WhatsApp.",
     ),
   };
 }

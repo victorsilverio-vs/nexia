@@ -1,31 +1,36 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Papel } from "@/lib/auth/papeis";
 import { exigirUsuario, type UsuarioAtual } from "@/lib/auth/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
-import { TERMO_ADESAO, textoCondicaoPromocional, type AssinaturaResumo, type DadosParte } from "./termo";
+import { TERMO_ADESAO, termoDoPapel, textoCondicaoPromocional, type AssinaturaResumo, type DadosParte, type DefTermo } from "./termo";
 
-/** O membro aceitou a versão vigente do Termo de Adesão? */
-export async function termoAceito(supabase: SupabaseClient, perfilId: string): Promise<boolean> {
+/** A pessoa aceitou a versão vigente do termo (Adesão, por padrão; Parceria para parceiros)? */
+export async function termoAceito(supabase: SupabaseClient, perfilId: string, def: DefTermo = TERMO_ADESAO): Promise<boolean> {
   const { data } = await supabase
     .from("aceites_termo")
     .select("id")
     .eq("perfil_id", perfilId)
-    .eq("termo", TERMO_ADESAO.termo)
-    .eq("versao", TERMO_ADESAO.versao)
+    .eq("termo", def.termo)
+    .eq("versao", def.versao)
     .limit(1);
   return Boolean(data?.length);
 }
 
+/** Telas da área de membro (dossiê, plano, empreendimentos, Conselho): o parceiro não entra. */
+export const PAPEIS_DE_MEMBRO = ["admin", "equipe", "membro"] as const satisfies readonly Papel[];
+
 /**
- * Para telas de membro: exige login e, se for membro, o aceite do Termo vigente.
- * Equipe e admin passam direto.
+ * Para telas de membro e parceiro: exige login e o aceite do termo vigente do papel
+ * (Adesão para membro, Parceria para parceiro). Equipe e admin passam direto.
  */
-export async function exigirUsuarioComTermo(): Promise<UsuarioAtual> {
-  const usuario = await exigirUsuario();
-  if (usuario.papel !== "membro") return usuario;
+export async function exigirUsuarioComTermo(papeisPermitidos?: readonly Papel[]): Promise<UsuarioAtual> {
+  const usuario = await exigirUsuario(papeisPermitidos);
+  const def = termoDoPapel(usuario.papel);
+  if (!def) return usuario;
   const supabase = await criarClienteServidor();
-  if (!(await termoAceito(supabase, usuario.id))) redirect("/termo");
+  if (!(await termoAceito(supabase, usuario.id, def))) redirect("/termo");
   return usuario;
 }
 
@@ -62,6 +67,7 @@ export async function contextoTermo(supabase: SupabaseClient, perfilId: string, 
       whatsapp: perfil?.whatsapp ?? "",
       representanteNome: dados?.representante_nome ?? "",
       representanteCpf: dados?.representante_cpf ?? "",
+      representanteCargo: dados?.representante_cargo ?? "",
     },
     condicaoPromocional: textoCondicaoPromocional(resumo, dados?.condicao_promocional ?? null),
   };

@@ -13,7 +13,15 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 export type EstadoCadastro =
   | { tipo: "inicial" }
   | { tipo: "erro"; mensagem: string; erros?: Record<string, string>; valores?: Record<string, string> }
-  | { tipo: "ok"; membroId: string; nome: string; emailEnviado: boolean; linkEntrar: string; aviso?: string };
+  | {
+      tipo: "ok";
+      membroId: string;
+      nome: string;
+      emailEnviado: boolean;
+      linkEntrar: string;
+      aviso?: string;
+      perfil: "membro" | "parceiro";
+    };
 
 export type ResultadoSimples = { ok: true; mensagem?: string } | { ok: false; erro: string };
 
@@ -26,9 +34,9 @@ async function exigirEquipe() {
 }
 
 /** Manda o e-mail de convite e registra o envio (ou a falha) em notificacoes. */
-async function enviarConvite(membroId: string, nome: string, email: string) {
+async function enviarConvite(membroId: string, nome: string, email: string, perfil: "membro" | "parceiro" = "membro") {
   const linkEntrar = `${await origemDoSite()}/entrar?email=${encodeURIComponent(email)}`;
-  const { assunto, html } = emailConvite(nome, linkEntrar);
+  const { assunto, html } = emailConvite(nome, linkEntrar, perfil);
   const resultado = await enviarEmail(email, assunto, html);
 
   const servico = criarClienteServico();
@@ -50,11 +58,11 @@ export async function cadastrarMembro(_anterior: EstadoCadastro, formData: FormD
 
   // Devolvidos em caso de erro, para o formulário não perder o que foi digitado.
   const valores = Object.fromEntries(
-    ["nome", "email", "whatsapp", "plano"].map((c) => [c, String(formData.get(c) ?? "").slice(0, 200)]),
+    ["nome", "email", "whatsapp", "plano", "tipo"].map((c) => [c, String(formData.get(c) ?? "").slice(0, 200)]),
   );
   const validacao = validarCadastro(formData);
   if (!validacao.ok) return { tipo: "erro", mensagem: "Confira os campos destacados.", erros: validacao.erros, valores };
-  const { nome, email, whatsapp, plano } = validacao.dados;
+  const { nome, email, whatsapp, plano, tipo } = validacao.dados;
 
   if (!servicoConfigurado()) {
     return { tipo: "erro", mensagem: "Falta configurar a chave secreta do Supabase na Vercel (SUPABASE_SECRET_KEY).", valores };
@@ -77,19 +85,31 @@ export async function cadastrarMembro(_anterior: EstadoCadastro, formData: FormD
   const membroId = data.user.id;
   const { error: erroPerfil } = await servico
     .from("perfis")
-    .update({ nome, whatsapp, plano_assinatura: plano, convidado_em: new Date().toISOString(), convidado_por: usuario.id })
+    .update({
+      nome,
+      whatsapp,
+      convidado_em: new Date().toISOString(),
+      convidado_por: usuario.id,
+      ...(tipo === "parceiro" ? { papel: "parceiro" } : { plano_assinatura: plano }),
+    })
     .eq("id", membroId);
   if (erroPerfil) console.error("[cadastro] falha ao gravar plano e convite", { codigo: erroPerfil.code });
 
-  const { emailEnviado, linkEntrar } = await enviarConvite(membroId, nome, email);
+  const { emailEnviado, linkEntrar } = await enviarConvite(membroId, nome, email, tipo);
   revalidatePath("/equipe");
+  revalidatePath("/equipe/parceiros");
   return {
     tipo: "ok",
     membroId,
     nome,
     emailEnviado,
     linkEntrar,
-    aviso: erroPerfil ? "O plano não foi gravado. Abra a ficha do membro e escolha o plano de novo." : undefined,
+    perfil: tipo,
+    aviso: erroPerfil
+      ? tipo === "parceiro"
+        ? "O papel de parceiro não foi gravado. Abra a ficha e mude o papel para Parceiro."
+        : "O plano não foi gravado. Abra a ficha do membro e escolha o plano de novo."
+      : undefined,
   };
 }
 
@@ -99,10 +119,15 @@ export async function reenviarConvite(membroId: string): Promise<ResultadoSimple
   if (!servicoConfigurado()) return { ok: false, erro: "Falta configurar a chave secreta do Supabase." };
 
   const supabase = await criarClienteServidor();
-  const { data: perfil } = await supabase.from("perfis").select("nome, email").eq("id", membroId).maybeSingle();
+  const { data: perfil } = await supabase.from("perfis").select("nome, email, papel").eq("id", membroId).maybeSingle();
   if (!perfil?.email) return { ok: false, erro: "Membro não encontrado." };
 
-  const { emailEnviado, linkEntrar } = await enviarConvite(membroId, perfil.nome, perfil.email);
+  const { emailEnviado, linkEntrar } = await enviarConvite(
+    membroId,
+    perfil.nome,
+    perfil.email,
+    perfil.papel === "parceiro" ? "parceiro" : "membro",
+  );
   const { error: erroPerfil } = await criarClienteServico()
     .from("perfis")
     .update({ convidado_em: new Date().toISOString(), convidado_por: usuario.id })

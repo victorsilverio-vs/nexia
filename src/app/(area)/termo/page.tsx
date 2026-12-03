@@ -3,32 +3,37 @@ import Link from "next/link";
 import { marked } from "marked";
 import { exigirUsuario } from "@/lib/auth/sessao";
 import { contextoTermo } from "@/lib/termos/servidor";
-import { TERMO_ADESAO, preencherTermo, termoComRegistro, validarDadosParte } from "@/lib/termos/termo";
+import { TERMO_ADESAO, preencherTermo, termoComRegistro, termoDoPapel, validarDadosParte } from "@/lib/termos/termo";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "./termo.module.css";
 import { FluxoTermo } from "./fluxo";
 
-export const metadata: Metadata = { title: "Termo de Adesão" };
+export const metadata: Metadata = { title: "Termo" };
 
 export default async function PaginaTermo() {
   const usuario = await exigirUsuario();
   const supabase = await criarClienteServidor();
 
-  if (usuario.papel !== "membro") {
+  const def = termoDoPapel(usuario.papel);
+  if (!def) {
     return (
       <div className={estilos.caixa}>
         <h1>{TERMO_ADESAO.titulo}</h1>
-        <p>O Termo de Adesão é aceito pelos membros na primeira entrada. Na ficha de cada membro você vê o termo aceito.</p>
+        <p>
+          O Termo de Adesão é aceito pelos membros, e o Termo de Parceria pelos parceiros, na primeira entrada. Na ficha de cada
+          pessoa você vê o termo aceito.
+        </p>
       </div>
     );
   }
+  const parceria = def.termo === "parceria_hub";
 
   const { data: aceite } = await supabase
     .from("aceites_termo")
     .select("conteudo, aceito_em, email_confirmado, ip, hash_conteudo, versao")
     .eq("perfil_id", usuario.id)
-    .eq("termo", TERMO_ADESAO.termo)
-    .eq("versao", TERMO_ADESAO.versao)
+    .eq("termo", def.termo)
+    .eq("versao", def.versao)
     .order("aceito_em", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -45,8 +50,8 @@ export default async function PaginaTermo() {
     return (
       <div className={estilos.caixa}>
         <p className={estilos.ok}>Termo aceito. Uma cópia foi enviada para o seu e-mail.</p>
-        <Link href="/dossie" className="botao botao-primario">
-          Ir para o dossiê
+        <Link href={parceria ? "/perfil" : "/dossie"} className="botao botao-primario">
+          {parceria ? "Ir para o meu perfil" : "Ir para o dossiê"}
         </Link>
         <article className={estilos.texto} dangerouslySetInnerHTML={{ __html: html }} />
       </div>
@@ -54,21 +59,24 @@ export default async function PaginaTermo() {
   }
 
   const contexto = await contextoTermo(supabase, usuario.id, usuario.email);
-  const dadosOk = Object.keys(validarDadosParte(contexto.dados)).length === 0;
+  const faltaCargo = parceria && contexto.dados.tipoPessoa === "pj" && !(contexto.dados.representanteCargo ?? "").trim();
+  const dadosOk = Object.keys(validarDadosParte(contexto.dados)).length === 0 && !faltaCargo;
   const previa = dadosOk
     ? await marked.parse(
-        preencherTermo(TERMO_ADESAO.modelo, {
+        preencherTermo(def.modelo, {
           dados: contexto.dados,
           condicaoPromocional: contexto.condicaoPromocional,
           escolhas: { conexoes: false, mapa: "nao", gravacao: false },
-          aceitaArbitragem: contexto.dados.tipoPessoa === "pj" ? false : null,
+          aceitaArbitragem: parceria || contexto.dados.tipoPessoa === "pj" ? false : null,
+          termo: def.termo,
         }),
       )
     : "";
 
   return (
     <FluxoTermo
-      titulo={TERMO_ADESAO.titulo}
+      titulo={def.titulo}
+      parceria={parceria}
       dados={contexto.dados}
       dadosOk={dadosOk}
       previaHtml={previa}
