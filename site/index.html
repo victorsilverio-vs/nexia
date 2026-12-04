@@ -157,7 +157,7 @@ html[data-fase="venda"] .fase-live{display:none}
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:32px 56px">
 <div><h3 style="margin:0 0 8px;font-size:20px">É um curso?</h3><p style="margin:0;font-size:16px;line-height:1.6;color:#4A4740">Não. Tem aulas curtas, mas o centro é o seu plano de ação, acompanhado por Victor e pelo grupo.</p></div>
 <div><h3 style="margin:0 0 8px;font-size:20px">Preciso já ter um terreno?</h3><p style="margin:0;font-size:16px;line-height:1.6;color:#4A4740">Não. O plano começa de onde você está, seja na ideia, com um terreno em vista ou com projeto em andamento.</p></div>
-<div><h3 style="margin:0 0 8px;font-size:20px">Tem fidelidade?</h3><p style="margin:0;font-size:16px;line-height:1.6;color:#4A4740">Não há fidelidade na assinatura mensal. As condições de lançamento cobrem os 3 primeiros meses.</p></div>
+<div><h3 style="margin:0 0 8px;font-size:20px">Tem fidelidade?</h3><p id="faq-fid" style="margin:0;font-size:16px;line-height:1.6;color:#4A4740">Não. A assinatura é mensal e você cancela quando quiser.</p></div>
 <div><h3 style="margin:0 0 8px;font-size:20px">A VS entra como sócia do meu projeto?</h3><p style="margin:0;font-size:16px;line-height:1.6;color:#4A4740">Pode acontecer, mas não faz parte da assinatura. Projetos com potencial são avaliados à parte, em conversa individual.</p></div>
 <div><h3 style="margin:0 0 8px;font-size:20px">Como são os encontros?</h3><p style="margin:0;font-size:16px;line-height:1.6;color:#4A4740">Online, pelo Zoom: live às quartas, 18h, e board quinzenal. As gravações ficam disponíveis na plataforma.</p></div>
 <div class="fase-live"><h3 style="margin:0 0 8px;font-size:20px">E se eu não puder estar na live de 9/12?</h3><p style="margin:0;font-size:16px;line-height:1.6;color:#4A4740"><a href="https://chat.whatsapp.com/H298uWOEuJZ1dox3rUaKmJ" target="_blank" rel="noopener" style="color:#7A6000;font-weight:700">Entre no grupo</a> onde serão enviadas mais informações!</p></div>
@@ -218,6 +218,7 @@ html[data-fase="venda"] .fase-live{display:none}
   ];
   var agora=window.NEXIA_AGORA||new Date(), atual=null, prox=null;
   for(var k=0;k<F.length;k++){ if(agora>=new Date(F[k].i)){atual=F[k];prox=F[k+1]||null;} }
+  if(!atual||atual.d>0){var ff=document.getElementById("faq-fid"); if(ff) ff.textContent="Não há fidelidade na assinatura mensal. As condições de lançamento cobrem os 3 primeiros meses.";}
   if(!atual||atual.d===0) return; // antes da live não aparece; depois de 14/12 fica o preço normal do HTML
   var brl=function(v){return v.toLocaleString("pt-BR",{style:"currency",currency:"BRL",minimumFractionDigits:2,maximumFractionDigits:2});};
   var set=function(id,txt){var e=document.getElementById(id); if(e) e.textContent=txt;};
@@ -234,6 +235,22 @@ html[data-fase="venda"] .fase-live{display:none}
 })();
 </script>
 
+<section id="vs" class="fase-venda" aria-labelledby="vs-t" style="background:#F5F3EE;color:#0A0A0A;padding:96px 0">
+<div class="wrap" style="display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start">
+<div style="flex:1 1 440px;min-width:0">
+<p style="margin:0 0 16px;font-size:13px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;color:#8C6F0F">Ecossistema VS</p>
+<h2 id="vs-t" style="margin:0 0 20px;font-size:clamp(30px,4vw,48px);line-height:1.1">Quer que a gente resolva o seu empreendimento com você?</h2>
+<p style="margin:0 0 28px;font-size:18px;line-height:1.55;color:#4A4741;max-width:560px">A NEXIA é para quem quer conduzir o próprio projeto com acompanhamento, por um investimento reduzido. Se você não tem tempo ou prefere que a VS faça o trabalho por você, com toda a nossa experiência, temos outras soluções.</p>
+<a href="https://www.ecossistemavs.com.br/#contato" target="_blank" rel="noopener" style="display:inline-block;background:#0A0A0A;color:#F5F3EE;text-decoration:none;font-weight:700;font-size:17px;padding:18px 28px;border-radius:4px">Conheça as soluções da VS</a>
+</div>
+<ul style="flex:1 1 380px;margin:0;padding:0;list-style:none;font-size:17px;line-height:1.45">
+<li style="padding:16px 0;border-top:1px solid #D9D5CC"><strong>Estudo de viabilidade</strong><br><span style="color:#4A4741">Mercado, potencial construtivo, números e funding.</span></li>
+<li style="padding:16px 0;border-top:1px solid #D9D5CC"><strong>Estruturação jurídica e financeira</strong><br><span style="color:#4A4741">SPE, SCP, permutas, contratos e captação.</span></li>
+<li style="padding:16px 0;border-top:1px solid #D9D5CC"><strong>Business plan</strong><br><span style="color:#4A4741">Para levar o projeto a investidor, fundo ou banco.</span></li>
+<li style="padding:16px 0;border-top:1px solid #D9D5CC;border-bottom:1px solid #D9D5CC"><strong>Gestão integral</strong><br><span style="color:#4A4741">Projetos, aprovações, marketing, vendas e obra.</span></li>
+</ul>
+</div>
+</section>
 <footer style="background:#0A0A0A;color:#8C8880;border-top:1px solid #222">
 <div class="wrap" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;padding-top:32px;padding-bottom:40px;font-size:14px">
 <span style="letter-spacing:.3em;text-transform:uppercase;color:#F5F3EE">Ecossistema <b style="color:#E7BC21">VS™</b></span>
