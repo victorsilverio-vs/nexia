@@ -108,6 +108,15 @@
   padding: 24px 16px 48px;
 }
 
+.alerta {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  background: #fff6d6;
+  border-left: 4px solid var(--amarelo);
+  border-radius: var(--raio-cartao);
+  font-weight: 600;
+}
+
 /* Discreto de propósito: o cancelamento passa por uma conversa com a equipe. */
 .rodape {
   width: 100%;

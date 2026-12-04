@@ -26,9 +26,9 @@ describe("assinaturas e avisos de pagamento", () => {
     expect((await b.comoUsuario(membro, (db) => db.query("select * from public.assinaturas"))).rows).toHaveLength(0);
     expect((await b.comoUsuario(membro, (db) => db.query("select * from public.pagamentos_eventos"))).rows).toHaveLength(0);
 
-    await expect(
-      b.comoUsuario(equipe, (db) => db.query("update public.assinaturas set status = 'cancelada'")),
-    ).rejects.toThrow(/permission denied/);
+    await expect(b.comoUsuario(equipe, (db) => db.query("update public.assinaturas set status = 'cancelada'"))).rejects.toThrow(
+      /permission denied/,
+    );
     await expect(b.comoAnonimo((db) => db.query("select * from public.assinaturas"))).rejects.toThrow(/permission denied/);
   });
 
@@ -57,5 +57,32 @@ describe("assinaturas e avisos de pagamento", () => {
       );
     await inserir();
     await expect(inserir()).rejects.toThrow(/duplicate key/);
+  });
+});
+
+describe("situação da própria assinatura", () => {
+  it("cada um vê só a sua, e a mais favorável", async () => {
+    const b = await criarBanco();
+    const ana = await b.criarUsuario("ana@exemplo.com");
+    const bruno = await b.criarUsuario("bruno@exemplo.com");
+    const sem = await b.criarUsuario("caio@exemplo.com");
+    await b.comoServico(async (db) => {
+      await db.query(
+        `insert into public.assinaturas (membro_id, asaas_cliente_id, ciclo, origem, status, cancelada_em, iniciada_em)
+         values ($1, 'cus_a1', 'mensal', 'Mensal', 'cancelada', now(), now()),
+                ($1, 'cus_a2', 'mensal', 'Mensal', 'ativa', null, now() - interval '1 year')`,
+        [ana],
+      );
+      await db.query(
+        `insert into public.assinaturas (membro_id, asaas_cliente_id, ciclo, origem, status, atrasada_desde)
+         values ($1, 'cus_b', 'mensal', 'Mensal', 'atrasada', '2026-12-01')`,
+        [bruno],
+      );
+    });
+    const minha = (id: string) => b.comoUsuario(id, (db) => db.query("select * from public.minha_assinatura()"));
+    expect((await minha(ana)).rows).toEqual([{ status: "ativa", atrasada_desde: null, cancelada_em: null }]);
+    expect(((await minha(bruno)).rows[0] as { status: string }).status).toBe("atrasada");
+    expect((await minha(sem)).rows).toHaveLength(0);
+    await expect(b.comoAnonimo((db) => db.query("select * from public.minha_assinatura()"))).rejects.toThrow(/permission denied/);
   });
 });

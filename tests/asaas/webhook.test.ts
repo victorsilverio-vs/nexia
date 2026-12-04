@@ -20,7 +20,14 @@ describe("leitura do aviso", () => {
       lerAviso({
         id: "evt_abc",
         event: "PAYMENT_CONFIRMED",
-        payment: { id: "pay_1", customer: "cus_1", paymentLink: "78l36cbtjrquuc7l", value: 248.5, installment: "ins_1" },
+        payment: {
+          id: "pay_1",
+          customer: "cus_1",
+          paymentLink: "78l36cbtjrquuc7l",
+          value: 248.5,
+          installment: "ins_1",
+          dueDate: "2026-12-10",
+        },
       }),
     ).toEqual({
       eventoId: "evt_abc",
@@ -30,7 +37,9 @@ describe("leitura do aviso", () => {
       linkPagamento: "78l36cbtjrquuc7l",
       valor: 248.5,
       parcelamentoId: "ins_1",
+      vencimento: "2026-12-10",
     });
+    expect(lerAviso({ id: "e", event: "PAYMENT_OVERDUE", payment: { dueDate: "10/12/2026" } })?.vencimento).toBeNull();
     expect(lerAviso(null)).toBeNull();
     expect(lerAviso({ event: "PAYMENT_CONFIRMED" })).toBeNull();
   });

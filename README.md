@@ -63,7 +63,7 @@ Regras do projeto em [`CLAUDE.md`](CLAUDE.md); escopo da primeira entrega em [`d
   do membro (plano NEXIA), manda o e-mail de acesso e registra a assinatura. Pagamentos de outros produtos são
   ignorados. A equipe acompanha em **Assinaturas**, inclusive avisos que precisam de atenção.
 - Configuração no Asaas: *Integrações → Webhooks*, URL `https://app.nexiavs.com.br/api/asaas/webhook`,
-  API v3, token igual a `ASAAS_WEBHOOK_TOKEN`, eventos `PAYMENT_CONFIRMED` e `PAYMENT_RECEIVED`.
+  API v3, token igual a `ASAAS_WEBHOOK_TOKEN`, eventos `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED` e `PAYMENT_OVERDUE` (atraso: com mais de 5 dias, o acesso é suspenso até o pagamento).
 - Lançamento: pagamento único de 3 meses. No fim, o membro precisa assinar a mensal (aviso automático: próxima fase).
 
 ## Rodar na sua máquina

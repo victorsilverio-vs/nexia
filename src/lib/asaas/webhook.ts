@@ -16,7 +16,12 @@ export type AvisoAsaas = {
   linkPagamento: string | null;
   valor: number | null;
   parcelamentoId: string | null;
+  /** Vencimento da cobrança (AAAA-MM-DD). */
+  vencimento: string | null;
 };
+
+/** Cobrança vencida e não paga: marca a assinatura como atrasada (cláusula 3.4 do Termo). */
+export const EVENTO_ATRASO = "PAYMENT_OVERDUE";
 
 /** Confere o token combinado (cabeçalho asaas-access-token) em tempo constante. */
 export function tokenValido(recebido: string | null, esperado: string | undefined): boolean {
@@ -43,12 +48,14 @@ export function lerAviso(corpo: unknown): AvisoAsaas | null {
     linkPagamento: texto(pagamento.paymentLink),
     valor: typeof pagamento.value === "number" && Number.isFinite(pagamento.value) ? pagamento.value : null,
     parcelamentoId: texto(pagamento.installment),
+    vencimento:
+      typeof pagamento.dueDate === "string" && /^\d{4}-\d{2}-\d{2}/.test(pagamento.dueDate)
+        ? pagamento.dueDate.slice(0, 10)
+        : null,
   };
 }
 
-export type Decisao =
-  | { acao: "ignorar"; motivo: string }
-  | { acao: "processar"; faixa: Faixa & { ciclo: CicloAssinatura } };
+export type Decisao = { acao: "ignorar"; motivo: string } | { acao: "processar"; faixa: Faixa & { ciclo: CicloAssinatura } };
 
 /** O que fazer com um aviso, antes de olhar o banco. */
 export function decidir(aviso: AvisoAsaas): Decisao {
