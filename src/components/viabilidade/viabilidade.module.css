@@ -657,3 +657,8 @@
   white-space: normal;
   min-width: 220px;
 }
+
+.semQuebra td,
+.semQuebra th {
+  white-space: nowrap;
+}

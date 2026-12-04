@@ -7,6 +7,7 @@ A especificação da primeira entrega está em `docs/SPEC-MVP-1.md`. Leia antes 
 ## Princípios que não mudam
 
 1. **A IA sugere, Victor aprova, só então o membro vê.** Todo conteúdo gerado por IA (rascunho de plano, sugestão de conexão) nasce com status `rascunho` e fica invisível ao membro até um admin publicar. Toda sugestão e decisão fica registrada na tabela `aprovacoes`.
+   - **Exceção: business plan do membro.** É ferramenta do próprio membro: ele monta, aceita as sugestões de texto da IA e baixa sozinho, sem passar pela Mesa. A equipe só acompanha; o admin pode completar na reunião. O documento sai com a marca d'água "Elaborado na plataforma NEXIA · VS Desenvolvimento Imobiliário", que só o admin retira (business plan completo contratado à parte). A identidade visual é a do membro (logo, cores e fonte dele, ou um padrão neutro), nunca a da VS.
 2. **Números de viabilidade saem do motor de cálculo, nunca da IA.** O motor está em `referencia/prototipo-viabilidade.html` (funções puras `simular`, `matriz27`, `irr`, `mirr`, `npv`). Ao portar, mantenha a lógica idêntica e cubra com testes que comparem resultados com o protótipo.
 3. **A plataforma funciona sem a IA.** Se a API da Anthropic falhar ou demorar, nada trava: o membro continua usando tudo, e o admin pode montar o plano à mão. Chamadas de IA rodam em segundo plano, com timeout e nova tentativa.
 4. **O membro não edita conteúdo curado.** Ele marca itens como concluídos, anexa evidências e deixa notas. Texto, prazo e ordem do plano só o admin altera.

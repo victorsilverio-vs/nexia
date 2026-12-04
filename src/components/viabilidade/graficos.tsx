@@ -136,3 +136,65 @@ export function GraficoPilha({
     </svg>
   );
 }
+
+/** Barras por ano (positivas e negativas) com linha opcional do acumulado (port de `chartBars` do estudo hoteleiro). */
+export function GraficoBarras({
+  barras,
+  linha,
+  rotulos,
+  rotulo,
+}: {
+  barras: number[];
+  linha?: number[];
+  rotulos: string[];
+  rotulo: string;
+}) {
+  const h = 260;
+  const n = rotulos.length;
+  const todos = [...barras, ...(linha ?? []), 0];
+  const sc = escala(Math.max(...todos), Math.min(...todos));
+  const bw = (W - L - R) / Math.max(1, n);
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+  const X = (i: number) => r1(L + bw * (i + 0.5));
+  const Y = (v: number) => r1(T + (h - T - B) * (1 - (v - sc.lo) / (sc.hi - sc.lo)));
+  return (
+    <svg className={e.grafico} viewBox={`0 0 ${W} ${h}`} role="img" aria-label={rotulo}>
+      {sc.t.map((v) => (
+        <g key={v}>
+          <line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke="var(--cinza-200)" strokeWidth={v === 0 ? 1.6 : 0.6} />
+          <text x={L - 6} y={Y(v) + 4} textAnchor="end">
+            {ylab(v)}
+          </text>
+        </g>
+      ))}
+      {barras.map((v, i) => {
+        const y0 = Y(0);
+        const y1 = Y(v);
+        return (
+          <g key={i}>
+            <rect
+              x={r1(X(i) - bw * 0.32)}
+              width={r1(bw * 0.64)}
+              y={Math.min(y0, y1)}
+              height={Math.max(1, r1(Math.abs(y1 - y0)))}
+              fill={v < 0 ? "var(--c3)" : "var(--c2)"}
+            >
+              <title>{`${rotulos[i]}: ${ylab(v)}`}</title>
+            </rect>
+            <text x={X(i)} y={h - 10} textAnchor="middle">
+              {rotulos[i]}
+            </text>
+          </g>
+        );
+      })}
+      {linha ? (
+        <>
+          <polyline points={linha.map((v, i) => `${X(i)},${Y(v)}`).join(" ")} fill="none" stroke="var(--c1)" strokeWidth={2.2} />
+          {linha.map((v, i) => (
+            <circle key={i} cx={X(i)} cy={Y(v)} r={3} fill="var(--c1)" />
+          ))}
+        </>
+      ) : null}
+    </svg>
+  );
+}

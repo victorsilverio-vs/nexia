@@ -1,0 +1,248 @@
+/* Editor do business plan: complementa o viabilidade.module.css (layout, etapas, painel). */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.campo > span {
+  font-size: 14px;
+  font-weight: 600;
+}
+.campo input,
+.campo select,
+.campo textarea {
+  font: inherit;
+  font-size: 15px;
+  border: 1px solid var(--cinza-400);
+  border-radius: 2px;
+  padding: 9px 10px;
+  background: var(--branco);
+  color: var(--preto);
+  width: 100%;
+}
+.campo textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+.campo input:disabled,
+.campo select:disabled,
+.campo textarea:disabled {
+  background: var(--cinza-100);
+  color: var(--cinza-700);
+}
+.campo small,
+.arquivo small,
+.ia small {
+  font-size: 13px;
+  color: var(--cinza-700);
+}
+
+.duas {
+  display: grid;
+  gap: 0 16px;
+}
+@media (min-width: 720px) {
+  .duas {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.rotulo {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+}
+.arquivo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.previa,
+.semImagem {
+  width: 100%;
+  max-width: 260px;
+  height: 110px;
+  object-fit: contain;
+  border: 1px dashed var(--cinza-400);
+  border-radius: 4px;
+  background: repeating-conic-gradient(#f3f3f3 0% 25%, #fff 0% 50%) 50% / 16px 16px;
+}
+.semImagem {
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--cinza-700);
+  background: var(--cinza-100);
+}
+.acoes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.cores {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+@media (min-width: 720px) {
+  .cores {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.cor {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.cor input {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--cinza-400);
+  border-radius: 4px;
+  background: none;
+  flex: none;
+}
+.cor span {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+.cor small {
+  color: var(--cinza-700);
+  font-size: 12px;
+}
+
+.fontes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fonte {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 96px;
+  padding: 8px 12px;
+  border: 1px solid var(--cinza-400);
+  border-radius: 4px;
+  background: var(--branco);
+  cursor: pointer;
+}
+.fonte b {
+  font-size: 22px;
+}
+.fonte[aria-checked="true"] {
+  border: 2px solid var(--preto);
+}
+
+.amostra {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 4px;
+  color: #fff;
+}
+.amostra span {
+  width: 10px;
+  height: 28px;
+  flex: none;
+}
+
+.marcar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+  font-size: 15px;
+}
+
+.ia {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+.sugestao {
+  border: 1px solid var(--cinza-400);
+  border-left: 4px solid var(--cinza-700);
+  background: var(--cinza-100);
+  padding: 12px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+.sugestaoTexto {
+  white-space: pre-wrap;
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 6px 0 10px;
+}
+
+.item {
+  border: 1px solid var(--cinza-200);
+  border-radius: 4px;
+  padding: 12px 12px 4px;
+  margin-bottom: 10px;
+}
+.acoesItem {
+  display: flex;
+  gap: 14px;
+  justify-content: flex-end;
+  margin: -4px 0 8px;
+  font-size: 14px;
+}
+
+.quadro {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.quadro > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--cinza-200);
+  padding: 4px 0;
+  font-size: 15px;
+}
+.quadro small {
+  color: var(--cinza-700);
+  font-size: 13px;
+}
+.alerta {
+  background: #fbefd2;
+  color: #6b4b00;
+  padding: 10px 12px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.admin {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  border: 1px dashed var(--cinza-400);
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+.faltam {
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.7;
+  background: var(--branco);
+  border: 1px solid var(--cinza-200);
+  border-radius: 4px;
+  padding: 12px 14px;
+}

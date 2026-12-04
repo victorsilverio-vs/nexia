@@ -1,0 +1,845 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Estudo de Viabilidade Hoteleira</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;700;800&display=swap">
+<style>
+/* Sistema de viabilidade — linguagem visual Ecossistema Victor Silvério (VS).
+   Preto + amarelo, Red Hat Display, cantos retos, quadrado e círculo como motivo (como no V.S.). */
+:root{
+  --bg:#ededed; --surface:#ffffff; --surface2:#f4f4f1; --line:#d6d6d1; --fg:#1a1a1a; --muted:#6b6b6b;
+  --accent:#e7bc21; --accent-fg:#1a1a1a; --accent-ink:#8a5f00; --accent-soft:#f3de8e; --gold:#c98a0e;
+  --warn:#8a5f00; --warn-soft:#f8ecbd; --bad:#b3261e; --bad-soft:#f8dad7; --good:#1e7a45; --good-soft:#dcefe2;
+  --c1:#1a1a1a; --c2:#e7bc21; --c3:#b3b3b3; --c4:#6b6b6b;
+  --hdr:#1a1a1a; --hdr-fg:#ffffff; --hdr-muted:#b3b3b3;
+  --r:4px;
+  --font-d:"Red Hat Display","Segoe UI",system-ui,sans-serif; --font-b:"Red Hat Display","Segoe UI",system-ui,sans-serif; --font-m:"Red Hat Display","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141414; --surface:#1f1f1f; --surface2:#2a2a2a; --line:#3a3a3a; --fg:#f2f2f2; --muted:#a8a8a8;
+  --accent:#e7bc21; --accent-fg:#1a1a1a; --accent-ink:#e7bc21; --accent-soft:#3a3010;
+  --warn:#f0c94d; --warn-soft:#3a3010; --bad:#ff8f86; --bad-soft:#40201d; --good:#6fd596; --good-soft:#163a25;
+  --c1:#f2f2f2; --c2:#e7bc21; --c3:#6b6b6b; --c4:#a8a8a8; --hdr:#0d0d0d; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#141414; --surface:#1f1f1f; --surface2:#2a2a2a; --line:#3a3a3a; --fg:#f2f2f2; --muted:#a8a8a8;
+  --accent:#e7bc21; --accent-fg:#1a1a1a; --accent-ink:#e7bc21; --accent-soft:#3a3010;
+  --warn:#f0c94d; --warn-soft:#3a3010; --bad:#ff8f86; --bad-soft:#40201d; --good:#6fd596; --good-soft:#163a25;
+  --c1:#f2f2f2; --c2:#e7bc21; --c3:#6b6b6b; --c4:#a8a8a8; --hdr:#0d0d0d; color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-b);font-size:15px;line-height:1.5;margin:0;padding:0 0 84px;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--font-d);font-weight:700;letter-spacing:-.01em;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+
+/* cabeçalho VS: faixa preta, logomarca, título do estudo e filete amarelo */
+.hdr{background:var(--hdr);color:var(--hdr-fg);border-bottom:4px solid var(--accent);padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.hdr-in{max-width:1180px;margin:0 auto;padding:14px 0 16px}
+.hdr-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brandrow{display:flex;align-items:center;gap:14px;min-width:0}
+.logo{width:56px;height:21px;flex:none;background:url("data:image/png;base64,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") center/contain no-repeat}
+.wm{display:flex;flex-direction:column;line-height:1.15;font-size:10px;letter-spacing:.28em;text-transform:uppercase;border-left:1px solid #4a4a4a;padding-left:14px;min-width:0}
+.wm span{color:#d7d7d7;font-weight:400}
+.wm b{color:var(--accent);font-weight:700}
+.brand{margin-top:14px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.title-in{font-family:var(--font-d);font-size:28px;font-weight:700;background:transparent;border:0;border-bottom:1px dashed #5a5a5a;color:#fff;padding:2px 0;min-width:0;width:min(560px,100%);display:block;margin-top:2px}
+.title-in:focus{outline:none;border-bottom-color:var(--accent)}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.hdr .btn{background:transparent;border-color:#5a5a5a;color:#fff}
+.hdr .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:7px 14px;cursor:pointer;font-size:13px;font-weight:500}
+.btn:hover{border-color:var(--fg)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.step:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.cell:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
+.btn.primary:hover{background:var(--gold);border-color:var(--gold)}
+.btn.ghost{background:transparent}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+.steps{position:sticky;top:10px;display:flex;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px}
+.step{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;padding:9px 10px;border-radius:var(--r);cursor:pointer;font-weight:500}
+.step:hover{background:var(--surface2)}
+.step[aria-current="step"]{background:#1a1a1a;color:#fff;font-weight:700}
+.step[aria-current="step"] .dot{background:var(--accent);border-color:var(--accent);color:#1a1a1a}
+.dot{width:20px;height:20px;border-radius:2px;flex:none;display:grid;place-items:center;font-size:11px;font-weight:700;border:1.5px solid var(--line);color:var(--muted)}
+.dot.ok{background:#1a1a1a;border-color:#1a1a1a;color:var(--accent)}
+.dot.warn{border-color:var(--gold);color:var(--warn)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .dot.ok{background:var(--accent);border-color:var(--accent);color:#1a1a1a}:root:not([data-theme="light"]) .step[aria-current="step"]{background:#000}}
+:root[data-theme="dark"] .dot.ok{background:var(--accent);border-color:var(--accent);color:#1a1a1a}
+:root[data-theme="dark"] .step[aria-current="step"]{background:#000}
+.sep{height:1px;background:var(--line);margin:6px 8px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:22px 22px 26px;min-width:0}
+.panel h2{font-size:24px;font-weight:800;letter-spacing:-.015em}
+.panel h2::after{content:"";display:block;width:44px;height:4px;background:var(--accent);margin-top:8px}
+.lead{color:var(--muted);margin:12px 0 16px;max-width:68ch}
+.banner{background:var(--warn-soft);color:var(--fg);border-left:4px solid var(--accent);border-radius:var(--r);padding:10px 14px;margin-bottom:16px;font-size:13.5px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.sec{margin-top:24px}
+.sec>h3{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.16em;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:9px}
+.sec>h3::before{content:"";width:8px;height:8px;background:var(--accent);flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px 16px}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f label{font-size:13px;font-weight:700}
+.f .hint{font-size:12px;color:var(--muted);line-height:1.35}
+.inp{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);min-width:0}
+.inp:focus-within{border-color:var(--fg);box-shadow:0 0 0 2px var(--accent)}
+.inp input,.inp select{border:0;background:transparent;padding:8px 10px;width:100%;min-width:0;font-variant-numeric:tabular-nums}
+.inp input:focus,.inp select:focus{outline:none}
+.inp .u{padding:0 10px;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.inp select{cursor:pointer}
+.inp select option{background:var(--surface);color:var(--fg)}
+.out{background:var(--surface2);border-left:3px solid var(--accent);border-radius:var(--r);padding:8px 10px;font-variant-numeric:tabular-nums;font-weight:700}
+.row-note{font-size:13px;color:var(--muted);margin-top:8px}
+.tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.tbl th{font-size:11px;text-align:right;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:6px 8px;border-bottom:2px solid var(--fg);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}
+.tbl td .inp{background:var(--bg)}
+.tbl tfoot td{font-weight:700;border-bottom:0}
+.scroll{overflow-x:auto}
+.tbl.tight td{padding:4px 3px}.tbl.tight th{padding:6px 4px}.tbl.tight .inp input{padding:7px 7px}.tbl.tight td .inp{min-width:56px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:26px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:7px 12px;cursor:pointer;font-size:13px;font-weight:500}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button:hover{background:var(--surface2)}
+.seg button[aria-pressed="true"]{background:#1a1a1a;color:var(--accent);font-weight:700}
+:root[data-theme="dark"] .seg button[aria-pressed="true"]{background:var(--accent);color:#1a1a1a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{background:var(--accent);color:#1a1a1a}}
+
+/* faixa de indicadores: preta com filete amarelo, como o rodapé das apresentações */
+.bar{position:fixed;left:0;right:0;bottom:0;background:#1a1a1a;color:#fff;border-top:3px solid var(--accent);z-index:20;
+  padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.bar-in{max-width:1180px;margin:0 auto;display:flex;gap:6px 22px;flex-wrap:wrap;align-items:center}
+.k{display:flex;flex-direction:column;min-width:84px}
+.k span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#b3b3b3;font-weight:500}
+.k b{font-family:var(--font-m);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;color:#fff}
+.neg{color:var(--bad)} .pos{color:var(--good)}
+.bar .neg{color:#ff8f86} .bar .pos{color:#6fd596}
+.bar .sp{flex:1}
+.bar .btn{background:transparent;color:#fff;border-color:#5a5a5a}
+.bar .btn.primary{background:var(--accent);color:#1a1a1a;border-color:var(--accent)}
+.chip{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700}
+.chip.good{background:var(--good-soft);color:var(--good)} .chip.bad{background:var(--bad-soft);color:var(--bad)} .chip.warn{background:var(--warn-soft);color:var(--warn)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:var(--r);padding:12px 14px;background:var(--bg);min-width:0}
+.card span{font-size:12px;color:var(--muted);display:block;font-weight:500}
+.card b{font-family:var(--font-m);font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;display:block;margin:2px 0}
+.card small{color:var(--muted);font-size:12px;line-height:1.3;display:block}
+.verdict{border-radius:var(--r);border-left:4px solid currentColor;padding:14px 16px;margin:14px 0;line-height:1.5}
+.verdict.good{background:var(--good-soft);color:var(--good)} .verdict.bad{background:var(--bad-soft);color:var(--bad)} .verdict.warn{background:var(--warn-soft);color:var(--warn)}
+.verdict>*{color:var(--fg)}
+.verdict h3{font-size:17px;margin-bottom:4px}
+.issues{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:6px}
+.issues li{display:flex;gap:10px;align-items:baseline;font-size:13.5px}
+.issues button{border:0;background:transparent;color:var(--accent-ink);text-decoration:underline;cursor:pointer;padding:0;font-size:13px;font-weight:700}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-size:11px;font-family:var(--font-b)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:6px 0 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:0;margin-right:6px;vertical-align:-1px}
+.mat{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.mat h4{margin:0 0 6px;font-size:13px;font-weight:700}
+.mt{width:100%;border-collapse:separate;border-spacing:3px;font-variant-numeric:tabular-nums}
+.mt th{font-size:11px;color:var(--muted);font-weight:700;padding:2px 4px}
+.cell{border:0;width:100%;border-radius:2px;padding:8px 4px;font-size:12.5px;font-weight:700;cursor:pointer;color:#1a1a1a;font-family:var(--font-m)}
+.cell[aria-pressed="true"]{outline:3px solid var(--fg);outline-offset:1px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.who{border:1px solid var(--line);border-top:3px solid var(--fg);border-radius:var(--r);padding:12px 14px}
+.who h4{margin:0 0 6px;font-size:14px;font-weight:700}
+.who dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:13.5px}
+.who dt{color:var(--muted)} .who dd{margin:0;text-align:right;font-family:var(--font-m);font-weight:700;font-variant-numeric:tabular-nums}
+.sel{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+textarea.json{width:100%;min-height:120px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:8px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+/* seletor de cenário fixo no topo do resultado */
+.stick{position:sticky;top:0;z-index:15;background:var(--surface);margin:0 -22px 16px;padding:9px 22px 10px;border-bottom:1px solid var(--line);box-shadow:0 6px 10px -8px rgba(0,0,0,.25)}
+.stick-t{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;font-weight:700}
+.stick-in{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.sg{display:flex;align-items:center;gap:7px}.sg>span{font-size:12px;color:var(--muted)}
+.stick .seg button{padding:5px 10px;font-size:12.5px}
+@media (max-width:820px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .steps{position:static;flex-direction:row;overflow-x:auto;padding:6px}
+  .step{white-space:nowrap;flex:none}.sep{display:none}
+  .panel{padding:16px 14px 22px}
+  .title-in{font-size:22px}
+  .wm{letter-spacing:.2em;font-size:9px;padding-left:10px}.logo{width:46px;height:17px}
+  .stick{margin:0 -14px 14px;padding:7px 14px 8px}.stick-in{gap:5px 10px}.stick-t{display:none}.sg{width:100%;justify-content:space-between}.sg .seg{flex:1;max-width:none}.sg .seg button{flex:1}
+  .bar-in{gap:4px 14px}.k{min-width:70px}.k b{font-size:13px}
+  .bar .sp{display:none}
+}
+@media (prefers-reduced-motion:no-preference){.panel{animation:in .18s ease-out}@keyframes in{from{opacity:.4;transform:translateY(4px)}}}
+
+.lock-note{background:var(--surface2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--r);padding:10px 14px;margin-bottom:14px;font-size:13.5px}
+input:disabled,select:disabled,textarea:disabled{opacity:.85;cursor:not-allowed}
+button[data-forma]:disabled,button[data-am]:disabled,button[data-tp]:disabled,button[data-md]:disabled{cursor:not-allowed}
+.title-in[readonly]{cursor:default}
+</style>
+
+<div id="app"></div>
+<script>
+/* Motor de cálculo — Viabilidade Hoteleira (Ecossistema VS)
+   Port fiel da planilha HOTEL-EVF-10 (abas Premissas, Terreno, C1_Renda, C2_Multipropriedade,
+   Expansao_Lotes, Financiamento, Sensibilidade). Modelo anual, valores nominais. Funções puras. */
+(function (root) {
+  function irr(cf) {
+    var f = function (r) { var s = 0; for (var t = 0; t < cf.length; t++) s += cf[t] / Math.pow(1 + r, t); return s; };
+    var pos = false, neg = false; cf.forEach(function (v) { if (v > 0) pos = true; if (v < 0) neg = true; });
+    if (!pos || !neg) return null;
+    var lo = -0.99, hi = 5, flo = f(lo), fhi = f(hi);
+    if (!isFinite(flo) || !isFinite(fhi) || flo * fhi > 0) return null;
+    for (var i = 0; i < 300; i++) { var mid = (lo + hi) / 2, fm = f(mid); if (flo * fm <= 0) { hi = mid; } else { lo = mid; flo = fm; } }
+    return (lo + hi) / 2;
+  }
+  function npvXL(rate, cf) { var s = 0; for (var t = 0; t < cf.length; t++) s += cf[t] / Math.pow(1 + rate, t + 1); return s; }
+  function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i] || 0; return s; }
+  function zeros(n) { var a = []; for (var i = 0; i <= n; i++) a.push(0); return a; }   // índice 1..n (0 sem uso)
+  function cumul(a) { var o = [0], s = 0; for (var i = 1; i < a.length; i++) { s += a[i]; o.push(s); } return o; }
+  function multiple(cf) { var p = 0, n = 0; cf.forEach(function (v) { if (v > 0) p += v; else n -= v; }); return n > 0 ? p / n : null; }
+  function rnd(x) { return Math.round(x + 1e-9 * Math.sign(x)); }
+
+  /* ---------- quantidades derivadas da aba Premissas ---------- */
+  function derivar(S) {
+    var cub = S.cub, d = { tip: [], un: 0, areaBruta: 0, obraUH: 0, ffeUH: 0 };
+    S.tip.forEach(function (t) {
+      var u = rnd(S.chaves * (t.mix || 0)), ab = u * (t.a || 0) * (t.fab || 0), cm2 = (t.fcub || 0) * cub;
+      d.tip.push({ u: u, ab: ab, cm2: cm2, obra: ab * cm2, ffe: u * (t.ffe || 0), diaria: t.diaria || 0 });
+      d.un += u; d.areaBruta += ab; d.obraUH += ab * cm2; d.ffeUH += u * (t.ffe || 0);
+    });
+    d.diariaMedia = d.un ? d.tip.reduce(function (s, t) { return s + t.u * t.diaria; }, 0) / d.un : 0;
+    d.mix = sum(S.tip.map(function (t) { return t.mix || 0; }));
+    d.areaComum = 0; d.obraComum = 0;
+    S.comuns.forEach(function (c) { d.areaComum += c.area || 0; d.obraComum += (c.area || 0) * (c.fcub || 0) * cub; });
+    d.infra = sum(S.infra.map(function (x) { return x.v || 0; }));
+    var C = S.capex, base = d.obraUH + d.obraComum + d.infra;
+    d.cx = {
+      obraUH: d.obraUH, obraComum: d.obraComum, infra: d.infra, ffeUH: d.ffeUH, ffeComum: C.ffeComum || 0,
+      projetos: base * (C.proj || 0), preAb: S.chaves * (C.preAb || 0), taxaTec: S.chaves * (C.taxaTec || 0),
+      cont: (base + d.ffeUH + (C.ffeComum || 0)) * (C.cont || 0)
+    };
+    var x = d.cx; d.capex = x.obraUH + x.obraComum + x.infra + x.ffeUH + x.ffeComum + x.projetos + x.preAb + x.taxaTec + x.cont;
+    d.areaConst = d.areaBruta + d.areaComum;
+    d.ocupTerreno = S.terreno.edificavel > 0 ? d.areaConst / S.terreno.edificavel : 0;
+    d.dep25 = d.capex ? (x.obraUH + x.obraComum + x.infra + x.projetos + x.cont) / d.capex : 0;
+    d.dep10 = d.capex ? (x.ffeUH + x.ffeComum) / d.capex : 0;
+    return d;
+  }
+
+  /* ---------- motor ---------- */
+  function calcular(S) {
+    var M = S.macro, impl = Math.max(1, Math.round(M.impl)), H = impl + 10, stab = impl + 3;
+    var desv = M.desv;
+    var d = derivar(S), y, k;
+    var I = zeros(H), FX = zeros(H), SH = zeros(H), OPY = zeros(H), CIV = zeros(H);
+    for (y = 1; y <= H; y++) {
+      I[y] = Math.pow(1 + M.ipca, y);
+      FX[y] = M.fx0 * Math.pow((1 + M.ipca) / (1 + M.infUS) * (1 + desv), y);
+      CIV[y] = M.ano1 + y - 1;
+      var T = S.trib; SH[y] = CIV[y] >= T.pleno ? 1 : (CIV[y] >= T.ini ? (CIV[y] - T.ini + 1) / 10 : 0);
+      OPY[y] = Math.max(0, y - impl);
+    }
+    var usd = M.moedaInv === 'usd', fxI = usd ? FX : I.map(function () { return 1; });
+    var fxD = S.div.moeda === 'usd' ? FX : I.map(function () { return 1; });
+    var irRem = usd ? M.irRem : 0;
+
+    // terreno (meses → ano do estudo)
+    var TER = zeros(H), te = S.terreno, np = Math.max(1, Math.round(te.parcelas || 1)), iv = Math.max(1, Math.round(te.intervalo || 1));
+    for (var m = 1; m <= H * 12; m++) if ((m - 1) % iv === 0 && (m - 1) / iv < np) TER[Math.ceil(m / 12)] -= te.preco / np;
+
+    // CAPEX corrigido (cronograma de 5 anos)
+    var x = d.cx, cr = S.capex.crono, CAPEX = zeros(H);
+    for (y = 1; y <= H; y++) {
+      var s = function (r) { return y <= 5 ? (cr[r][y - 1] || 0) : 0; };
+      CAPEX[y] = -((x.projetos + x.taxaTec) * s(0) + (x.obraUH + x.obraComum + x.infra + x.cont) * s(1) + (x.ffeUH + x.ffeComum) * s(2) + x.preAb * s(3)) * I[y];
+    }
+    var capexTot = sum(CAPEX), capex2026 = d.capex;
+
+    var O = S.op, Tb = S.trib;
+    function hotel(units, diaria2026, occ, fat, ab, out, custos, frac) {
+      var r = { RB: zeros(H), NOI: zeros(H), DEP: zeros(H), FO: zeros(H), SEG: zeros(H), OCC: zeros(H), DIA: zeros(H), saldo: 0 };
+      var saldo = 0, depAnual = capexTot * frac * (d.dep25 * O.dep1 + d.dep10 * O.dep2);
+      for (var y = 1; y <= H; y++) {
+        var op = OPY[y], un = op > 0 ? units * O.dias : 0;
+        var oc = op === 0 ? 0 : (op === 1 ? O.ramp1 : op === 2 ? O.ramp2 : 1) * occ;
+        var dia = op > 0 ? diaria2026 * fat * I[y] : 0;
+        var hosp = un * oc * dia, RB = hosp * (1 + ab + out);
+        var ibs = -RB * (1 - Tb.red) * (Tb.cbs + Tb.ibs * SH[y]), iss = -RB * Tb.iss * (1 - SH[y]);
+        var RL = RB + ibs + iss, GOP = RL - RB * custos;
+        var seg = -(op > 0 ? capex2026 * frac * O.seg * I[y] : 0);
+        var cred = RB * Tb.compras * (Tb.cbs + Tb.ibs * SH[y]);
+        var gen = -CAPEX[y] * Tb.credCapex * frac, used = Math.min(saldo + gen, Math.max(0, -ibs - cred));
+        saldo = saldo + gen - used;
+        var NOI = GOP - RL * O.b1 - GOP * O.b2 - RL * O.ffe + seg + cred + used;
+        var dep = op > 0 ? depAnual : 0, ir = -Math.max(0, NOI + dep) * O.irpj;
+        r.RB[y] = RB; r.NOI[y] = NOI; r.DEP[y] = dep; r.FO[y] = NOI + ir; r.SEG[y] = seg; r.OCC[y] = oc; r.DIA[y] = dia;
+      }
+      return r;
+    }
+    function receb(V, ent, prazo, juros) {
+      var R = zeros(H), f = (1 + M.ipca) * (1 + juros);
+      for (var y = 1; y <= H; y++) { var v = V[y] * ent; for (var k = 1; k <= prazo && y - k >= 1; k++) v += V[y - k] * (1 - ent) / prazo * Math.pow(f, k); R[y] = v; }
+      return R;
+    }
+    function curva(c, y) { return y <= 8 ? (c[y - 1] || 0) : 0; }
+
+    // ---------- expansão ----------
+    var E = S.exp, EXP = zeros(H), ex = { on: !!E.on };
+    (function () {
+      var areaBruta = Math.max(0, te.edificavel - E.areaResort), areaVend = areaBruta * (1 - E.comuns);
+      var comp = E.lotes.map(function (l, i) { return i === 2 ? (l.qtd || 0) * (1 - (E.resOn ? 1 : 0)) : (l.qtd || 0); });
+      var vgv26 = E.lotes.reduce(function (s, l, i) { return s + comp[i] * (l.area || 0) * (l.preco || 0); }, 0);
+      var areaCasas = (comp[0] * E.casaArea[0] + comp[1] * E.casaArea[1] + comp[2] * E.casaArea[2]) * E.casasPct;
+      var resArea = E.resOn ? E.resN * E.resArea : 0;
+      var VL = zeros(H), VC = zeros(H), VR = zeros(H), y;
+      for (y = 1; y <= H; y++) {
+        VL[y] = vgv26 * curva(E.vendas, y) * I[y];
+        VC[y] = areaCasas * E.casaPreco * curva(E.vendas, y) * I[y];
+        VR[y] = resArea * E.resPreco * curva(E.resVendas, y) * I[y];
+      }
+      var RL_ = receb(VL, E.ent, E.prazo, E.juros), RC = receb(VC, E.ent, E.prazo, E.juros), RR = receb(VR, E.ent, E.prazo, E.juros);
+      var rl = zeros(H), rc = zeros(H), rr = zeros(H);
+      for (y = 1; y <= H; y++) {
+        rl[y] = RL_[y] - VL[y] * (E.com + E.mkt) - RL_[y] * (E.ret + E.dist) - areaBruta * E.urb * (1 + E.proj + E.cont) * curva(E.obra, y) * I[y];
+        var c1 = y - 1 >= 1 ? curva(E.vendas, y - 1) : 0, c2 = y - 2 >= 1 ? curva(E.vendas, y - 2) : 0;
+        rc[y] = RC[y] - VC[y] * (E.com + E.casaMkt) - RC[y] * (E.ret + E.dist) - areaCasas * E.casaCusto * (1 + E.casaProj) * (0.5 * c1 + 0.5 * c2) * I[y];
+        rr[y] = RR[y] - VR[y] * (E.resCom + E.resMkt) - RR[y] * (E.resTrib + E.resDist) - resArea * E.resFator * E.resCusto * (1 + E.resProj) * curva(E.resObra, y) * I[y];
+        EXP[y] = ex.on ? rl[y] + rc[y] + rr[y] : 0;
+      }
+      ex.areaBruta = areaBruta; ex.areaVend = areaVend; ex.lotes = comp[0] + comp[1] + comp[2];
+      ex.casas = rnd(ex.lotes * E.casasPct); ex.res = E.resOn ? E.resN : 0;
+      ex.vgvLotes = sum(VL); ex.vgvCasas = sum(VC); ex.vgvRes = sum(VR); ex.vgv = ex.vgvLotes + ex.vgvCasas + ex.vgvRes;
+      ex.resLotes = sum(rl); ex.resCasas = sum(rc); ex.resRes = sum(rr); ex.resultado = ex.resLotes + ex.resCasas + ex.resRes;
+      ex.margem = ex.vgv ? ex.resultado / ex.vgv : 0;
+      var acc = 0, mn = 0; for (y = 1; y <= H; y++) { acc += rl[y] + rc[y] + rr[y]; mn = Math.min(mn, acc); } ex.expMax = mn;
+      ex.vgv26 = vgv26; ex.flow = rl.map(function (v, i) { return v + rc[i] + rr[i]; });
+    })();
+
+    // ---------- cenários operacionais ----------
+    function investidor(pre, venda, nAnos) {
+      var acc = 0, inv = zeros(H), invU = zeros(H), proj = zeros(H), accA = zeros(H);
+      for (var y = 1; y <= H; y++) {
+        acc += pre[y]; accA[y] = acc; proj[y] = pre[y] + venda[y];
+        var irD = -Math.max(0, Math.min(pre[y], acc)) * irRem, irG = -Math.max(0, venda[y] - Math.max(0, -acc)) * M.irGC;
+        inv[y] = proj[y] + irD + irG; invU[y] = inv[y] / fxI[y];
+      }
+      var n = nAnos || H, sl = function (a) { return a.slice(1, n + 1); };
+      return { proj: proj, inv: inv, invU: invU, acc: accA, tirProj: irr(sl(proj)), tirInv: irr(sl(invU)), mult: multiple(sl(invU)), lucro: sum(sl(invU)), n: n };
+    }
+    function divida(pre, venda, h, sweep) {
+      var D = S.div, ult = Math.max(1, Math.round(D.ultimo)), car = Math.round(D.car), pz = Math.max(1, Math.round(D.prazo));
+      var on = D.pct > 0, des = zeros(H), y, j;
+      for (y = 1; y <= H; y++) des[y] = on && y <= ult ? D.pct * (-CAPEX[y] - TER[y]) / fxD[y] : 0;
+      var tr = []; for (j = 1; j <= ult; j++) tr.push({ k: j, end: zeros(H) });
+      var JU = zeros(H), CAP = zeros(H), AM = zeros(H), SALDO = zeros(H), SERV = zeros(H), FD = zeros(H), ECO = zeros(H);
+      for (y = 1; y <= H; y++) {
+        var startTot = 0; tr.forEach(function (t) { startTot += t.end[y - 1] || 0; });
+        tr.forEach(function (t) {
+          var st = t.end[y - 1] || 0, ds = y === t.k ? des[t.k] : 0, ju = D.juros * (st + 0.5 * ds);
+          var cp = (y <= ult && D.cap) ? ju : 0, am;
+          if (y === H) am = st;
+          else {
+            var sch = (y > t.k + car && y <= t.k + car + pz) ? (t.end[t.k + car] || 0) / pz : 0;
+            var sw = (y > ult && startTot > 0) ? sweep * Math.max(0, pre[y]) / fxD[y] * st / startTot : 0;
+            am = Math.min(st, Math.max(sch, sw));
+          }
+          t.end[y] = st + ds + cp - am; JU[y] += ju; CAP[y] += cp; AM[y] += am; SALDO[y] += t.end[y];
+        });
+        var pago = JU[y] - CAP[y], fee = D.fee * des[y], gu = JU[y] * D.gu / (1 - D.gu);
+        SERV[y] = pago + AM[y] + fee + gu;
+        FD[y] = (des[y] - SERV[y]) * fxD[y];
+        ECO[y] = Math.min((pago + gu) * fxD[y], Math.max(0, h.NOI[y] + h.DEP[y])) * O.irpj;
+      }
+      var ap = zeros(H); for (y = 1; y <= H; y++) ap[y] = pre[y] + FD[y] + ECO[y];
+      var r = investidor(ap, venda);
+      var dscr = [], dscrH = [];
+      for (y = 1; y <= H; y++) if (y > ult && y < H && SERV[y] > 0) {
+        dscr.push((pre[y] + ECO[y]) / (SERV[y] * fxD[y]));
+        if (h.FO[y] !== 0) dscrH.push((h.FO[y] + ECO[y]) / (SERV[y] * fxD[y]));
+      }
+      var cum = cumul(r.invU), mnC = Math.min.apply(null, cum.slice(1)), neg = cum.slice(1).filter(function (v) { return v < 0; }).length;
+      var maxS = Math.max.apply(null, SALDO.slice(1)), noiS = h.NOI[stab];
+      return {
+        on: on, contratada: sum(des), saldoMax: maxS, saldo: SALDO, serv: SERV, fd: FD, eco: ECO, des: des,
+        ltc: sum(des.map(function (v, i) { return v * fxD[i]; })) / -(sum(TER) + capexTot),
+        ltv: noiS ? maxS * fxD[stab] / (noiS / M.capRate) : null, dy: noiS ? noiS / (maxS * fxD[stab]) : null,
+        dscrMin: dscr.length ? Math.min.apply(null, dscr) : null, dscrMed: dscr.length ? sum(dscr) / dscr.length : null,
+        dscrHotel: dscrH.length ? Math.min.apply(null, dscrH) : null,
+        ocupEq: noiS ? h.OCC[stab] * (SERV[stab] * fxD[stab] - h.SEG[stab]) / (noiS - h.SEG[stab]) : null,
+        capMax: -Math.min(0, mnC), tir: r.tirInv, mult: r.mult, lucro: r.lucro, vpl: npvXL(M.taxaDesc, r.invU.slice(1)),
+        payback: mnC >= 0 ? M.ano1 : (cum[H] < 0 ? null : M.ano1 + neg), inv: r, cum: cum
+      };
+    }
+    function cenario(id, h, multi, sweep, vendaOn, nSem, extra) {
+      var pre = zeros(H), preX = zeros(H), venda = zeros(H), y;
+      for (y = 1; y <= H; y++) {
+        venda[y] = (vendaOn && y === H) ? h.NOI[y] / M.capRate : 0;
+        pre[y] = h.FO[y] + TER[y] + CAPEX[y] + (multi ? multi[y] : 0);
+        preX[y] = pre[y] + EXP[y];
+      }
+      var sem = investidor(pre, venda, nSem), com = investidor(preX, venda), dv = divida(preX, venda, h, sweep);
+      var accP = cumul(pre.map(function (v, i) { return i === 0 ? 0 : v; })), expo = 0;
+      for (y = 1; y <= (nSem || H); y++) expo = Math.min(expo, accP[y]);
+      var o = { id: id, h: h, sem: sem, com: com, div: dv, venda: venda, pre: pre, preX: preX, exposicao: expo,
+        receitaEstab: h.RB[stab], noiEstab: h.NOI[stab], foEstab: h.FO[stab], mensalEstab: h.FO[stab] / 12,
+        diariaEstab: h.DIA[stab], occEstab: h.OCC[stab] };
+      for (var kk in extra) o[kk] = extra[kk];
+      o.vpl = npvXL(M.taxaDesc, (ex.on ? com : sem).invU.slice(1, (ex.on ? H : (nSem || H)) + 1));
+      return o;
+    }
+    var hb = hotel(S.chaves, d.diariaMedia, O.occ[0], O.fat[0], O.ab[0], O.out[0], O.custos[0], 1);
+    var hs = hotel(S.chaves, d.diariaMedia, O.occ[1], O.fat[1], O.ab[1], O.out[1], O.custos[1], 1);
+    var invTot = -(sum(TER) + capexTot), invTotU = -sum(TER.map(function (v, i) { return i ? (v + CAPEX[i]) / fxI[i] : 0; }));
+    var res = {
+      H: H, impl: impl, stab: stab, anoEstab: CIV[stab], civ: CIV, fx: FX, I: I, d: d, terreno: TER, capex: CAPEX,
+      investimento: invTot, investimentoU: invTotU, capex2026: capex2026, exp: ex, usd: usd, sc: {}
+    };
+    res.sc.c1b = cenario('c1b', hb, null, 0, true, H, { rend: hb.FO[stab] / invTot, unidadesHotel: S.chaves });
+    res.sc.c1s = cenario('c1s', hs, null, 0, true, H, { rend: hs.FO[stab] / invTot, unidadesHotel: S.chaves });
+
+    // multipropriedade 2A / 2B
+    var P = S.mp;
+    function multi(pcts, vendaHotel, nSem, id) {
+      var vend = 0, vgv = 0, ret = 0, diaR = 0;
+      d.tip.forEach(function (t, i) { var q = rnd(t.u * (pcts[i] || 0)); vend += q; vgv += q * P.cotas * (P.preco[i] || 0); diaR += (t.u - q) * t.diaria; });
+      var retidas = S.chaves - vend; diaR = retidas ? diaR / retidas : 0;
+      var frac = retidas / S.chaves, cotas = vend * P.cotas, V = zeros(H), y;
+      for (y = 1; y <= H; y++) V[y] = (P.on ? vgv : 0) * curva(P.curva, y) * I[y];
+      var R = receb(V, P.ent, P.prazo, P.juros), tv = Math.max(1, sum(V)), ac = 0, MU = zeros(H);
+      for (y = 1; y <= H; y++) {
+        ac += V[y];
+        var clube = OPY[y] > 0 ? ac / tv * cotas * P.clube * I[y] * (1 - O.irpj) : 0;
+        MU[y] = R[y] - V[y] * (P.com + P.mkt) - R[y] * (Tb.ret + P.dist) + clube;
+      }
+      var h = hotel(retidas, diaR, O.occ[0], O.fat[0], O.ab[0], O.out[0], O.custos[0], frac);
+      var c = cenario(id, h, MU, S.div.sweep, vendaHotel, nSem, {
+        vendidas: vend, cotas: cotas, vgv: sum(V), multi: MU, resultadoMulti: sum(MU.slice(1, nSem + 1)), retidas: retidas,
+        mensalEstab: h.FO[stab] / 12, rend: null, unidadesHotel: retidas
+      });
+      return c;
+    }
+    res.sc.c2a = multi(P.pA, false, impl + 6, 'c2a');
+    res.sc.c2b = multi(P.pB, true, H, 'c2b');
+    return res;
+  }
+
+  /* resultado “ativo”: com/sem expansão; com/sem dívida */
+  function indicadores(sc, comExp, comDiv) {
+    var b = comExp ? sc.com : sc.sem;
+    if (comDiv && sc.div.on) return { tir: sc.div.tir, mult: sc.div.mult, lucro: sc.div.lucro, vpl: sc.div.vpl, fluxo: sc.div.inv.invU, cum: sc.div.cum };
+    var n = comExp ? b.invU.length - 1 : b.n;
+    return { tir: b.tirInv, mult: b.mult, lucro: b.lucro, vpl: null, fluxo: b.invU.slice(0, n + 1), cum: cumul(b.invU.slice(0, n + 1)) };
+  }
+
+  var api = { calcular: calcular, derivar: derivar, indicadores: indicadores, irr: irr, npvXL: npvXL };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MotorHotel = api;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+function exemploHotel(){return {
+  nome:'Exemplo — Resort Fazenda Poço Velho', local:'Itapipoca/Amontada - CE', resp:'', exemplo:true,
+  macro:{ano1:2027, impl:4, fx0:5.2, ipca:0.04, infUS:0.025, desv:0, moedaInv:'usd', irRem:0.10, irGC:0.15, capRate:0.09, taxaDesc:0.10},
+  terreno:{preco:200000000, parcelas:1, intervalo:1, edificavel:920000},
+  cub:2400, chaves:300,
+  tip:[
+    {n:'Hotel — estúdios (2 pavimentos)', mix:0.50, a:50,  fab:1.30, fcub:2.2, ffe:110000, diaria:1700},
+    {n:'Cabanas no mato',                 mix:0.25, a:75,  fab:1.15, fcub:2.6, ffe:160000, diaria:2600},
+    {n:'Bangalôs na lagoa artificial',    mix:0.15, a:85,  fab:1.15, fcub:3.0, ffe:200000, diaria:3600},
+    {n:'Vilas 3 suítes c/ piscina',       mix:0.10, a:180, fab:1.10, fcub:2.8, ffe:300000, diaria:6200}],
+  comuns:[
+    {n:'Chegada, lobby, recepção e lobby bar', area:1400, fcub:2.4},
+    {n:'Centro gastronômico (restaurantes, bar, café)', area:2800, fcub:2.5},
+    {n:'Centro de eventos e casamentos', area:1500, fcub:2.2},
+    {n:'Spa e wellness', area:1600, fcub:2.6},
+    {n:'Kids club e teen club', area:700, fcub:2.2},
+    {n:'Centro de kite, vela e SUP', area:900, fcub:1.8},
+    {n:'Clube de praia', area:600, fcub:2.0},
+    {n:'Back-of-house (lavanderia, manutenção)', area:3200, fcub:1.5},
+    {n:'Alojamento e refeitório de funcionários', area:2400, fcub:1.2}],
+  infra:[
+    {n:'Piscina-laguna artificial + bangalôs na borda', v:18000000},
+    {n:'Água, ETE com reúso, energia e fotovoltaico', v:15000000},
+    {n:'Vias internas, ciclovias, drenagem e paisagismo', v:12000000},
+    {n:'Pavimentação do acesso', v:4000000},
+    {n:'Quadras esportivas', v:4500000},
+    {n:'Parque aquático infantil', v:4000000},
+    {n:'Trilhas, mirantes e deck', v:1500000}],
+  capex:{ffeComum:14000000, proj:0.08, preAb:45000, taxaTec:20000, cont:0.07,
+    crono:[[0.45,0.30,0.15,0.10,0],[0,0.20,0.45,0.35,0],[0,0,0.30,0.70,0],[0,0,0,1,0]]},
+  op:{occ:[0.62,0.70], fat:[1,1.12], ab:[0.45,0.50], out:[0.12,0.14], custos:[0.594,0.548],
+    ramp1:0.75, ramp2:0.90, dias:365, b1:0.03, b2:0.08, ffe:0.04, seg:0.004, irpj:0.34, dep1:0.04, dep2:0.10},
+  trib:{cbs:0.088, ibs:0.177, red:0.40, iss:0.05, compras:0.30, credCapex:0.06, ini:2029, pleno:2033, ret:0.04},
+  mp:{on:true, cotas:26, preco:[85000,140000,180000,320000], pA:[1,1,1,1], pB:[0,1,1,1],
+    com:0.12, mkt:0.08, dist:0.06, ent:0.20, prazo:4, juros:0.06, clube:900, curva:[0,0.15,0.25,0.25,0.20,0.15,0,0]},
+  exp:{on:true, areaResort:300000, comuns:0.40, urb:140, proj:0.06, cont:0.07, com:0.05, mkt:0.03, ret:0.04, dist:0.05,
+    ent:0.20, prazo:4, juros:0.06,
+    lotes:[{n:'Premium: frente para lagoa ou dunas', area:2000, qtd:50, preco:900},{n:'Padrão', area:1200, qtd:140, preco:700},{n:'Compacto', area:800, qtd:140, preco:600}],
+    vendas:[0,0.20,0.25,0.25,0.20,0.10,0,0], obra:[0.05,0.30,0.40,0.25,0,0,0,0],
+    casasPct:0, casaArea:[400,300,250], casaPreco:6000, casaCusto:3800, casaProj:0.10, casaMkt:0.02,
+    resOn:0, resN:500, resArea:120, resPreco:10500, resFator:1.35, resCusto:4500, resProj:0.11, resCom:0.05, resMkt:0.04, resTrib:0.08, resDist:0.05,
+    resVendas:[0,0,0,0.15,0.25,0.25,0.20,0.15], resObra:[0,0,0,0.05,0.30,0.40,0.25,0]},
+  div:{pct:0.425, juros:0.10, car:2, ultimo:4, prazo:10, cap:1, sweep:0.60, fee:0.05, gu:0.15, moeda:'usd'},
+  sel:{cen:'c1b', exp:true, div:true}
+};}
+if (typeof module !== 'undefined') module.exports = exemploHotel;
+
+window.__INICIO='branco';
+</script>
+<script>
+(function(){
+'use strict';
+var M = window.MotorHotel;
+var LOCK = !!window.__LOCK, INICIO = window.__INICIO || 'branco';
+var KEY = 'viab-hotel-v1';
+var $ = function(s,r){return (r||document).querySelector(s)};
+var $$ = function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+
+/* ---------- estados ---------- */
+function vazio(){var e=exemploHotel();return {
+  nome:'Novo estudo hoteleiro', local:'', resp:'', exemplo:false,
+  macro:{ano1:new Date().getFullYear()+1, impl:4, fx0:5.2, ipca:0.04, infUS:0.025, desv:0, moedaInv:'brl', irRem:0.10, irGC:0.15, capRate:0.09, taxaDesc:0.12},
+  terreno:{preco:0, parcelas:1, intervalo:1, edificavel:0},
+  cub:0, chaves:0,
+  tip:[{n:'Tipologia 1', mix:1, a:0, fab:1.3, fcub:2.2, ffe:0, diaria:0}],
+  comuns:[{n:'Recepção e lobby', area:0, fcub:2.2},{n:'Restaurante e bar', area:0, fcub:2.4},{n:'Apoio (lavanderia, manutenção)', area:0, fcub:1.5}],
+  infra:[{n:'Água, esgoto e energia', v:0},{n:'Vias, estacionamento e paisagismo', v:0}],
+  capex:{ffeComum:0, proj:0.08, preAb:0, taxaTec:0, cont:0.07, crono:clone(e.capex.crono)},
+  op:clone(e.op), trib:clone(e.trib),
+  mp:{on:false, cotas:26, preco:[0], pA:[1], pB:[0], com:0.12, mkt:0.08, dist:0.06, ent:0.20, prazo:4, juros:0.06, clube:0, curva:clone(e.mp.curva)},
+  exp:(function(){var x=clone(e.exp);x.on=false;x.areaResort=0;x.lotes.forEach(function(l){l.qtd=0;l.preco=0});return x})(),
+  div:{pct:0, juros:0.12, car:2, ultimo:4, prazo:10, cap:1, sweep:0, fee:0.02, gu:0, moeda:'brl'},
+  sel:{cen:'c1b', exp:false, div:false}
+};}
+function inicial(){if(window.__ESTADO)return clone(window.__ESTADO);return INICIO==='exemplo'?exemploHotel():vazio()}
+var S, step = LOCK ? 8 : 0, cache = {};
+function syncMp(){var n=S.tip.length,p=S.mp;['preco','pA','pB'].forEach(function(k){while(p[k].length<n)p[k].push(k==='preco'?0:(k==='pA'?1:0));p[k].length=n})}
+function load(){if(LOCK)return null;try{var t=localStorage.getItem(KEY);if(t){var o=JSON.parse(t);if(o&&o.tip&&o.macro&&o.div){if(o.exemplo&&INICIO!=='exemplo')return null;return o}}}catch(e){}return null}
+function save(){if(LOCK)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ---------- formatação ---------- */
+var nf0=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
+function brl(v){return v==null||!isFinite(v)?'—':(v<0?'−':'')+'R$ '+nf0.format(Math.abs(Math.round(v)))}
+function money(v,u){if(v==null||!isFinite(v))return '—';var a=Math.abs(v),s=v<0?'−':'',p=u?'US$ ':'R$ ';return a>=1e9?s+p+(a/1e9).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' bi':a>=1e6?s+p+(a/1e6).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+' mi':a>=1e3?s+p+nf0.format(a/1e3)+' mil':s+p+nf0.format(a)}
+function mi(v){return money(v,false)}
+function pc(v,d){return v==null||!isFinite(v)?'—':(v*100).toLocaleString('pt-BR',{minimumFractionDigits:d==null?1:d,maximumFractionDigits:d==null?1:d})+'%'}
+function num(v,d){return v==null||!isFinite(v)?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:d||0,maximumFractionDigits:d||0})}
+function xx(v){return v==null||!isFinite(v)?'—':num(v,2)+'×'}
+function fmtIn(v,t,dec){if(v===''||v==null||isNaN(v))return '';if(t==='ano')return String(v);var x=t==='pct'?v*100:v;return x.toLocaleString('pt-BR',{maximumFractionDigits:dec==null?2:dec})}
+function parseIn(s,t){s=String(s).trim();if(s==='')return 0;var n;
+  if(s.indexOf(',')>=0)n=Number(s.replace(/\./g,'').replace(',','.'));
+  else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))n=Number(s.replace(/\./g,''));
+  else n=Number(s);
+  if(!isFinite(n))n=0;return t==='pct'?n/100:n}
+function gp(o,p){return p.split('.').reduce(function(a,k){return a==null?a:a[k]},o)}
+function sp(o,p,v){var a=p.split('.'),k=a.pop(),t=a.reduce(function(x,y){return x[y]},o);t[k]=v}
+
+/* ---------- campos ---------- */
+function fld(path,label,type,o){o=o||{};var v=gp(S,path);var unit=o.unit||(type==='money'?'R$':type==='pct'?'%':'');var dec=o.dec==null?(type==='int'?0:2):o.dec;
+  var h='<div class="f"><label for="f-'+path+'">'+esc(label)+'</label><div class="inp">';
+  if(type==='sel'){h+='<select id="f-'+path+'" data-path="'+path+'" data-type="sel">'+o.opts.map(function(x){return '<option value="'+x[0]+'"'+(String(v)===String(x[0])?' selected':'')+'>'+esc(x[1])+'</option>'}).join('')+'</select>'}
+  else{if(unit&&type==='money')h+='<span class="u">'+unit+'</span>';
+    h+='<input id="f-'+path+'" data-path="'+path+'" data-type="'+type+'" data-dec="'+dec+'" inputmode="decimal" autocomplete="off" value="'+esc(fmtIn(v,type,dec))+'">';
+    if(unit&&type!=='money')h+='<span class="u">'+unit+'</span>'}
+  return h+'</div>'+(o.hint?'<div class="hint">'+esc(o.hint)+'</div>':'')+'</div>'}
+function cin(path,type,dec,lab){var v=gp(S,path);return '<div class="inp"><input data-path="'+path+'" data-type="'+type+'" data-dec="'+dec+'" inputmode="decimal" autocomplete="off" value="'+esc(type==='txt'?v:fmtIn(v,type,dec))+'" aria-label="'+esc(lab||path)+'"></div>'}
+function out(key,label,hint){return '<div class="f"><label>'+esc(label)+'</label><div class="out" data-out="'+key+'">—</div>'+(hint?'<div class="hint">'+esc(hint)+'</div>':'')+'</div>'}
+function seg(lab,attr,cur,opts){return '<div class="f"><label>'+esc(lab)+'</label><div class="seg" role="group" aria-label="'+esc(lab)+'">'+opts.map(function(x){return '<button type="button" data-'+attr+'="'+x[0]+'" aria-pressed="'+(String(cur)===String(x[0]))+'">'+esc(x[1])+'</button>'}).join('')+'</div></div>'}
+
+/* ---------- cálculo ---------- */
+function pendencias(){var L=[],d=cache.d,c=S.capex,o=S.op,m=S.macro;
+  function I(st,t){L.push({st:st,sev:'imp',m:t})}function O(st,t){L.push({st:st,sev:'obs',m:t})}
+  if(!(m.impl>=2&&m.impl<=5))I(0,'A implantação precisa ficar entre 2 e 5 anos (o cronograma do investimento cobre 5 anos).');
+  if(!(m.capRate>0))I(0,'Informe o cap rate de saída — ele define o valor de venda do hotel no último ano.');
+  if(!(S.chaves>0))I(1,'Informe o número de chaves (unidades de hospedagem).');
+  if(Math.abs(d.mix-1)>0.0005)I(1,'O mix das tipologias soma '+pc(d.mix,1)+' — precisa fechar 100%.');
+  if(S.tip.some(function(t){return (t.mix||0)>0&&!(t.diaria>0)}))I(1,'Há tipologia sem diária-base.');
+  if(S.tip.some(function(t){return (t.mix||0)>0&&!(t.a>0)}))I(1,'Há tipologia sem área privativa.');
+  if(!(S.cub>0))I(1,'Informe o CUB de referência — ele é a base do custo de obra.');
+  if(!(S.terreno.edificavel>0))O(2,'Sem a área edificável não dá para conferir o aproveitamento do terreno.');
+  else if(d.ocupTerreno>1)I(2,'A área construída passa da área edificável informada.');
+  if(!(S.terreno.preco>0))O(2,'Terreno sem preço: o estudo considera o terreno sem custo.');
+  var nm=['Projetos, licenças e taxa técnica','Obra, infraestrutura e contingência','FF&E','Pré-abertura'];
+  c.crono.forEach(function(r,i){var s=r.reduce(function(a,b){return a+(b||0)},0);if(Math.abs(s-1)>0.0005)I(3,'Cronograma do investimento — "'+nm[i]+'" soma '+pc(s,0)+'; precisa dar 100%.')});
+  if(!(o.occ[0]>0))I(4,'Informe a ocupação estabilizada do cenário Base.');
+  if(S.mp.on){var sv=S.mp.curva.reduce(function(a,b){return a+(b||0)},0);if(Math.abs(sv-1)>0.0005)I(5,'A curva de vendas das cotas soma '+pc(sv,0)+'; precisa dar 100%.');
+    if(!S.mp.preco.some(function(p){return p>0}))I(5,'Informe o preço das cotas.')}
+  if(S.exp.on){var E=S.exp,a=E.vendas.reduce(function(x,y){return x+(y||0)},0),b=E.obra.reduce(function(x,y){return x+(y||0)},0);
+    if(Math.abs(a-1)>0.0005)I(6,'A curva de vendas dos lotes soma '+pc(a,0)+'; precisa dar 100%.');
+    if(Math.abs(b-1)>0.0005)I(6,'A curva de obra da urbanização soma '+pc(b,0)+'; precisa dar 100%.');
+    if(!(cache.r&&cache.r.exp.areaBruta>0))I(6,'A área da expansão está zerada: a área edificável precisa ser maior que a área do resort.');
+    else{var ar=E.lotes.reduce(function(s,l,i){return s+(l.qtd||0)*(l.area||0)},0);if(ar>cache.r.exp.areaVend*1.0001)O(6,'A área dos lotes ('+num(ar)+' m²) passa da área vendável ('+num(cache.r.exp.areaVend)+' m²).')}}
+  if(S.div.pct>0&&S.div.pct>=1)I(7,'A parcela financiada precisa ficar abaixo de 100%.');
+  if(S.div.pct>0&&!(S.div.ultimo>=1&&S.div.ultimo<=m.impl))O(7,'O último ano de desembolso costuma coincidir com o fim da implantação (ano '+m.impl+').');
+  return L}
+function recompute(){if(S.tip.length)syncMp();cache.d=M.derivar(S);cache.r=null;try{cache.r=M.calcular(S)}catch(e){console.error(e)}
+  cache.pend=pendencias();cache.blocked=cache.pend.some(function(x){return x.sev==='imp'});
+  var s=S.sel;if(!S.mp.on&&(s.cen==='c2a'||s.cen==='c2b'))s.cen='c1b';if(!S.exp.on)s.exp=false;if(!(S.div.pct>0))s.div=false}
+var USD=function(){return S.macro.moedaInv==='usd'};
+var NOMEC={c1b:'Renda — Base',c1s:'Renda — Superior',c2a:'2A — 100% cotas',c2b:'2B — Híbrido'};
+function ativo(){var r=cache.r,sc=r.sc[S.sel.cen],ind=M.indicadores(sc,S.sel.exp&&S.exp.on,S.sel.div&&S.div.pct>0);
+  var base=(S.sel.exp&&S.exp.on)?sc.com:sc.sem;ind.tirProj=base.tirProj;
+  if(ind.vpl==null)ind.vpl=M.npvXL(S.macro.taxaDesc,ind.fluxo.slice(1));
+  var cum=ind.cum.slice(1);ind.capMax=-Math.min(0,Math.min.apply(null,cum));return {sc:sc,ind:ind}}
+
+function refreshOuts(){var d=cache.d,r=cache.r,u=USD();
+  var m={unid:num(d.un)+' UH',mix:pc(d.mix,1),areaBruta:num(d.areaBruta,0)+' m²',obraUH:brl(d.obraUH),ffeUH:brl(d.ffeUH),diariaMedia:brl(d.diariaMedia),
+   areaComum:num(d.areaComum,0)+' m²',obraComum:brl(d.obraComum),infra:brl(d.infra),areaConst:num(d.areaConst,0)+' m²',ocup:d.ocupTerreno>0?pc(d.ocupTerreno,1):'—',
+   capex:brl(d.capex),capexChave:S.chaves>0?brl(d.capex/S.chaves):'—',invTot:brl(d.capex+(S.terreno.preco||0)),cub:brl(S.cub),
+   abertura:'ano '+(S.macro.impl+1)+' ('+(S.macro.ano1+S.macro.impl)+')',estab:'ano '+(S.macro.impl+3)+' ('+(S.macro.ano1+S.macro.impl+2)+')',horiz:(S.macro.impl+10)+' anos (até '+(S.macro.ano1+S.macro.impl+9)+')',
+   fxFim:r?num(r.fx[r.H],2)+' R$/US$':'—',
+   expArea:r?num(r.exp.areaBruta,0)+' m²':'—',expVend:r?num(r.exp.areaVend,0)+' m²':'—',expLotes:r?num(r.exp.lotes):'—',expVgv:r?mi(r.exp.vgv26):'—',
+   mpVend:r?num(r.sc.c2a.vendidas)+' UH · '+num(r.sc.c2a.cotas)+' cotas':'—',mpVendB:r?num(r.sc.c2b.vendidas)+' UH · '+num(r.sc.c2b.cotas)+' cotas':'—',
+   divEst:r&&S.div.pct>0?money(r.sc.c1b.div.contratada,S.div.moeda==='usd'):'—'};
+  Object.keys(d.cx).forEach(function(k){m['cx_'+k]=brl(d.cx[k])});
+  ['0','1','2','3'].forEach(function(i){var s=S.capex.crono[+i].reduce(function(a,b){return a+(b||0)},0);m['cr'+i]=pc(s,0)});
+  m.mpCurva=pc(S.mp.curva.reduce(function(a,b){return a+(b||0)},0),0);m.exV=pc(S.exp.vendas.reduce(function(a,b){return a+(b||0)},0),0);m.exO=pc(S.exp.obra.reduce(function(a,b){return a+(b||0)},0),0);
+  $$('[data-out]').forEach(function(e){var k=e.getAttribute('data-out');if(m[k]!=null)e.textContent=m[k]});
+  $$('[data-tipu]').forEach(function(e){var t=d.tip[+e.getAttribute('data-tipu')];e.textContent=t?num(t.u):'—'});
+  $$('[data-tipo]').forEach(function(e){var t=d.tip[+e.getAttribute('data-tipo')];e.textContent=t?mi(t.obra):'—'});
+  $$('[data-com]').forEach(function(e){var c=S.comuns[+e.getAttribute('data-com')];e.textContent=mi((c.area||0)*(c.fcub||0)*S.cub)})}
+
+function veredito(){if(!cache.r)return {c:'warn',h:'Sem resultado',t:'Preencha as telas anteriores.'};if(cache.blocked)return {c:'warn',h:'Ainda não dá para concluir',t:'Há pendências que impedem a conclusão. Resolva as marcadas em vermelho abaixo e os números passam a valer.'};
+  var a=ativo(),ind=a.ind,tma=S.macro.taxaDesc,u=USD(),moeda=u?'em dólar':'em reais';
+  if(ind.tir==null||ind.lucro<=0)return {c:'bad',h:'Não se paga nessas premissas',t:'O investidor não recupera o capital no horizonte do estudo. Reveja diária, ocupação, custo de obra ou a estrutura do negócio.'};
+  if(ind.tir<tma)return {c:'warn',h:'Dá retorno, mas abaixo da taxa mínima',t:'A TIR do investidor fica em '+pc(ind.tir,1)+' ao ano '+moeda+', abaixo dos '+pc(tma,1)+' que você exige. O capital volta '+xx(ind.mult)+', mas renderia mais em outra aplicação.'};
+  return {c:'good',h:'Viável nessas premissas',t:'TIR do investidor de '+pc(ind.tir,1)+' ao ano '+moeda+', acima da taxa mínima de '+pc(tma,1)+'. Cada '+(u?'dólar':'real')+' investido volta '+xx(ind.mult)+' no horizonte de '+(S.macro.impl+10)+' anos.'}}
+
+function bar(){var b=$('#bar');if(!b)return;var ok=!cache.blocked&&cache.r,u=USD();
+  function k(l,v,c){return '<div class="k"><span>'+l+'</span><b class="'+(c||'')+'">'+v+'</b></div>'}
+  var a=ok?ativo():null,sc=a&&a.sc,vd=cache.blocked?{c:'warn',h:cache.pend.filter(function(x){return x.sev==='imp'}).length+' pendência(s)'}:veredito();
+  b.innerHTML='<div class="bar-in">'+k('Investimento (hoje)',mi(cache.d.capex+(S.terreno.preco||0)))+k('Por chave',S.chaves>0?mi((cache.d.capex)/S.chaves):'—')+
+   k('NOI estabilizado',ok?mi(sc.noiEstab):'—')+k('TIR do projeto',ok?pc(a.ind.tirProj,1):'—')+k('TIR investidor'+(u?' US$':''),ok?pc(a.ind.tir,1):'—',ok&&a.ind.tir!=null&&a.ind.tir<S.macro.taxaDesc?'neg':'')+
+   k('Múltiplo',ok?xx(a.ind.mult):'—')+'<span class="sp"></span><span class="chip '+vd.c+'">'+esc(vd.h)+'</span>'+
+   '<button class="btn primary" id="go-res" type="button">'+(step===8?'Ajustar premissas':'Ver resultado')+'</button></div>'}
+
+/* ---------- telas ---------- */
+var STEPS=['Projeto','Hospedagem','Terreno e áreas comuns','Investimento','Operação','Multipropriedade','Expansão','Financiamento','Resultado'];
+function statusOf(i){var l=cache.pend.filter(function(x){return x.st===i});if(l.some(function(x){return x.sev==='imp'}))return 'warn';return 'ok'}
+function stepsHtml(){return '<div class="steps" role="navigation" aria-label="Etapas do estudo">'+STEPS.map(function(n,i){
+  var st=i<8?statusOf(i):'',iss=cache.pend.filter(function(x){return x.st===i&&x.sev==='imp'}).length,off=(i===5&&!S.mp.on)||(i===6&&!S.exp.on)||(i===7&&!(S.div.pct>0));
+  var dot=i===8?'<span class="dot'+(cache.blocked?' warn':' ok')+'">'+(cache.blocked?'!':'✓')+'</span>':'<span class="dot '+(off?'':st)+'">'+(off?'–':st==='ok'?'✓':st==='warn'?'!':(i+1))+'</span>';
+  return (i===8?'<div class="sep"></div>':'')+'<button class="step" type="button" data-go="'+i+'"'+(i===step?' aria-current="step"':'')+'>'+dot+'<span>'+n+(iss?' <small style="color:var(--bad)">('+iss+')</small>':'')+'</span></button>'}).join('')+'</div>'}
+
+function s0(){var u=USD();return '<h2>Projeto</h2><p class="lead">Estudo de hotel, resort ou pousada que fica com o investidor para gerar renda, com a opção de vender multipropriedade e lotes ao redor. O modelo é anual e em valores nominais: tudo o que você digita está em reais de hoje e é corrigido pela inflação ano a ano.</p>'+
+  (S.exemplo?'<div class="banner"><span>Este é um <b>exemplo</b> com os números do resort Fazenda Poço Velho (CE). Altere à vontade ou comece do zero.</span><button class="btn" data-act="zero" type="button">Começar do zero</button></div>':'')+
+  '<div class="grid"><div class="f"><label for="f-nome">Nome do empreendimento</label><div class="inp"><input id="f-nome" data-path="nome" data-type="txt" value="'+esc(S.nome)+'"></div></div>'+
+  '<div class="f"><label for="f-local">Localização</label><div class="inp"><input id="f-local" data-path="local" data-type="txt" value="'+esc(S.local)+'"></div></div>'+
+  '<div class="f"><label for="f-resp">Responsável</label><div class="inp"><input id="f-resp" data-path="resp" data-type="txt" value="'+esc(S.resp)+'"></div></div></div>'+
+  '<div class="sec"><h3>Prazos</h3><div class="grid">'+fld('macro.ano1','Ano 1 do estudo','ano',{dec:0,hint:'O ano em que o projeto começa (compra do terreno, projetos).'})+
+  fld('macro.impl','Anos de implantação','int',{unit:'anos',dec:0,hint:'Projetos, licenças e obra, até abrir. De 2 a 5 anos.'})+out('abertura','Abertura do hotel')+out('estab','Ano estabilizado','3º ano de operação: é o ano mostrado nos indicadores de operação.')+out('horiz','Horizonte do estudo','Implantação + 10 anos de operação, com venda do hotel no fim.')+'</div></div>'+
+  '<div class="sec"><h3>Investidor e economia</h3><div class="sel">'+seg('Quem investe','mi',S.macro.moedaInv,[['brl','Investidor brasileiro (R$)'],['usd','Investidor estrangeiro (US$)']])+'</div>'+
+  '<div class="grid" style="margin-top:12px">'+fld('macro.ipca','Inflação Brasil (IPCA)','pct',{unit:'% a.a.',dec:2,hint:'Corrige diárias, custos e o investimento ano a ano.'})+
+  fld('macro.taxaDesc','Taxa mínima de atratividade (TMA)','pct',{unit:'% a.a.',dec:2,hint:'O retorno mínimo que o investidor aceita'+(u?', em dólar':'')+'. Também é a taxa do VPL.'})+
+  fld('macro.capRate','Cap rate de saída','pct',{unit:'% a.a.',dec:2,hint:'Valor de venda do hotel no último ano = NOI ÷ cap rate.'})+
+  fld('macro.irGC','IR sobre ganho de capital na venda','pct',{dec:2,hint:'Sobre o ganho na venda do ativo ou das quotas.'})+'</div>'+
+  (u?'<div class="grid" style="margin-top:14px">'+fld('macro.fx0','Câmbio hoje','num',{unit:'R$ por US$',dec:2})+fld('macro.infUS','Inflação dos EUA','pct',{unit:'% a.a.',dec:2})+
+  fld('macro.desv','Desvalorização extra do real','pct',{unit:'% a.a.',dec:2,hint:'Além da diferença de inflação. 0% = câmbio pela paridade.'})+out('fxFim','Câmbio projetado no último ano')+
+  fld('macro.irRem','IR sobre dividendos remetidos ao exterior','pct',{dec:2,hint:'Retido na remessa de lucros ao investidor estrangeiro.'})+'</div>':'')+'</div>'+
+  '<div class="sec"><h3>Guardar e compartilhar</h3><p class="row-note" style="margin-top:0">O estudo é salvo sozinho neste navegador. Para levar para outro lugar, copie o código do estudo e cole lá em "Importar".</p>'+
+  '<div class="top-actions" style="margin-top:8px"><button class="btn" data-act="copy" type="button">Copiar estudo</button><button class="btn" data-act="exemplo" type="button">Carregar exemplo</button><button class="btn" data-act="zero" type="button">Novo estudo em branco</button></div>'+
+  '<textarea class="json" id="json" placeholder="Cole aqui o código de um estudo e clique em Importar" aria-label="Código do estudo" style="margin-top:10px"></textarea><div style="margin-top:6px"><button class="btn" data-act="import" type="button">Importar</button> <span id="jmsg" class="row-note"></span></div></div>'}
+
+function s1(){var rows=S.tip.map(function(t,i){var p='tip.'+i+'.';
+  return '<tr><td style="min-width:190px">'+cin(p+'n','txt',0,'Tipologia '+(i+1))+'</td><td>'+cin(p+'mix','pct',1,'Mix')+'</td><td data-tipu="'+i+'"></td><td>'+cin(p+'a','num',1,'Área privativa')+'</td><td>'+cin(p+'fab','num',2,'Fator de área bruta')+'</td><td>'+cin(p+'fcub','num',2,'Fator sobre o CUB')+'</td><td>'+cin(p+'ffe','money',0,'FF&E por UH')+'</td><td>'+cin(p+'diaria','money',0,'Diária-base')+'</td><td data-tipo="'+i+'"></td><td><button class="btn ghost" data-del="tip.'+i+'" type="button" aria-label="Remover linha">×</button></td></tr>'}).join('');
+  return '<h2>Hospedagem</h2><p class="lead">O programa de quartos. Cada tipologia tem a sua parte no total de chaves (mix), a área, o padrão de acabamento (fator sobre o CUB), o mobiliário e equipamentos (FF&E) e a diária de hoje.</p>'+
+  '<div class="grid">'+fld('chaves','Total de chaves','int',{unit:'UH',dec:0,hint:'Unidades de hospedagem que o hotel vai operar.'})+fld('cub','CUB de referência','money',{dec:0,hint:'R$/m² do CUB do estado (ex.: R8-N). O custo de obra é CUB × fator.'})+'</div>'+
+  '<div class="scroll" style="margin-top:16px"><table class="tbl tight"><thead><tr><th>Tipologia</th><th>Mix %</th><th>UH</th><th>Área priv. (m²)</th><th>Fator área bruta</th><th>Fator × CUB</th><th>FF&amp;E por UH</th><th>Diária hoje (R$)</th><th>Custo de obra</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  '<div style="margin-top:10px"><button class="btn" data-act="addtip" type="button">+ tipologia</button></div>'+
+  '<p class="row-note">Fator de área bruta: quanto a área construída da unidade passa da privativa (paredes, varandas, circulação própria). Fator × CUB: 2,2 a 3,0 para hotelaria de alto padrão.</p>'+
+  '<div class="sec"><h3>Conferência</h3><div class="grid">'+out('mix','Soma do mix','Precisa dar 100%.')+out('unid','Unidades pelo mix')+out('areaBruta','Área bruta da hospedagem')+out('obraUH','Obra da hospedagem')+out('ffeUH','FF&E das unidades')+out('diariaMedia','Diária média ponderada (hoje)')+'</div></div>'}
+
+function s2(){var rc=S.comuns.map(function(c,i){var p='comuns.'+i+'.';return '<tr><td style="min-width:220px">'+cin(p+'n','txt',0,'Ambiente')+'</td><td>'+cin(p+'area','num',0,'Área')+'</td><td>'+cin(p+'fcub','num',2,'Fator × CUB')+'</td><td data-com="'+i+'"></td><td><button class="btn ghost" data-del="comuns.'+i+'" type="button" aria-label="Remover">×</button></td></tr>'}).join('');
+  var ri=S.infra.map(function(c,i){var p='infra.'+i+'.';return '<tr><td style="min-width:260px">'+cin(p+'n','txt',0,'Item')+'</td><td>'+cin(p+'v','money',0,'Valor')+'</td><td><button class="btn ghost" data-del="infra.'+i+'" type="button" aria-label="Remover">×</button></td></tr>'}).join('');
+  return '<h2>Terreno e áreas comuns</h2><p class="lead">O terreno, os ambientes de uso comum (recepção, restaurantes, lazer, apoio) e a infraestrutura externa.</p>'+
+  '<div class="sec" style="margin-top:0"><h3>Terreno</h3><div class="grid">'+fld('terreno.preco','Preço do terreno','money',{dec:0,hint:'Valor fixo, sem correção.'})+fld('terreno.parcelas','Nº de parcelas','int',{dec:0})+fld('terreno.intervalo','Intervalo entre parcelas','int',{unit:'meses',dec:0})+
+  fld('terreno.edificavel','Área edificável','num',{unit:'m²',dec:0,hint:'O que a legislação ou o laudo permitem construir.'})+out('areaConst','Área construída total')+out('ocup','Uso da área edificável')+'</div></div>'+
+  '<div class="sec"><h3>Áreas comuns, lazer e apoio</h3><div class="scroll"><table class="tbl"><thead><tr><th>Ambiente</th><th>Área (m²)</th><th>Fator × CUB</th><th>Custo</th><th></th></tr></thead><tbody>'+rc+'</tbody></table></div><div style="margin-top:10px"><button class="btn" data-act="addcom" type="button">+ ambiente</button></div></div>'+
+  '<div class="sec"><h3>Infraestrutura e amenidades externas</h3><div class="scroll"><table class="tbl"><thead><tr><th>Item</th><th>Valor (R$ de hoje)</th><th></th></tr></thead><tbody>'+ri+'</tbody></table></div><div style="margin-top:10px"><button class="btn" data-act="addinf" type="button">+ item</button></div></div>'+
+  '<div class="sec"><h3>Conferência</h3><div class="grid">'+out('areaComum','Área comum')+out('obraComum','Obra das áreas comuns')+out('infra','Infraestrutura')+'</div></div>'}
+
+function s3(){var d=cache.d,x=d.cx,yrs=[1,2,3,4,5],nm=['Projetos, licenças e taxa técnica','Obra, infraestrutura e contingência','FF&E (mobiliário e equipamentos)','Pré-abertura'];
+  var cr=S.capex.crono.map(function(r,i){return '<tr><td style="min-width:220px">'+nm[i]+'</td>'+yrs.map(function(y){return '<td>'+cin('capex.crono.'+i+'.'+(y-1),'pct',0,nm[i]+' ano '+y)+'</td>'}).join('')+'<td><b data-out="cr'+i+'"></b></td></tr>'}).join('');
+  var comp=[['Obra — hospedagem',0,'obraUH'],['Obra — áreas comuns',0,'obraComum'],['Infraestrutura e amenidades',0,'infra'],['FF&E — unidades',0,'ffeUH'],['FF&E — áreas comuns',0,'ffeComum'],['Projetos, licenças e gerenciamento',0,'projetos'],['Pré-abertura',0,'preAb'],['Taxa técnica da bandeira',0,'taxaTec'],['Contingência',0,'cont']];
+  return '<h2>Investimento</h2><p class="lead">O que falta para fechar o investimento (CAPEX) e em que ano cada parte é paga. Os valores são de hoje; o estudo corrige cada ano pela inflação.</p>'+
+  '<div class="grid">'+fld('capex.ffeComum','FF&E das áreas comuns e cozinhas','money',{dec:0})+fld('capex.proj','Projetos, licenças e gerenciamento','pct',{dec:1,hint:'% da obra (hospedagem + comuns + infraestrutura).'})+
+  fld('capex.preAb','Pré-abertura por chave','money',{dec:0,hint:'Contratação, treinamento, marketing de abertura.'})+fld('capex.taxaTec','Taxa técnica da bandeira por chave','money',{dec:0,hint:'Zero se não houver bandeira.'})+fld('capex.cont','Contingência','pct',{dec:1,hint:'% de obra + FF&E.'})+'</div>'+
+  '<div class="sec"><h3>Cronograma de desembolso (% por ano)</h3><div class="scroll"><table class="tbl"><thead><tr><th>Item</th>'+yrs.map(function(y){return '<th>Ano '+y+'</th>'}).join('')+'<th>Soma</th></tr></thead><tbody>'+cr+'</tbody></table></div><p class="row-note">Cada linha precisa somar 100%. A abertura é no ano '+(S.macro.impl+1)+': o desembolso deve terminar até o ano '+S.macro.impl+'.</p></div>'+
+  '<div class="sec"><h3>Composição do investimento (R$ de hoje)</h3><div class="two"><div class="who"><dl>'+comp.map(function(c){return '<dt>'+c[0]+'</dt><dd data-out="cx_'+c[2]+'"></dd>'}).join('')+'<dt><b>CAPEX total, sem terreno</b></dt><dd><b data-out="capex"></b></dd></dl></div>'+
+  '<div class="grid">'+out('capexChave','CAPEX por chave')+out('invTot','Terreno + CAPEX (hoje)')+'</div></div></div>'}
+
+function s4(){var o='op.',rows=[['occ','Ocupação estabilizada','pct',1],['fat','Fator sobre a diária-base','num',2],['ab','Alimentos e bebidas (% da hospedagem)','pct',1],['out','Outras receitas (% da hospedagem)','pct',1],['custos','Custos operacionais (% da receita bruta)','pct',1]];
+  return '<h2>Operação</h2><p class="lead">Como o hotel opera depois de aberto. Dois cenários lado a lado: Base (conservador) e Superior (posicionamento mais forte). A ocupação sobe em rampa nos dois primeiros anos.</p>'+
+  '<div class="scroll"><table class="tbl"><thead><tr><th>Premissa</th><th>Base</th><th>Superior</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td style="min-width:240px">'+r[1]+'</td><td>'+cin(o+r[0]+'.0',r[2],r[3],r[1]+' base')+'</td><td>'+cin(o+r[0]+'.1',r[2],r[3],r[1]+' superior')+'</td></tr>'}).join('')+'</tbody></table></div>'+
+  '<p class="row-note">Custos operacionais: folha, alimentos, energia, manutenção, vendas e administração. 55% a 60% da receita equivale a uma margem operacional (GOP) de 35% a 40%.</p>'+
+  '<div class="sec"><h3>Comum aos dois cenários</h3><div class="grid">'+fld(o+'ramp1','Ocupação no 1º ano','pct',{dec:0,hint:'% da estabilizada.'})+fld(o+'ramp2','Ocupação no 2º ano','pct',{dec:0,hint:'% da estabilizada.'})+fld(o+'dias','Dias vendidos por ano','int',{dec:0})+
+  fld(o+'b1','Taxa básica da bandeira','pct',{dec:1,hint:'% da receita líquida. Zero sem bandeira.'})+fld(o+'b2','Taxa de incentivo da bandeira','pct',{dec:1,hint:'% do GOP.'})+fld(o+'ffe','Reserva de reposição de FF&E','pct',{dec:1,hint:'% da receita líquida.'})+
+  fld(o+'seg','Seguros, IPTU e custos do proprietário','pct',{dec:2,hint:'% do investimento corrigido, ao ano.'})+fld(o+'irpj','IRPJ + CSLL','pct',{dec:1,hint:'Lucro real.'})+fld(o+'dep1','Depreciação de edificações e infra','pct',{unit:'% a.a.',dec:1})+fld(o+'dep2','Depreciação de FF&E','pct',{unit:'% a.a.',dec:1})+'</div></div>'+
+  '<div class="sec"><h3>Tributos sobre consumo (reforma tributária)</h3><div class="grid">'+fld('trib.cbs','CBS — alíquota de referência','pct',{dec:1})+fld('trib.ibs','IBS — alíquota de referência','pct',{dec:1})+fld('trib.red','Redução da hotelaria','pct',{dec:0})+
+  fld('trib.iss','ISS atual','pct',{dec:1,hint:'Some ao longo da transição.'})+fld('trib.ini','Primeiro ano da transição do IBS','ano',{dec:0})+fld('trib.pleno','Ano do IBS pleno','ano',{dec:0})+
+  fld('trib.compras','Compras com crédito de IBS/CBS','pct',{dec:0,hint:'% da receita bruta.'})+fld('trib.credCapex','Crédito embutido no investimento','pct',{dec:0,hint:'% do CAPEX pago, usado para abater o imposto.'})+'</div><p class="row-note">Confirme a tributação com o contador e os números de operação com uma operadora ou bandeira.</p></div>'}
+
+function s5(){var on=S.mp.on,h='<h2>Multipropriedade</h2><p class="lead">Venda de frações de tempo (cotas) das unidades, com clube de férias. O estudo compara dois formatos: <b>2A</b>, todas as unidades em cotas, e <b>2B</b>, híbrido: parte em cotas e parte mantida como hotel.</p>'+
+  '<div class="sel">'+seg('Analisar multipropriedade?','mp',on?'1':'0',[['0','Não'],['1','Sim — cenários 2A e 2B']])+'</div>';
+  if(!on)return h+'<p class="row-note">Desligada: o resultado mostra só o hotel de renda.</p>';
+  var rows=S.tip.map(function(t,i){return '<tr><td style="min-width:200px">'+esc(t.n)+'</td><td data-tipu="'+i+'"></td><td>'+cin('mp.preco.'+i,'money',0,'Preço da cota')+'</td><td>'+cin('mp.pA.'+i,'pct',0,'% vendido 2A')+'</td><td>'+cin('mp.pB.'+i,'pct',0,'% vendido 2B')+'</td></tr>'}).join('');
+  return h+'<div class="sec"><h3>Cotas por tipologia</h3><div class="grid" style="margin-bottom:12px">'+fld('mp.cotas','Cotas por unidade','int',{dec:0,hint:'26 cotas = 2 semanas por ano cada.'})+'</div><div class="scroll"><table class="tbl"><thead><tr><th>Tipologia</th><th>UH</th><th>Preço da cota (hoje)</th><th>% vendido 2A</th><th>% vendido 2B</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  '<div class="grid" style="margin-top:12px">'+out('mpVend','Vendido em 2A')+out('mpVendB','Vendido em 2B')+'</div></div>'+
+  '<div class="sec"><h3>Venda e recebimento</h3><div class="grid">'+fld('mp.com','Comissão de venda','pct',{dec:1})+fld('mp.mkt','Marketing e sala de vendas','pct',{dec:1})+fld('mp.dist','Distrato e inadimplência','pct',{dec:1,hint:'% do recebido.'})+
+  fld('trib.ret','RET da multipropriedade','pct',{dec:1,hint:'% do recebido.'})+fld('mp.ent','Entrada','pct',{dec:0})+fld('mp.prazo','Prazo do saldo','int',{unit:'anos',dec:0})+fld('mp.juros','Juros sobre o saldo','pct',{unit:'% a.a. + IPCA',dec:1})+
+  fld('mp.clube','Margem anual do clube por cota','money',{dec:0,hint:'Taxa de manutenção líquida que fica com o operador.'})+'</div></div>'+
+  '<div class="sec"><h3>Curva de vendas das cotas (% por ano)</h3>'+curvaTbl('mp.curva')+'<p class="row-note">Soma: <b data-out="mpCurva"></b> (precisa dar 100%).</p></div>'}
+function curvaTbl(path){var a=gp(S,path);return '<div class="scroll"><table class="tbl"><thead><tr>'+a.map(function(_,i){return '<th>Ano '+(i+1)+'</th>'}).join('')+'</tr></thead><tbody><tr>'+a.map(function(_,i){return '<td>'+cin(path+'.'+i,'pct',0,'Ano '+(i+1))+'</td>'}).join('')+'</tr></tbody></table></div>'}
+
+function s6(){var E=S.exp,on=E.on,h='<h2>Expansão</h2><p class="lead">Condomínio de lotes na área edificável que sobra fora do hotel, com acesso aos serviços e ao lazer. O terreno já está pago no investimento principal, então a venda dos lotes ajuda a pagar o hotel.</p>'+
+  '<div class="sel">'+seg('Incluir expansão de lotes?','ex',on?'1':'0',[['0','Não'],['1','Sim']])+'</div>';
+  if(!on)return h;
+  var lt=E.lotes.map(function(l,i){var p='exp.lotes.'+i+'.';return '<tr><td style="min-width:200px">'+cin(p+'n','txt',0,'Tipo')+'</td><td>'+cin(p+'area','num',0,'Lote médio')+'</td><td>'+cin(p+'qtd','int',0,'Nº de lotes')+'</td><td>'+cin(p+'preco','money',0,'Preço por m²')+'</td></tr>'}).join('');
+  return h+'<div class="sec"><h3>Áreas</h3><div class="grid">'+fld('exp.areaResort','Área ocupada pelo hotel','num',{unit:'m²',dec:0})+out('expArea','Área bruta da expansão','Área edificável − área do hotel.')+fld('exp.comuns','Vias, verdes e institucionais','pct',{dec:0,hint:'% da área bruta.'})+out('expVend','Área vendável')+'</div></div>'+
+  '<div class="sec"><h3>Lotes</h3><div class="scroll"><table class="tbl"><thead><tr><th>Tipo</th><th>Lote médio (m²)</th><th>Nº de lotes</th><th>Preço hoje (R$/m²)</th></tr></thead><tbody>'+lt+'</tbody></table></div><div class="grid" style="margin-top:12px">'+out('expLotes','Total de lotes')+out('expVgv','VGV dos lotes (hoje)')+'</div></div>'+
+  '<div class="sec"><h3>Urbanização e venda</h3><div class="grid">'+fld('exp.urb','Urbanização','money',{dec:0,unit:'R$',hint:'R$/m² de área bruta.'})+fld('exp.proj','Projetos e licenças','pct',{dec:1,hint:'% da urbanização.'})+fld('exp.cont','Contingência','pct',{dec:1,hint:'% da urbanização.'})+
+  fld('exp.com','Comissão','pct',{dec:1})+fld('exp.mkt','Marketing e stand','pct',{dec:1})+fld('exp.ret','RET','pct',{dec:1,hint:'% do recebido.'})+fld('exp.dist','Distrato e inadimplência','pct',{dec:1})+
+  fld('exp.ent','Entrada','pct',{dec:0})+fld('exp.prazo','Prazo do saldo','int',{unit:'anos',dec:0})+fld('exp.juros','Juros sobre o saldo','pct',{unit:'% a.a. + IPCA',dec:1})+'</div></div>'+
+  '<div class="sec"><h3>Vendas de lotes (% por ano)</h3>'+curvaTbl('exp.vendas')+'<p class="row-note">Soma: <b data-out="exV"></b>.</p></div>'+
+  '<div class="sec"><h3>Obra de urbanização (% por ano)</h3>'+curvaTbl('exp.obra')+'<p class="row-note">Soma: <b data-out="exO"></b>.</p></div>'+
+  '<details class="sec"><summary style="cursor:pointer;font-weight:700">Fase 2 (opcional): casas prontas e residências com marca</summary><div class="grid" style="margin-top:12px">'+
+  fld('exp.casasPct','Lotes vendidos com casa pronta','pct',{dec:0})+fld('exp.casaArea.0','Casa no lote premium','num',{unit:'m²',dec:0})+fld('exp.casaArea.1','Casa no lote padrão','num',{unit:'m²',dec:0})+fld('exp.casaArea.2','Casa no lote compacto','num',{unit:'m²',dec:0})+
+  fld('exp.casaPreco','Preço da casa, sem o lote','money',{dec:0,hint:'R$/m² construído.'})+fld('exp.casaCusto','Custo de obra da casa','money',{dec:0,hint:'R$/m².'})+fld('exp.casaProj','Projetos e contingência da casa','pct',{dec:1})+fld('exp.casaMkt','Marketing adicional da casa','pct',{dec:1})+'</div>'+
+  '<div class="sel" style="margin-top:14px">'+seg('Trocar os lotes compactos por residências com marca?','res',E.resOn?'1':'0',[['0','Não'],['1','Sim']])+'</div>'+
+  (E.resOn?'<div class="grid" style="margin-top:12px">'+fld('exp.resN','Residências','int',{dec:0,unit:'un.'})+fld('exp.resArea','Área privativa média','num',{unit:'m²',dec:0})+fld('exp.resPreco','Preço','money',{dec:0,hint:'R$/m² privativo.'})+
+  fld('exp.resFator','Área construída ÷ privativa','num',{dec:2})+fld('exp.resCusto','Custo de obra','money',{dec:0,hint:'R$/m² construído.'})+fld('exp.resProj','Projetos e contingência','pct',{dec:1})+fld('exp.resCom','Comissão','pct',{dec:1})+fld('exp.resMkt','Marketing','pct',{dec:1})+
+  fld('exp.resTrib','Tributos sobre o recebido','pct',{dec:1})+fld('exp.resDist','Distrato e inadimplência','pct',{dec:1})+'</div><p class="row-note" style="margin-top:12px">Vendas das residências (% por ano)</p>'+curvaTbl('exp.resVendas')+'<p class="row-note">Obra das residências (% por ano)</p>'+curvaTbl('exp.resObra'):'')+'</details>'}
+
+function s7(){var D=S.div,on=D.pct>0,h='<h2>Financiamento</h2><p class="lead">Dívida de longo prazo para a implantação: um percentual do terreno + investimento, desembolsado ano a ano (uma tranche por ano), com carência e amortização. Deixe 0% para estudar só com capital próprio.</p>'+
+  '<div class="grid">'+fld('div.pct','Parcela do terreno + investimento financiada','pct',{dec:1,hint:'0% = sem dívida.'})+(on?'</div><div class="sel" style="margin-top:14px">'+seg('Moeda da dívida','dm',D.moeda,[['brl','Reais'],['usd','Dólar']])+'</div><div class="grid" style="margin-top:12px">'+
+  fld('div.juros','Juros','pct',{unit:'% a.a.',dec:2,hint:D.moeda==='usd'?'Em dólar.':'Em reais.'})+fld('div.ultimo','Último ano de desembolso','int',{dec:0,hint:'Normalmente o último ano da implantação.'})+fld('div.car','Carência de cada tranche','int',{unit:'anos',dec:0,hint:'Contada do desembolso.'})+
+  fld('div.prazo','Amortização de cada tranche','int',{unit:'anos',dec:0,hint:'Após a carência. O saldo que sobrar é quitado na venda, no último ano.'})+
+  fld('div.cap','Juros durante a obra','sel',{opts:[['1','Capitalizados no saldo'],['0','Pagos todo ano']]})+fld('div.sweep','Amortização extra com o caixa das vendas','pct',{dec:0,hint:'Só nos cenários de multipropriedade (cash sweep).'})+
+  fld('div.fee','Taxa de captação','pct',{dec:1,hint:'% do valor desembolsado.'})+fld('div.gu','IR sobre juros remetidos (gross-up)','pct',{dec:1,hint:'Quando o credor é estrangeiro. 0% se nacional.'})+out('divEst','Dívida contratada (renda base)')+'</div>':'</div>')}
+
+/* ---------- gráficos ---------- */
+function nice(max,min){var span=(max-min)||1,raw=span/4,mag=Math.pow(10,Math.floor(Math.log10(raw))),n=raw/mag,st=(n<1.5?1:n<3?2:n<7?5:10)*mag;
+  var lo=Math.floor(min/st)*st,hi=Math.ceil(max/st)*st,t=[];for(var v=lo;v<=hi+st/2;v+=st)t.push(v);return {lo:lo,hi:hi,t:t}}
+function ylab(v){var a=Math.abs(v);return (v<0?'−':'')+(a>=1e9?(a/1e9).toLocaleString('pt-BR',{maximumFractionDigits:1})+' bi':a>=1e6?(a/1e6).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mi':a>=1e3?nf0.format(a/1e3)+' mil':nf0.format(a))}
+function chartBars(bars,line,labels,label){var W=760,h=260,L=58,R=14,T=12,B=30,n=labels.length,all=bars.concat(line||[]).concat([0]);
+  var sc=nice(Math.max.apply(null,all),Math.min.apply(null,all));var bw=(W-L-R)/n;
+  function X(i){return L+bw*(i+0.5)}function Y(v){return T+(h-T-B)*(1-(v-sc.lo)/(sc.hi-sc.lo))}
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+h+'" role="img" aria-label="'+esc(label)+'">';
+  sc.t.forEach(function(v){s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)" stroke-width="'+(v===0?1.6:0.6)+'"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+ylab(v)+'</text>'});
+  bars.forEach(function(v,i){var y0=Y(0),y1=Y(v);s+='<rect x="'+(X(i)-bw*0.32)+'" width="'+(bw*0.64)+'" y="'+Math.min(y0,y1)+'" height="'+Math.max(1,Math.abs(y1-y0))+'" fill="'+(v<0?'var(--c3)':'var(--c2)')+'"><title>'+labels[i]+': '+ylab(v)+'</title></rect>';
+    s+='<text x="'+X(i)+'" y="'+(h-10)+'" text-anchor="middle">'+labels[i]+'</text>'});
+  if(line){var pts=line.map(function(v,i){return X(i).toFixed(1)+','+Y(v).toFixed(1)});s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--c1)" stroke-width="2.2"/>';
+    line.forEach(function(v,i){s+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="3" fill="var(--c1)"/>'})}
+  return s+'</svg>'}
+
+/* ---------- resultado ---------- */
+function s8(){var vd=veredito(),pend=cache.pend,h='<h2>Resultado</h2><div class="verdict '+vd.c+'"><h3>'+esc(vd.h)+'</h3><div>'+esc(vd.t)+'</div></div>';
+  if(pend.length)h+='<div class="sec" style="margin-top:0"><h3>Pendências e observações</h3><ul class="issues">'+pend.map(function(x){return '<li><span class="chip '+(x.sev==='imp'?'bad':'warn')+'">'+(x.sev==='imp'?'impede':'atenção')+'</span><span>'+esc(x.m)+' <button type="button" data-go="'+x.st+'">ir para '+STEPS[x.st]+'</button></span></li>'}).join('')+'</ul></div>';
+  var r=cache.r;if(!r||!(S.chaves>0)||!(cache.d.diariaMedia>0))return h+'<p class="row-note">Preencha hospedagem, investimento e operação para ver os números.</p>';
+  var u=USD(),cur=u?'US$':'R$',fm=function(v){return money(v,u)},cens=['c1b','c1s'].concat(S.mp.on?['c2a','c2b']:[]);
+  h+='<div class="stick" role="region" aria-label="Cenário em análise"><div class="stick-t">Cenário em análise</div><div class="stick-in"><div class="sg"><span>Cenário</span><div class="seg" role="group" aria-label="Cenário">'+cens.map(function(k){return '<button type="button" data-cen="'+k+'" aria-pressed="'+(S.sel.cen===k)+'">'+NOMEC[k]+'</button>'}).join('')+'</div></div>'+
+   (S.exp.on?'<div class="sg"><span>Expansão</span><div class="seg" role="group" aria-label="Expansão">'+[['0','Sem'],['1','Com']].map(function(x){return '<button type="button" data-sx="'+x[0]+'" aria-pressed="'+((S.sel.exp?'1':'0')===x[0])+'">'+x[1]+'</button>'}).join('')+'</div></div>':'')+
+   (S.div.pct>0?'<div class="sg"><span>Dívida</span><div class="seg" role="group" aria-label="Dívida">'+[['0','Sem'],['1','Com']].map(function(x){return '<button type="button" data-sd="'+x[0]+'" aria-pressed="'+((S.sel.div?'1':'0')===x[0])+'">'+x[1]+'</button>'}).join('')+'</div></div>':'')+'</div></div>';
+  var a=ativo(),sc=a.sc,ind=a.ind,ae=r.anoEstab,isM=sc.id==='c2a'||sc.id==='c2b';
+  h+='<div class="sec"><div class="cards">'+
+   card('Investimento total',mi(r.investimento),'Terreno + CAPEX corrigido pela inflação'+(u?' · '+money(r.investimentoU,true):'')+'.')+
+   card('CAPEX por chave',mi(r.d.capex/S.chaves),'Em valores de hoje, sem o terreno.')+
+   card('Diária e ocupação '+ae,brl(sc.diariaEstab)+' · '+pc(sc.occEstab,0),'Ano estabilizado, diária já corrigida.')+
+   card('NOI '+ae,mi(sc.noiEstab),'Resultado operacional do hotel'+(isM?' retido ('+num(sc.retidas)+' UH)':'')+', antes do IR.')+
+   card('Resultado mensal '+ae,mi(sc.mensalEstab),'Após os impostos da empresa'+(u?' · '+money(sc.mensalEstab/r.fx[r.stab],true):'')+'.')+
+   (sc.rend!=null?card('Rendimento anual',pc(sc.rend,1),'Resultado anual ÷ investimento. O "aluguel" que o hotel paga.'):card('VGV das cotas',mi(sc.vgv),num(sc.cotas)+' cotas vendidas, com correção.'))+
+   card('TIR do projeto',pc(ind.tirProj,1)+' a.a.','Em reais nominais, sem dívida, antes dos impostos do investidor.')+
+   card('TIR do investidor',pc(ind.tir,1)+' a.a.',(u?'Em dólar, após IR na remessa':'Em reais, após IR na venda')+(S.sel.div&&S.div.pct>0?', com dívida':'')+'.',ind.tir!=null&&ind.tir<S.macro.taxaDesc?'neg':'')+
+   card('Múltiplo do capital',xx(ind.mult),'Quanto volta para cada '+(u?'dólar':'real')+' investido.')+
+   card('Lucro do investidor',fm(ind.lucro),'Soma do que entra menos o que sai, em '+cur+'.')+
+   card('VPL',fm(ind.vpl),'Valor hoje acima da TMA de '+pc(S.macro.taxaDesc,1)+'.',ind.vpl<0?'neg':'')+
+   card('Capital máximo exposto',fm(ind.capMax),'Maior saldo negativo acumulado do investidor.')+'</div></div>';
+  var lab=r.civ.slice(1).map(String),fl=ind.fluxo.slice(1),cm=ind.cum.slice(1);
+  h+='<div class="sec"><h3>Fluxo do investidor por ano ('+cur+')</h3>'+chartBars(fl,cm,lab.slice(0,fl.length),'Fluxo anual e acumulado do investidor')+
+   '<div class="legend"><span><i style="background:var(--c2)"></i>Entrada no ano</span><span><i style="background:var(--c3)"></i>Saída no ano</span><span><i style="background:var(--c1)"></i>Acumulado</span></div>'+
+   (sc.id==='c2a'&&!(S.sel.exp&&S.exp.on)?'<p class="row-note">No 2A o estudo termina no ano '+(S.macro.impl+6)+', quando entra a última parcela das cotas: não há hotel para vender.</p>':'')+'</div>';
+  // comparação
+  var dv=S.div.pct>0;h+='<div class="sec"><h3>Comparação dos cenários</h3><div class="scroll"><table class="tbl"><thead><tr><th>Cenário</th><th>NOI '+ae+'</th><th>TIR projeto</th><th>TIR investidor</th><th>Múltiplo</th><th>Lucro ('+cur+')</th>'+(dv?'<th>TIR com dívida</th><th>DSCR mín.</th>':'')+'</tr></thead><tbody>'+
+   cens.map(function(k){var c=r.sc[k],b=(S.sel.exp&&S.exp.on)?c.com:c.sem;return '<tr'+(k===S.sel.cen?' style="font-weight:700"':'')+'><td>'+NOMEC[k]+'</td><td>'+(Math.abs(c.noiEstab)>0.5?mi(c.noiEstab):'—')+'</td><td>'+pc(b.tirProj,1)+'</td><td>'+pc(b.tirInv,1)+'</td><td>'+xx(b.mult)+'</td><td>'+fm(b.lucro)+'</td>'+(dv?'<td>'+pc(c.div.tir,1)+'</td><td>'+xx(c.div.dscrMin)+'</td>':'')+'</tr>'}).join('')+
+   '</tbody></table></div><p class="row-note">'+(S.exp.on?(S.sel.exp?'Com':'Sem')+' a expansão de lotes. ':'')+(dv?'A dívida é calculada sempre com a expansão ligada quando ela existe.':'')+'</p></div>';
+  // financiamento
+  if(dv){var D=sc.div,du=S.div.moeda==='usd',f2=function(v){return money(v,du)},c1=!isM;
+   h+='<div class="sec"><h3>Financiamento — '+NOMEC[sc.id]+'</h3><div class="two"><div class="who"><h4>Dívida</h4><dl>'+
+    [['Dívida contratada',f2(D.contratada)],['Saldo máximo, com juros da obra',f2(D.saldoMax)],['Dívida ÷ custo total (LTC)',pc(D.ltc,1)],c1?['Saldo máx. ÷ valor do hotel (LTV)',pc(D.ltv,1)]:null,c1?['Debt yield ('+ae+')',pc(D.dy,1)]:null,
+     ['Cobertura mínima da dívida (DSCR)',xx(D.dscrMin)],['Cobertura média',xx(D.dscrMed)],c1?['Cobertura mínima só do hotel',xx(D.dscrHotel)]:null,c1?['Ocupação de equilíbrio em '+ae,pc(D.ocupEq,1)]:null].filter(Boolean).map(function(x){return '<dt>'+x[0]+'</dt><dd>'+x[1]+'</dd>'}).join('')+'</dl></div>'+
+    '<div class="who"><h4>Investidor</h4><dl>'+[['TIR sem dívida',pc(sc.com.tirInv,1)],['TIR com dívida',pc(D.tir,1)],['Múltiplo com dívida',xx(D.mult)],['Capital próprio máximo',fm(D.capMax)],['VPL com dívida',fm(D.vpl)],['Payback',D.payback?String(D.payback):'depois de '+(S.macro.ano1+r.H-1)],['Lucro com dívida',fm(D.lucro)]].map(function(x){return '<dt>'+x[0]+'</dt><dd>'+x[1]+'</dd>'}).join('')+'</dl></div></div>'+
+    '<p class="row-note">DSCR = caixa do ano depois dos impostos ÷ parcela da dívida. Abaixo de 1,20× o banco costuma exigir conta reserva; abaixo de 1,00× o caixa não paga a parcela.</p>'+
+    '<h3 style="margin-top:16px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.16em">Saldo da dívida ('+(du?'US$':'R$')+')</h3>'+chartBars(D.saldo.slice(1),null,lab,'Saldo devedor por ano')+'</div>'}
+  // expansão
+  if(S.exp.on){var e=r.exp;h+='<div class="sec"><h3>Expansão de lotes</h3><div class="cards">'+card('Lotes',num(e.lotes),num(e.areaBruta/10000,1)+' ha brutos, '+num(e.areaVend/10000,1)+' ha vendáveis.')+card('VGV nominal',mi(e.vgv),'Lotes'+(e.vgvCasas?', casas':'')+(e.vgvRes?', residências':'')+', com correção.')+
+   card('Resultado líquido',mi(e.resultado),pc(e.margem,1)+' do VGV, depois de obra, venda e impostos.')+card('Exposição máxima',mi(e.expMax),'Maior caixa negativo acumulado da expansão.')+'</div></div>'}
+  // sensibilidade e estresse
+  h+=estresseHtml();
+  if(u)h+=sensHtml();
+  h+='<p class="row-note" style="margin-top:18px">Estudo calculado por regras fixas (as mesmas da planilha HOTEL-EVF), sem inteligência artificial nos números. Projeções não são garantia de resultado. Confirme tributos com o contador e números de operação com uma operadora.</p>';
+  return h}
+function card(l,v,s,c){return '<div class="card"><span>'+l+'</span><b class="'+(c||'')+'">'+v+'</b><small>'+s+'</small></div>'}
+
+var STRESS=[['Caso-base',function(s){}],['Diária média 15% menor',function(s){s.tip.forEach(function(t){t.diaria*=0.85})}],['Ocupação estabilizada 10 pontos menor',function(s){s.op.occ[0]=Math.max(0,s.op.occ[0]-0.10)}],
+ ['Custo de obra 15% maior',function(s){s.cub*=1.15}],['Real perde 2% a.a. a mais',function(s){s.macro.desv+=0.02}],['Juros da dívida +2 pontos',function(s){s.div.juros+=0.02}],
+ ['Combinado: diária −10%, ocupação −6 pontos, obra +10%, câmbio +2% a.a.',function(s){s.tip.forEach(function(t){t.diaria*=0.9});s.op.occ[0]=Math.max(0,s.op.occ[0]-0.06);s.cub*=1.10;s.macro.desv+=0.02}]];
+function estresseHtml(){var u=USD(),dv=S.div.pct>0,mp=S.mp.on,cx=S.exp.on&&S.sel.exp;
+  var rows=STRESS.filter(function(x,i){return (u||i!==4)&&(dv||i!==5)});
+  var cols=[['TIR investidor — renda base',function(r){var c=r.sc.c1b;return pc((cx?c.com:c.sem).tirInv,1)}]];
+  if(dv)cols.push(['TIR com dívida',function(r){return pc(r.sc.c1b.div.tir,1)}],['DSCR mín.',function(r){return xx(r.sc.c1b.div.dscrMin)}],['DSCR só do hotel',function(r){return xx(r.sc.c1b.div.dscrHotel)}]);
+  if(mp){cols.push(['2A — TIR'+(dv?' com dívida':''),function(r){var c=r.sc.c2a;return pc(dv?c.div.tir:(cx?c.com:c.sem).tirInv,1)}],['2B — TIR'+(dv?' com dívida':''),function(r){var c=r.sc.c2b;return pc(dv?c.div.tir:(cx?c.com:c.sem).tirInv,1)}])}
+  var body=rows.map(function(x){var s=clone(S);x[1](s);var r;try{r=M.calcular(s)}catch(e){return ''}return '<tr><td style="min-width:240px;text-align:left">'+esc(x[0])+'</td>'+cols.map(function(c){return '<td>'+c[1](r)+'</td>'}).join('')+'</tr>'}).join('');
+  return '<div class="sec"><h3>Teste de estresse</h3><div class="scroll"><table class="tbl"><thead><tr><th>Choque</th>'+cols.map(function(c){return '<th>'+esc(c[0])+'</th>'}).join('')+'</tr></thead><tbody>'+body+'</tbody></table></div><p class="row-note">Cada linha recalcula o estudo inteiro com a premissa alterada. Ocupação e diária mexem no cenário Base.</p></div>'}
+function sensHtml(){var dvs=[-0.02,0,0.02,0.04],cens=['c1b','c1s'].concat(S.mp.on?['c2a','c2b']:[]),cx=S.exp.on&&S.sel.exp,rs=dvs.map(function(v){var s=clone(S);s.macro.desv=S.macro.desv+v;return M.calcular(s)});
+  return '<div class="sec"><h3>Câmbio: TIR do investidor em dólar</h3><div class="scroll"><table class="tbl"><thead><tr><th>Cenário · desvalorização extra do real ao ano</th>'+dvs.map(function(v){return '<th>'+(v>0?'+':'')+pc(v,0)+'</th>'}).join('')+'</tr></thead><tbody>'+
+   cens.map(function(k){return '<tr><td>'+NOMEC[k]+'</td>'+rs.map(function(r){var c=r.sc[k];return '<td>'+pc((cx?c.com:c.sem).tirInv,1)+'</td>'}).join('')+'</tr>'}).join('')+
+   '<tr><td>Câmbio no último ano (R$/US$)</td>'+rs.map(function(r){return '<td>'+num(r.fx[r.H],2)+'</td>'}).join('')+'</tr></tbody></table></div><p class="row-note">Sem dívida. 0% = câmbio pela diferença de inflação entre Brasil e EUA, somada à desvalorização já informada.</p></div>'}
+
+/* ---------- montagem ---------- */
+var BUILD=[s0,s1,s2,s3,s4,s5,s6,s7,s8];
+function render(keep){recompute();var y=window.scrollY;
+  $('#app').innerHTML='<header class="hdr"><div class="hdr-in"><div class="hdr-row"><div class="brandrow"><span class="logo" role="img" aria-label="V.S."></span><span class="wm"><span>Ecossistema</span><b>Victor Silvério™</b></span></div>'+
+   '<div class="top-actions"><button class="btn" data-act="theme" type="button">Tema</button></div></div>'+
+   '<div class="brand">Estudo de viabilidade hoteleira</div><input class="title-in" id="title" aria-label="Nome do estudo" value="'+esc(S.nome)+'"></div></header><div class="wrap">'+
+   '<div class="layout">'+stepsHtml()+'<main class="panel" id="panel">'+BUILD[step]()+(step<8?'<div class="nav"><button class="btn" data-go="'+Math.max(0,step-1)+'" type="button"'+(step===0?' disabled':'')+'>← Voltar</button><button class="btn primary" data-go="'+(step+1)+'" type="button">'+(step===7?'Ver resultado':'Continuar')+' →</button></div>':'')+'</main></div></div><div class="bar" id="bar"></div>';
+  refreshOuts();bar();if(LOCK)lockUI();window.scrollTo(0,keep?y:0)}
+function lockUI(){$$('#app input,#app select,#app textarea').forEach(function(e){e.disabled=true});var t=$('#title');if(t){t.disabled=false;t.readOnly=true}
+  $$('[data-act="copy"],[data-act="exemplo"],[data-act="zero"],[data-act="import"],[data-act^="add"],[data-del],.banner').forEach(function(e){e.remove()});
+  $$('textarea.json').forEach(function(e){var c=e.closest('.sec');if(c)c.remove()});
+  $$('[data-mi],[data-mp],[data-ex],[data-res],[data-dm]').forEach(function(e){e.disabled=true});
+  if(!$('.lock-note')){var w=$('.wrap'),n=document.createElement('div');n.className='lock-note';n.innerHTML='<b>Versão para consulta.</b> Os números do estudo estão travados. Use os botões de cenário para ver como o resultado muda.';w.insertBefore(n,w.firstChild)}}
+function light(){recompute();refreshOuts();bar();var s=$('.steps');if(s){var t=document.createElement('div');t.innerHTML=stepsHtml();s.replaceWith(t.firstChild)}}
+
+document.addEventListener('input',function(e){if(LOCK)return;var el=e.target;if(el.id==='title'){S.nome=el.value;save();return}var p=el.getAttribute&&el.getAttribute('data-path');if(!p)return;var ty=el.getAttribute('data-type');
+  if(ty==='sel')return;var v=ty==='txt'?el.value:parseIn(el.value,ty);sp(S,p,v);if(p==='nome'){var t=$('#title');if(t)t.value=v}S.exemplo=false;save();if(['nome','local','resp'].indexOf(p)<0&&p.slice(-2)!=='.n')light()});
+document.addEventListener('change',function(e){if(LOCK)return;var el=e.target,p=el.getAttribute&&el.getAttribute('data-path');if(!p)return;var ty=el.getAttribute('data-type');
+  if(ty==='sel'){var v=el.value;sp(S,p,/^-?\d+(\.\d+)?$/.test(v)?Number(v):v);save();render(true);return}
+  if(ty!=='txt'){el.value=fmtIn(gp(S,p),ty,+el.getAttribute('data-dec'))}if(p.slice(-2)==='.n'&&p.indexOf('tip.')===0&&step===5)render(true)});
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  if(LOCK){var okL=b.id==='go-res'||b.hasAttribute('data-go')||b.hasAttribute('data-cen')||b.hasAttribute('data-sx')||b.hasAttribute('data-sd')||b.getAttribute('data-act')==='theme';if(!okL)return}
+  if(b.id==='go-res'){step=step===8?0:8;render();return}
+  var g=b.getAttribute('data-go');if(g!=null){step=Math.min(8,Math.max(0,+g));render();return}
+  var t;
+  if((t=b.getAttribute('data-mi'))){S.macro.moedaInv=t;save();render(true);return}
+  if((t=b.getAttribute('data-mp'))){S.mp.on=t==='1';save();render(true);return}
+  if((t=b.getAttribute('data-ex'))){S.exp.on=t==='1';if(S.exp.on)S.sel.exp=true;save();render(true);return}
+  if((t=b.getAttribute('data-res'))){S.exp.resOn=+t;save();render(true);return}
+  if((t=b.getAttribute('data-dm'))){S.div.moeda=t;save();render(true);return}
+  if((t=b.getAttribute('data-cen'))){S.sel.cen=t;save();render(true);return}
+  if((t=b.getAttribute('data-sx'))){S.sel.exp=t==='1';save();render(true);return}
+  if((t=b.getAttribute('data-sd'))){S.sel.div=t==='1';save();render(true);return}
+  var d=b.getAttribute('data-del');if(d){var q=d.split('.'),arr=S[q[0]];if(arr.length>1){arr.splice(+q[1],1);if(q[0]==='tip'){['preco','pA','pB'].forEach(function(k){S.mp[k].splice(+q[1],1)})}}save();render(true);return}
+  var a=b.getAttribute('data-act');
+  if(a==='addtip'){S.tip.push({n:'Tipologia '+(S.tip.length+1),mix:0,a:0,fab:1.2,fcub:2.2,ffe:0,diaria:0});save();render(true)}
+  else if(a==='addcom'){S.comuns.push({n:'Novo ambiente',area:0,fcub:2}); save();render(true)}
+  else if(a==='addinf'){S.infra.push({n:'Novo item',v:0});save();render(true)}
+  else if(a==='zero'){S=vazio();step=0;save();render()}
+  else if(a==='exemplo'){S=exemploHotel();step=0;save();render()}
+  else if(a==='theme'){var r=document.documentElement,cur=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',cur==='dark'?'light':'dark')}
+  else if(a==='copy'){var txt=JSON.stringify(S),ta=$('#json');ta.value=txt;ta.select();var ok=function(){$('#jmsg').textContent='Código copiado. Cole em outro navegador usando Importar.'};
+    try{navigator.clipboard.writeText(txt).then(ok,function(){$('#jmsg').textContent='Selecione o texto da caixa e copie (Ctrl+C).'})}catch(x){$('#jmsg').textContent='Selecione o texto da caixa e copie (Ctrl+C).'}}
+  else if(a==='import'){try{var o=JSON.parse($('#json').value);if(!(o&&o.tip&&o.macro&&o.div))throw 0;S=o;S.exemplo=false;save();step=0;render()}catch(x){$('#jmsg').textContent='Código inválido. Confira se copiou o estudo inteiro.'}}});
+
+S=load()||inicial();render();
+})();
+
+</script>
+
+</body></html>

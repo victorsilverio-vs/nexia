@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { mi, pc } from "@/lib/viabilidade/formato";
+import { mi, moeda, pc } from "@/lib/viabilidade/formato";
 import { TIPOS_ESTUDO, resumir, type LinhaEstudo } from "@/lib/viabilidade/estudos";
 import { CLASSE_SELO } from "./selos";
 import { NovoEstudo } from "./novo-estudo";
@@ -26,11 +26,13 @@ export function ListaEstudos({ empreendimentoId, estudos }: { empreendimentoId: 
                   </small>
                 </div>
                 <div className={e.numeros}>
-                  <span>VGV {mi(r.vgv)}</span>
+                  <span>
+                    {r.rotuloValor} {mi(r.vgv)}
+                  </span>
                   {r.lucro != null ? (
                     <>
-                      <span>Lucro {mi(r.lucro)}</span>
-                      <span>Margem {pc(r.margem, 1)}</span>
+                      <span>Lucro {r.lucroUsd ? moeda(r.lucro, true) : mi(r.lucro)}</span>
+                      {r.margem != null ? <span>Margem {pc(r.margem, 1)}</span> : null}
                       <span>TIR {pc(r.tirA, 1)} a.a.</span>
                     </>
                   ) : null}

@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { doCampo, paraCampo } from "@/lib/viabilidade/formato";
 import e from "./viabilidade.module.css";
 
-export type TipoCampo = "money" | "num" | "int" | "pct";
+export type TipoCampo = "money" | "num" | "int" | "pct" | "ano";
 
 /** Troca um valor dentro do estudo copiando só o caminho alterado (o resto continua o mesmo objeto). */
 export function definir<T>(obj: T, caminho: string, valor: unknown): T {
@@ -82,7 +82,7 @@ export function Campo({
   const v = ler(estudo, caminho);
   const id = `f-${caminho}`;
   const u = unidade ?? (tipo === "money" ? "R$" : tipo === "pct" ? "%" : "");
-  const casas = dec ?? (tipo === "int" ? 0 : 2);
+  const casas = dec ?? (tipo === "int" || tipo === "ano" ? 0 : 2);
   return (
     <div className={e.campo}>
       <label htmlFor={id}>{rotulo}</label>

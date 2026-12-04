@@ -1,0 +1,50 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { EditorBusinessPlan, type EstudoOpcao } from "@/components/business-plan/editor-bp";
+import { BUCKET_BP, normalizar } from "@/lib/business-plan/conteudo";
+import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
+
+export const metadata: Metadata = { title: "Business plan" };
+
+const ID = /^[0-9a-f-]{36}$/i;
+
+export default async function PaginaBusinessPlan({ params }: { params: Promise<{ id: string; bpId: string }> }) {
+  const usuario = await exigirUsuarioComTermo(PAPEIS_DE_MEMBRO);
+  const { id, bpId } = await params;
+  if (!ID.test(id) || !ID.test(bpId)) notFound();
+
+  const supabase = await criarClienteServidor();
+  const [{ data: bp }, { data: emp }, { data: estudos }] = await Promise.all([
+    supabase
+      .from("business_plans")
+      .select("id, estudo_id, dados, sem_marca_dagua")
+      .eq("id", bpId)
+      .eq("empreendimento_id", id)
+      .maybeSingle(),
+    supabase.from("empreendimentos").select("nome").eq("id", id).maybeSingle(),
+    supabase.from("estudos_viabilidade").select("id, nome, tipo, dados").eq("empreendimento_id", id).order("criado_em"),
+  ]);
+  if (!bp || !emp) notFound();
+  const dados = normalizar(bp.dados, bp.id);
+  const caminhos = [dados.identidade.logo, dados.identidade.referencia].filter((x): x is string => Boolean(x));
+  const assinados = caminhos.length ? ((await supabase.storage.from(BUCKET_BP).createSignedUrls(caminhos, 3600)).data ?? []) : [];
+  const url = (c: string | null) => (c ? (assinados.find((a) => a.path === c)?.signedUrl ?? null) : null);
+
+  return (
+    <EditorBusinessPlan
+      key={bp.id}
+      bpId={bp.id}
+      empreendimentoId={id}
+      empreendimentoNome={emp.nome}
+      inicial={dados}
+      estudoInicial={bp.estudo_id}
+      estudos={(estudos ?? []) as EstudoOpcao[]}
+      semMarcaDagua={bp.sem_marca_dagua}
+      // Quem lê como membro participa do empreendimento (o RLS garante); a equipe só acompanha.
+      podeEditar={usuario.papel === "admin" || usuario.papel === "membro"}
+      ehAdmin={usuario.papel === "admin"}
+      urls={{ logo: url(dados.identidade.logo), referencia: url(dados.identidade.referencia) }}
+    />
+  );
+}
