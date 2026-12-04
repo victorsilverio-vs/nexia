@@ -108,6 +108,25 @@
   padding: 24px 16px 48px;
 }
 
+/* Discreto de propósito: o cancelamento passa por uma conversa com a equipe. */
+.rodape {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 16px 20px;
+  text-align: right;
+  font-size: 0.8rem;
+}
+
+.rodape a {
+  color: var(--cinza-700);
+  text-decoration: none;
+}
+
+.rodape a:hover {
+  text-decoration: underline;
+}
+
 @media (min-width: 640px) {
   .nomeUsuario {
     display: inline;

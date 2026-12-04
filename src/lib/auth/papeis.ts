@@ -43,6 +43,8 @@ const AREAS_RESTRITAS: { prefixo: string; papeis: readonly Papel[] }[] = [
   { prefixo: "/perfil", papeis: ["parceiro"] },
   // Acordos comerciais da própria pessoa (a equipe usa /equipe/acordos).
   { prefixo: "/acordos", papeis: ["membro", "parceiro"] },
+  // Pedido de cancelamento da própria assinatura.
+  { prefixo: "/cancelar", papeis: ["membro", "parceiro"] },
 ];
 
 function casaPrefixo(caminho: string, prefixo: string): boolean {

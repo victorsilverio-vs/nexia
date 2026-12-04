@@ -1,0 +1,74 @@
+.intro {
+  max-width: 640px;
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 640px;
+  padding: 20px;
+  background: var(--branco);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--raio-cartao);
+}
+
+.cartao h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.cartao p {
+  margin: 0;
+}
+
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.grupo legend {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.opcao {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.opcao input {
+  margin-top: 4px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.campo textarea {
+  font-weight: 400;
+}
+
+.erro {
+  color: var(--erro);
+  font-weight: 600;
+}
+
+.discreto {
+  color: var(--cinza-700);
+  font-size: 0.9rem;
+}
