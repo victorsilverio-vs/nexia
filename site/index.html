@@ -20,7 +20,21 @@
 body{margin:0;background:#0A0A0A}
 a{color:#E7BC21}a:hover{color:#F5D25A}
 .wrap{max-width:1200px;margin:0 auto;padding:0 24px;box-sizing:border-box}
+.fase-venda{display:none}
+html[data-fase="venda"] .fase-venda{display:revert}
+html[data-fase="venda"] .fase-live{display:none}
 </style>
+<script>
+/* Troca automática da página depois da live: 9/12/2026, 20h30 (Brasília), mesmo horário em que /assinar abre a oferta.
+   Prévia: ?previa=venda (ou ?previa=2026-12-11T10:00:00-03:00) e ?previa=live. */
+(function(){
+  var VIRADA=new Date("2026-12-09T20:30:00-03:00");
+  var agora=new Date(), q=new URLSearchParams(location.search).get("previa");
+  if(q==="venda") agora=VIRADA; else if(q==="live") agora=new Date(0); else if(q && !isNaN(new Date(q))) agora=new Date(q);
+  window.NEXIA_AGORA=agora;
+  if(agora>=VIRADA) document.documentElement.setAttribute("data-fase","venda");
+})();
+</script>
 </head>
 <body>
 <div style="font-family:'Red Hat Display',Arial,sans-serif;color:#0A0A0A;background:#F5F3EE">
@@ -35,7 +49,8 @@ a{color:#E7BC21}a:hover{color:#F5D25A}
 <a href="#como" style="color:#CFCBC2;text-decoration:none">Como funciona</a>
 <a href="#etapas" style="color:#CFCBC2;text-decoration:none">As 7 etapas</a>
 <a href="#duvidas" style="color:#CFCBC2;text-decoration:none">Dúvidas</a>
-<a href="#inscricao" style="background:#E7BC21;color:#0A0A0A;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:4px">Participar da live</a>
+<a class="fase-live" href="#inscricao" style="background:#E7BC21;color:#0A0A0A;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:4px">Participar da live</a>
+<a class="fase-venda" href="/assinar" style="background:#E7BC21;color:#0A0A0A;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:4px">Assinar</a>
 </nav>
 </div>
 </header>
@@ -43,11 +58,13 @@ a{color:#E7BC21}a:hover{color:#F5D25A}
 <section style="background:#0A0A0A;color:#F5F3EE;position:relative;overflow:hidden">
 <div class="wrap" style="display:flex;flex-wrap:wrap;gap:48px;align-items:center;padding-top:96px;padding-bottom:112px">
 <div style="flex:1 1 560px;min-width:0">
-<p style="margin:0 0 24px;font-size:14px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;color:#E7BC21">Live de lançamento · quarta, 9 de dezembro, 20h</p>
+<p class="fase-live" style="margin:0 0 24px;font-size:14px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;color:#E7BC21">Live de lançamento · quarta, 9 de dezembro, 20h</p>
+<p class="fase-venda" style="margin:0 0 24px;font-size:14px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;color:#E7BC21">Assessoria em desenvolvimento imobiliário</p>
 <h1 style="margin:0 0 24px;font-size:clamp(44px,6vw,80px);line-height:1.02;font-weight:700;letter-spacing:-.01em">Você não precisa incorporar sozinho.</h1>
 <p style="margin:0 0 40px;font-size:21px;line-height:1.5;color:#CFCBC2;max-width:620px">A NEXIA é a plataforma de assessoria em desenvolvimento imobiliário do Ecossistema VS, com olhar de sócio, do terreno ao resultado.</p>
 <div style="display:flex;flex-wrap:wrap;gap:16px">
-<a href="#inscricao" style="background:#E7BC21;color:#0A0A0A;text-decoration:none;font-weight:700;font-size:17px;padding:18px 28px;border-radius:4px">Quero participar da live</a>
+<a class="fase-live" href="#inscricao" style="background:#E7BC21;color:#0A0A0A;text-decoration:none;font-weight:700;font-size:17px;padding:18px 28px;border-radius:4px">Quero participar da live</a>
+<a class="fase-venda" href="#oferta" style="background:#E7BC21;color:#0A0A0A;text-decoration:none;font-weight:700;font-size:17px;padding:18px 28px;border-radius:4px">Quero assinar</a>
 <a href="#como" style="border:1.5px solid #5C5A55;color:#F5F3EE;text-decoration:none;font-weight:500;font-size:17px;padding:17px 28px;border-radius:4px">Como funciona</a>
 </div>
 <p style="margin:40px 0 0;font-size:13px;letter-spacing:.35em;text-transform:uppercase;color:#8C8880">Pessoas • Estratégia • Capital • Execução</p>
@@ -86,7 +103,8 @@ a{color:#E7BC21}a:hover{color:#F5D25A}
 
 <section id="etapas" aria-labelledby="etapas-t" style="padding:96px 0">
 <div class="wrap">
-<p style="margin:0 0 16px;font-size:14px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;color:#7A6000">Tema da live de 9/12</p>
+<p class="fase-live" style="margin:0 0 16px;font-size:14px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;color:#7A6000">Tema da live de 9/12</p>
+<p class="fase-venda" style="margin:0 0 16px;font-size:14px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;color:#7A6000">A jornada</p>
 <h2 id="etapas-t" style="margin:0 0 16px;font-size:clamp(32px,4vw,48px);line-height:1.1;max-width:900px">As 7 etapas do seu empreendimento.</h2>
 <p style="margin:0 0 48px;font-size:19px;line-height:1.5;color:#4A4740;max-width:760px">O que fazer em cada uma, como avançar com segurança e o que falta para chegar à próxima.</p>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));column-gap:64px">
@@ -142,12 +160,12 @@ a{color:#E7BC21}a:hover{color:#F5D25A}
 <div><h3 style="margin:0 0 8px;font-size:20px">Tem fidelidade?</h3><p style="margin:0;font-size:16px;line-height:1.6;color:#4A4740">Não há fidelidade na assinatura mensal. As condições de lançamento cobrem os 3 primeiros meses.</p></div>
 <div><h3 style="margin:0 0 8px;font-size:20px">A VS entra como sócia do meu projeto?</h3><p style="margin:0;font-size:16px;line-height:1.6;color:#4A4740">Pode acontecer, mas não faz parte da assinatura. Projetos com potencial são avaliados à parte, em conversa individual.</p></div>
 <div><h3 style="margin:0 0 8px;font-size:20px">Como são os encontros?</h3><p style="margin:0;font-size:16px;line-height:1.6;color:#4A4740">Online, pelo Zoom: live às quartas, 18h, e board quinzenal. As gravações ficam disponíveis na plataforma.</p></div>
-<div><h3 style="margin:0 0 8px;font-size:20px">E se eu não puder estar na live de 9/12?</h3><p style="margin:0;font-size:16px;line-height:1.6;color:#4A4740"><a href="https://chat.whatsapp.com/H298uWOEuJZ1dox3rUaKmJ" target="_blank" rel="noopener" style="color:#7A6000;font-weight:700">Entre no grupo</a> onde serão enviadas mais informações!</p></div>
+<div class="fase-live"><h3 style="margin:0 0 8px;font-size:20px">E se eu não puder estar na live de 9/12?</h3><p style="margin:0;font-size:16px;line-height:1.6;color:#4A4740"><a href="https://chat.whatsapp.com/H298uWOEuJZ1dox3rUaKmJ" target="_blank" rel="noopener" style="color:#7A6000;font-weight:700">Entre no grupo</a> onde serão enviadas mais informações!</p></div>
 </div>
 </div>
 </section>
 
-<section aria-labelledby="cta-t" style="background:#0A0A0A;color:#F5F3EE;padding:112px 0">
+<section class="fase-live" aria-labelledby="cta-t" style="background:#0A0A0A;color:#F5F3EE;padding:112px 0">
 <div class="wrap" style="display:flex;flex-wrap:wrap;gap:56px;align-items:center">
 <div style="flex:1 1 480px;min-width:0">
 <h2 id="cta-t" style="margin:0 0 24px;font-size:clamp(36px,5vw,64px);line-height:1.05">Vamos conversar sobre o seu próximo empreendimento?</h2>
@@ -169,6 +187,52 @@ a{color:#E7BC21}a:hover{color:#F5D25A}
 </div>
 </div>
 </section>
+
+<section id="oferta" class="fase-venda" aria-labelledby="oferta-t" style="background:#0A0A0A;color:#F5F3EE;padding:112px 0">
+<div class="wrap" style="display:flex;flex-wrap:wrap;gap:56px;align-items:center">
+<div style="flex:1 1 480px;min-width:0">
+<h2 id="oferta-t" style="margin:0 0 24px;font-size:clamp(36px,5vw,64px);line-height:1.05">Vamos conversar sobre o seu próximo empreendimento?</h2>
+<p style="margin:0 0 24px;font-size:20px;line-height:1.5;color:#CFCBC2;max-width:560px">Assine a NEXIA e saia da primeira reunião com o seu plano de ação pronto.</p>
+<p style="margin:0;font-size:16px;line-height:1.6;color:#8C8880">Prefere tirar uma dúvida antes? <a href="https://wa.me/5561998076095?text=Quero%20saber%20mais%20sobre%20a%20NEXIA" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a>.</p>
+</div>
+<div style="flex:1 1 380px;max-width:460px;background:#161616;border:1px solid #2A2A2A;border-radius:4px;padding:32px;box-sizing:border-box">
+<p id="of-rotulo" style="margin:0 0 12px;font-size:13px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;color:#E7BC21">Assinatura NEXIA</p>
+<p style="margin:0;line-height:1"><span id="of-preco" style="font-size:64px;font-weight:700;letter-spacing:-.02em">R$ 497</span></p>
+<p id="of-unidade" style="margin:8px 0 20px;font-size:18px;color:#CFCBC2">por mês, sem fidelidade</p>
+<p id="of-detalhe" style="margin:0 0 24px;font-size:15px;line-height:1.55;color:#CFCBC2">Plataforma, reunião de diagnóstico e plano com Victor, board quinzenal, live semanal, Academia, ferramentas e conexões.</p>
+<a href="/assinar" style="display:block;text-align:center;background:#E7BC21;color:#0A0A0A;text-decoration:none;font-weight:700;font-size:18px;padding:18px 24px;border-radius:4px">Quero assinar</a>
+<p id="of-prazo" style="margin:16px 0 0;font-size:14px;line-height:1.5;color:#8C8880">Pagamento seguro pelo Asaas.</p>
+</div>
+</div>
+</section>
+<script>
+/* Mesma agenda de src/lib/assinatura/agenda.ts (valores do Asaas). Ao mudar lá, mude aqui. */
+(function(){
+  var F=[
+    {i:"2026-12-09T20:30:00-03:00",d:50,t:745.5},
+    {i:"2026-12-10T00:00:00-03:00",d:40,t:894.6},
+    {i:"2026-12-11T00:00:00-03:00",d:30,t:1043.7},
+    {i:"2026-12-12T00:00:00-03:00",d:20,t:1192.8},
+    {i:"2026-12-13T00:00:00-03:00",d:10,t:1341.9},
+    {i:"2026-12-14T00:00:00-03:00",d:0,t:497}
+  ];
+  var agora=window.NEXIA_AGORA||new Date(), atual=null, prox=null;
+  for(var k=0;k<F.length;k++){ if(agora>=new Date(F[k].i)){atual=F[k];prox=F[k+1]||null;} }
+  if(!atual||atual.d===0) return; // antes da live não aparece; depois de 14/12 fica o preço normal do HTML
+  var brl=function(v){return v.toLocaleString("pt-BR",{style:"currency",currency:"BRL",minimumFractionDigits:2,maximumFractionDigits:2});};
+  var set=function(id,txt){var e=document.getElementById(id); if(e) e.textContent=txt;};
+  set("of-rotulo","Lançamento · "+atual.d+"% de desconto");
+  set("of-preco",brl(Math.round(atual.t/3*100)/100));
+  set("of-unidade","por mês nos 3 primeiros meses");
+  set("of-detalhe","Depois, R$ 497 por mês, sem fidelidade. Inclui plataforma, reunião de diagnóstico e plano com Victor, board quinzenal, live semanal, Academia, ferramentas e conexões.");
+  if(prox){
+    var fim=new Date(new Date(prox.i).getTime()-60000);
+    var hoje=fim.toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"})===agora.toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"});
+    var dia=hoje?"hoje":fim.toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit"});
+    set("of-prazo","Esta condição vale até "+dia+", às 23h59."+(prox.d>0?" Depois o desconto cai para "+prox.d+"%.":" Depois, preço normal."));
+  }
+})();
+</script>
 
 <footer style="background:#0A0A0A;color:#8C8880;border-top:1px solid #222">
 <div class="wrap" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;padding-top:32px;padding-bottom:40px;font-size:14px">
