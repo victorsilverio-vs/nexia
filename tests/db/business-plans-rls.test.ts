@@ -18,7 +18,7 @@ describe("business plans", () => {
     bruno = await b.criarUsuario("bruno@exemplo.com");
     await b.db.query("update public.perfis set papel = 'equipe' where id = $1", [lola]);
     const { rows } = await b.db.query<{ id: string }>(
-      "insert into public.empreendimentos (nome) values ('Ed. Ana'), ('Outro') returning id",
+      "insert into public.empreendimentos (nome, etapa_atual, business_plan_liberado) values ('Ed. Ana', 3, true), ('Outro', 3, false) returning id",
     );
     [emp, outroEmp] = rows.map((r) => r.id);
     await b.db.query("insert into public.participacoes (membro_id, empreendimento_id) values ($1, $2)", [ana, emp]);
@@ -90,5 +90,48 @@ describe("business plans", () => {
     await expect(enviar(ana, `x.png`)).rejects.toThrow(/row-level security/);
     expect((await arquivos(lola)).rows).toHaveLength(2);
     expect((await arquivos(bruno)).rows).toHaveLength(0);
+  });
+
+  it("o membro só usa o business plan na etapa 3+ e com a liberação do admin", async () => {
+    const { rows } = await criar(ana);
+    const id = rows[0].id;
+    await enviar(ana, `${id}/logo-1.png`);
+    // Admin retira a liberação: some para o membro, a equipe continua vendo.
+    await b.comoUsuario(admin, (db) =>
+      db.query("update public.empreendimentos set business_plan_liberado = false where id = $1", [emp]),
+    );
+    expect((await ver(ana)).rows).toHaveLength(0);
+    expect((await ver(lola)).rows).toHaveLength(1);
+    await expect(criar(ana)).rejects.toThrow(/row-level security/);
+    expect((await mudar(ana, id, "nome = 'sem liberação'")).affectedRows ?? 0).toBe(0);
+    expect((await arquivos(ana)).rows).toHaveLength(0);
+    await expect(enviar(ana, `${id}/logo-2.png`)).rejects.toThrow(/row-level security/);
+    // Liberado, mas de volta à etapa 2: também não.
+    await b.comoUsuario(admin, (db) =>
+      db.query("update public.empreendimentos set business_plan_liberado = true, etapa_atual = 2 where id = $1", [emp]),
+    );
+    expect((await ver(ana)).rows).toHaveLength(0);
+    await b.db.query("update public.empreendimentos set etapa_atual = 3 where id = $1", [emp]);
+    expect((await ver(ana)).rows).toHaveLength(1);
+  });
+
+  it("só o admin libera o business plan; a data e quem liberou ficam registrados", async () => {
+    await b.db.query("update public.empreendimentos set business_plan_liberado = false where id = $1", [emp]);
+    await expect(
+      b.comoUsuario(lola, (db) =>
+        db.query("update public.empreendimentos set business_plan_liberado = true where id = $1", [emp]),
+      ),
+    ).rejects.toThrow(/Só o admin/);
+    // A equipe continua mudando a etapa normalmente.
+    await b.comoUsuario(lola, (db) => db.query("update public.empreendimentos set etapa_atual = 4 where id = $1", [emp]));
+    await b.comoUsuario(admin, (db) =>
+      db.query("update public.empreendimentos set business_plan_liberado = true where id = $1", [emp]),
+    );
+    const { rows } = await b.db.query<{ business_plan_liberado_por: string; business_plan_liberado_em: string | null }>(
+      "select business_plan_liberado_por, business_plan_liberado_em from public.empreendimentos where id = $1",
+      [emp],
+    );
+    expect(rows[0].business_plan_liberado_por).toBe(admin);
+    expect(rows[0].business_plan_liberado_em).not.toBeNull();
   });
 });

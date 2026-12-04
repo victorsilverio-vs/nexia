@@ -28,6 +28,11 @@
   border-color: var(--preto);
 }
 
+.membros {
+  font-weight: 600;
+  color: var(--preto);
+}
+
 .linha span {
   color: var(--cinza-700);
   font-size: 0.95rem;
@@ -35,6 +40,15 @@
 
 .secao {
   margin: 28px 0 0;
+}
+
+.aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--cinza-700);
 }
 
 .secao h2 {

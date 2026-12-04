@@ -3,7 +3,14 @@
 import { useActionState, useState, useTransition } from "react";
 import { UFS } from "@/lib/dossie/perguntas";
 import { ETAPAS } from "@/lib/empreendimentos/do-dossie";
-import { adicionarParticipante, atualizarEmpreendimento, removerParticipante, solicitar, type Resultado } from "../acoes";
+import {
+  adicionarParticipante,
+  atualizarEmpreendimento,
+  liberarBusinessPlan,
+  removerParticipante,
+  solicitar,
+  type Resultado,
+} from "../acoes";
 import estilos from "../empreendimentos.module.css";
 
 function Mensagem({ r }: { r: Resultado | null }) {
@@ -209,6 +216,32 @@ export function BotaoRemover({ empreendimentoId, membroId, nome }: { empreendime
         }}
       >
         Remover
+      </button>
+      {erro ? <span className={estilos.erro}> {erro}</span> : null}
+    </span>
+  );
+}
+
+/** Admin libera ou retira o business plan do membro neste empreendimento. */
+export function BotaoLiberarBP({ empreendimentoId, liberado }: { empreendimentoId: string; liberado: boolean }) {
+  const [pendente, iniciar] = useTransition();
+  const [erro, setErro] = useState<string | null>(null);
+  return (
+    <span>
+      <button
+        type="button"
+        className="botao"
+        disabled={pendente}
+        onClick={() => {
+          if (liberado && !confirm("Retirar o business plan do membro? O que ele fez fica guardado; só some da tela dele."))
+            return;
+          iniciar(async () => {
+            const r = await liberarBusinessPlan(empreendimentoId, !liberado);
+            setErro(r.ok ? null : r.erro);
+          });
+        }}
+      >
+        {pendente ? "Salvando…" : liberado ? "Retirar do membro" : "Liberar para o membro"}
       </button>
       {erro ? <span className={estilos.erro}> {erro}</span> : null}
     </span>

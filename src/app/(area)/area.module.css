@@ -56,18 +56,37 @@
   color: var(--amarelo);
 }
 
+/* Menu em andares: os itens quebram de linha em vez de rolar para o lado;
+   uma linha clara separa um andar do outro. */
 .menu {
-  display: flex;
-  gap: 4px;
   max-width: 1080px;
   margin: 0 auto;
   padding: 0 8px;
-  overflow-x: auto;
+  overflow: hidden;
   border-top: 1px solid var(--cinza-800);
 }
 
+.menuItens {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 -1px;
+  padding: 0;
+  list-style: none;
+  /* Uma linha clara no fim de cada andar (a do último fica escondida). */
+  background: repeating-linear-gradient(to bottom, transparent 0 44px, rgba(245, 243, 238, 0.35) 44px 45px);
+}
+
+.menuItens li {
+  display: flex;
+  height: 45px;
+}
+
 .menu a {
-  padding: 12px 10px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  box-sizing: border-box;
   color: var(--cinza-200);
   text-decoration: none;
   font-weight: 600;

@@ -43,11 +43,13 @@ export default async function LayoutArea({ children }: { children: React.ReactNo
         </div>
         {menu.length > 1 ? (
           <nav aria-label="Principal" className={estilos.menu}>
-            {menu.map((item) => (
-              <Link key={item.href} href={item.href}>
-                {item.rotulo}
-              </Link>
-            ))}
+            <ul className={estilos.menuItens}>
+              {menu.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href}>{item.rotulo}</Link>
+                </li>
+              ))}
+            </ul>
           </nav>
         ) : null}
       </header>

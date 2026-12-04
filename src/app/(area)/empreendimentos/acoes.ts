@@ -141,3 +141,19 @@ export async function removerParticipante(empreendimentoId: string, membroId: st
   revalidatePath(`/empreendimentos/${empreendimentoId}`);
   return { ok: true };
 }
+
+/** Só o admin libera (ou retira) o business plan do membro neste empreendimento. O banco também barra. */
+export async function liberarBusinessPlan(empreendimentoId: string, liberar: boolean): Promise<Resultado> {
+  const usuario = await obterUsuarioAtual();
+  if (usuario?.papel !== "admin") return { ok: false, erro: "Só o admin libera o business plan." };
+  if (!ID.test(empreendimentoId)) return { ok: false, erro: "Empreendimento inválido." };
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase
+    .from("empreendimentos")
+    .update({ business_plan_liberado: liberar })
+    .eq("id", empreendimentoId)
+    .select("id");
+  if (error || !data?.length) return { ok: false, erro: "Não conseguimos salvar." };
+  revalidatePath(`/empreendimentos/${empreendimentoId}`);
+  return { ok: true };
+}

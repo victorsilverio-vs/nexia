@@ -17,7 +17,8 @@ import { ListaEstudos } from "@/components/viabilidade/lista-estudos";
 import { faltando, normalizar as normalizarBP } from "@/lib/business-plan/conteudo";
 import { numerosDoEstudo } from "@/lib/business-plan/numeros";
 import { COLUNAS_ESTUDO, type LinhaEstudo } from "@/lib/viabilidade/estudos";
-import { BotaoRemover, FormularioEdicao, FormularioParticipante, FormularioSolicitacao } from "./formularios";
+import { membroPodeUsar, situacaoBusinessPlan, ETAPA_MINIMA } from "@/lib/empreendimentos/ferramentas";
+import { BotaoLiberarBP, BotaoRemover, FormularioEdicao, FormularioParticipante, FormularioSolicitacao } from "./formularios";
 
 export const metadata: Metadata = { title: "Empreendimento" };
 
@@ -32,12 +33,16 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
   const supabase = await criarClienteServidor();
   const { data: emp } = await supabase
     .from("empreendimentos")
-    .select("id, nome, cidade, uf, bairro, area_terreno, tipologias, situacao_terreno, etapa_atual")
+    .select("id, nome, cidade, uf, bairro, area_terreno, tipologias, situacao_terreno, etapa_atual, business_plan_liberado")
     .eq("id", id)
     .maybeSingle();
   if (!emp) notFound();
 
   const equipeOuAdmin = podeCadastrarMembros(usuario.papel);
+  // Membro: cada ferramenta aparece na sua etapa (o RLS garante o mesmo no banco).
+  const membro = !equipeOuAdmin;
+  const verViabilidade = !membro || membroPodeUsar("viabilidade", emp.etapa_atual, emp.business_plan_liberado);
+  const verBP = !membro || membroPodeUsar("business_plan", emp.etapa_atual, emp.business_plan_liberado);
   const [{ data: participantes }, pendencias, equipe, { data: estudos }, { data: planosBP }] = await Promise.all([
     supabase.rpc("participantes_do_empreendimento", { p_empreendimento: id }),
     carregarPendencias(supabase, { abertas: true, empreendimentoId: id }),
@@ -126,15 +131,38 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
         </dl>
       </section>
 
-      <section className={estilosE.secao} id="viabilidade">
-        <h2>Estudos de viabilidade</h2>
-        <ListaEstudos empreendimentoId={id} estudos={(estudos ?? []) as LinhaEstudo[]} />
-      </section>
+      {verViabilidade ? (
+        <section className={estilosE.secao} id="viabilidade">
+          <h2>Estudos de viabilidade</h2>
+          {!membro && !membroPodeUsar("viabilidade", emp.etapa_atual, true) ? (
+            <p className={estilosE.aviso}>O membro vê esta ferramenta a partir da etapa {ETAPA_MINIMA.viabilidade}.</p>
+          ) : null}
+          <ListaEstudos empreendimentoId={id} estudos={(estudos ?? []) as LinhaEstudo[]} />
+        </section>
+      ) : null}
 
-      <section className={estilosE.secao} id="business-plan">
-        <h2>Business plan</h2>
-        <ListaBusinessPlans empreendimentoId={id} planos={listaBP} podeCriar={usuario.papel !== "equipe"} />
-      </section>
+      {verBP ? (
+        <section className={estilosE.secao} id="business-plan">
+          <h2>Business plan</h2>
+          {!membro ? (
+            <p className={estilosE.aviso}>
+              {situacaoBusinessPlan(emp.etapa_atual, emp.business_plan_liberado)}{" "}
+              {usuario.papel === "admin" ? <BotaoLiberarBP empreendimentoId={id} liberado={emp.business_plan_liberado} /> : null}
+            </p>
+          ) : null}
+          <ListaBusinessPlans empreendimentoId={id} planos={listaBP} podeCriar={usuario.papel !== "equipe"} />
+        </section>
+      ) : null}
+
+      {membro && !verViabilidade ? (
+        <section className={estilosE.secao}>
+          <h2>Ferramentas</h2>
+          <p>
+            Um passo de cada vez: o estudo de viabilidade abre na etapa {ETAPA_MINIMA.viabilidade}, e o business plan depois que a
+            viabilidade estiver acertada com a equipe.
+          </p>
+        </section>
+      ) : null}
 
       <section className={estilosE.secao}>
         <h2>Quem participa</h2>

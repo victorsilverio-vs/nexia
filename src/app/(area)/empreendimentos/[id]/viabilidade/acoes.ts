@@ -39,6 +39,7 @@ export async function criarEstudo(
     .insert({ empreendimento_id: empreendimentoId, tipo, nome: dados.nome.slice(0, 200) || "Estudo", dados })
     .select("id")
     .single();
+  if (error?.code === "42501") return { ok: false, erro: "O estudo de viabilidade abre na etapa 3. Fale com a equipe." };
   if (error || !data) return { ok: false, erro: "Não conseguimos criar o estudo. Tente de novo." };
   caminhos(empreendimentoId);
   return { ok: true, id: data.id };
