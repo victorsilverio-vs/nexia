@@ -1,0 +1,355 @@
+/* Documento do membro: identidade DELE (cores e fonte em variáveis), nada do padrão VS. */
+.documento {
+  --bp-texto: #1d2326;
+  --bp-apoio: #5b6469;
+  --bp-linha: #dfe3e5;
+  background: #fff;
+  color: var(--bp-texto);
+  font-family: var(--bp-fonte);
+  line-height: 1.6;
+  max-width: 880px;
+  margin: 0 auto;
+  border: 1px solid var(--bp-linha);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.capa {
+  background: var(--bp-p);
+  color: var(--bp-sobre-p);
+  padding: 28px 24px;
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.capaTopo,
+.capaRodape {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.logo {
+  max-height: 72px;
+  max-width: 220px;
+  object-fit: contain;
+  background: #fff;
+  padding: 8px 10px;
+  border-radius: 4px;
+}
+
+.autor {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.selo {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+  padding: 3px 8px;
+  border-radius: 3px;
+}
+
+.capaMeio h1 {
+  margin: 4px 0;
+  font-size: clamp(1.8rem, 6vw, 2.8rem);
+  line-height: 1.15;
+}
+
+.tipoDoc {
+  margin: 0;
+  display: inline-block;
+  background: var(--bp-d);
+  color: var(--bp-sobre-d);
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.local,
+.subtitulo {
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+  opacity: 0.9;
+}
+
+.capaRodape {
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.secao {
+  padding: 22px 24px 4px;
+}
+
+.secao h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 1.35rem;
+  color: var(--bp-p);
+  border-bottom: 2px solid var(--bp-d);
+  padding-bottom: 6px;
+}
+
+.num {
+  font-size: 0.85rem;
+  color: var(--bp-s);
+  font-weight: 700;
+}
+
+.secao h3 {
+  margin: 16px 0 6px;
+  font-size: 1.02rem;
+  color: var(--bp-p);
+}
+
+.secao p {
+  margin: 0 0 10px;
+}
+
+.secao ul {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+
+.confirmar {
+  background: #fff1c2;
+  color: #6b4b00;
+  font-weight: 700;
+  font-size: 0.85em;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.destaques {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+
+.destaques > div {
+  border-left: 4px solid var(--bp-d);
+  background: color-mix(in srgb, var(--bp-p) 6%, #fff);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.destaques b {
+  font-size: 1.15rem;
+  color: var(--bp-p);
+}
+
+.destaques span {
+  font-size: 0.8rem;
+  color: var(--bp-apoio);
+}
+
+.rolagem {
+  overflow-x: auto;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0 12px;
+  font-size: 0.92rem;
+}
+
+.tabela thead th {
+  background: var(--bp-p);
+  color: var(--bp-sobre-p);
+  text-align: left;
+  padding: 6px 8px;
+  font-weight: 600;
+}
+
+.tabela th[scope="row"] {
+  text-align: left;
+  font-weight: 500;
+  padding: 6px 8px;
+}
+
+.tabela td {
+  padding: 6px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--bp-linha);
+}
+
+/* Números não quebram linha ("R$ 2,16 Mi" inteiro). */
+.valor {
+  white-space: nowrap;
+}
+
+.tabela tbody th {
+  border-bottom: 1px solid var(--bp-linha);
+}
+
+.nota {
+  font-size: 0.85rem;
+  color: var(--bp-apoio);
+}
+
+.marcos {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 10px;
+  border-left: 3px solid var(--bp-d);
+}
+
+.marcos li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0 6px 14px;
+  border-bottom: 1px solid var(--bp-linha);
+  flex-wrap: wrap;
+}
+
+.marcos span {
+  color: var(--bp-apoio);
+}
+
+.equipe {
+  display: grid;
+  gap: 14px;
+}
+
+.equipe h3 {
+  margin: 0;
+}
+
+.papel {
+  color: var(--bp-s);
+  font-weight: 600;
+  margin: 0 0 4px !important;
+}
+
+.contato {
+  display: flex;
+  flex-direction: column;
+  border-left: 4px solid var(--bp-d);
+  padding: 6px 12px;
+  margin: 8px 0 12px;
+}
+
+.aviso {
+  margin: 12px 24px 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--bp-linha);
+  font-size: 0.78rem;
+  color: var(--bp-apoio);
+}
+
+.aviso p {
+  margin: 0 0 6px;
+}
+
+.rodapePagina {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 24px 14px;
+  font-size: 0.72rem;
+  color: var(--bp-apoio);
+}
+
+/* Marca d'água: discreta, clarinha, embaixo. */
+.marcaDagua {
+  color: #a9afb2;
+  letter-spacing: 0.02em;
+}
+
+@media (min-width: 720px) {
+  .capa {
+    padding: 40px 48px;
+    min-height: 520px;
+  }
+  .secao {
+    padding: 26px 48px 4px;
+  }
+  .aviso {
+    margin: 12px 48px 0;
+  }
+  .rodapePagina {
+    padding: 10px 48px 16px;
+  }
+  .equipe {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* PDF: só o documento, capa numa página, rodapé (com a marca d'água) em todas as páginas. */
+@page {
+  size: A4;
+  margin: 16mm 14mm 18mm;
+}
+
+@media print {
+  :global(html),
+  :global(body) {
+    background: #fff !important;
+  }
+  :global(body) * {
+    visibility: hidden;
+  }
+  .documento,
+  .documento * {
+    visibility: visible;
+  }
+  .documento {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    border: none;
+    border-radius: 0;
+    overflow: visible;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .capa {
+    min-height: 245mm;
+    break-after: page;
+    padding: 18mm 14mm;
+  }
+  .secao {
+    padding: 8mm 0 0;
+  }
+  .secao h2,
+  .secao h3 {
+    break-after: avoid;
+  }
+  .tabela tr,
+  .marcos li,
+  .destaques > div {
+    break-inside: avoid;
+  }
+  .rolagem {
+    overflow: visible;
+  }
+  .aviso {
+    margin: 8mm 0 0;
+  }
+  .rodapePagina {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 0;
+    background: #fff;
+  }
+}

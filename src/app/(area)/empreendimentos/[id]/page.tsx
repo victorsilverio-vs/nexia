@@ -12,7 +12,10 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "../../paginas.module.css";
 import estilosE from "../empreendimentos.module.css";
 import { CartaoConselho } from "../../conselho/cartao-empreendimento";
+import { ListaBusinessPlans } from "@/components/business-plan/lista-bp";
 import { ListaEstudos } from "@/components/viabilidade/lista-estudos";
+import { faltando, normalizar as normalizarBP } from "@/lib/business-plan/conteudo";
+import { numerosDoEstudo } from "@/lib/business-plan/numeros";
 import { COLUNAS_ESTUDO, type LinhaEstudo } from "@/lib/viabilidade/estudos";
 import { BotaoRemover, FormularioEdicao, FormularioParticipante, FormularioSolicitacao } from "./formularios";
 
@@ -35,12 +38,27 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
   if (!emp) notFound();
 
   const equipeOuAdmin = podeCadastrarMembros(usuario.papel);
-  const [{ data: participantes }, pendencias, equipe, { data: estudos }] = await Promise.all([
+  const [{ data: participantes }, pendencias, equipe, { data: estudos }, { data: planosBP }] = await Promise.all([
     supabase.rpc("participantes_do_empreendimento", { p_empreendimento: id }),
     carregarPendencias(supabase, { abertas: true, empreendimentoId: id }),
     usuario.papel === "admin" ? carregarEquipe(supabase) : Promise.resolve([]),
     supabase.from("estudos_viabilidade").select(COLUNAS_ESTUDO).eq("empreendimento_id", id).order("criado_em"),
+    supabase
+      .from("business_plans")
+      .select("id, nome, estudo_id, dados, atualizado_em")
+      .eq("empreendimento_id", id)
+      .order("criado_em"),
   ]);
+  const listaBP = (planosBP ?? []).map((p) => {
+    const est = (estudos ?? []).find((x) => x.id === p.estudo_id) as LinhaEstudo | undefined;
+    const n = est ? numerosDoEstudo(est.tipo, est.dados) : null;
+    return {
+      id: p.id,
+      nome: p.nome,
+      atualizado_em: p.atualizado_em,
+      faltam: faltando(normalizarBP(p.dados, p.id), Boolean(n && !n.bloqueado)).length,
+    };
+  });
   const conselho =
     usuario.papel === "admin"
       ? ((
@@ -111,6 +129,11 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
       <section className={estilosE.secao} id="viabilidade">
         <h2>Estudos de viabilidade</h2>
         <ListaEstudos empreendimentoId={id} estudos={(estudos ?? []) as LinhaEstudo[]} />
+      </section>
+
+      <section className={estilosE.secao} id="business-plan">
+        <h2>Business plan</h2>
+        <ListaBusinessPlans empreendimentoId={id} planos={listaBP} podeCriar={usuario.papel !== "equipe"} />
       </section>
 
       <section className={estilosE.secao}>

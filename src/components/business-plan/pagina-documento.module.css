@@ -1,0 +1,22 @@
+.pagina {
+  max-width: 880px;
+  margin: 0 auto;
+}
+.barra {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.dica {
+  font-size: 14px;
+  color: var(--cinza-700);
+  margin: 0 0 14px;
+}
+@media print {
+  .barra,
+  .dica {
+    display: none;
+  }
+}
