@@ -64,7 +64,10 @@ export function decidir(aviso: AvisoAsaas): Decisao {
   }
   if (!aviso.clienteId) return { acao: "ignorar", motivo: "aviso sem cliente" };
   const faixa =
-    faixaPorLinkAsaas(aviso.linkPagamento) ?? faixaDeParceiro(aviso.linkPagamento) ?? faixaDeTeste(aviso.linkPagamento);
+    faixaPorLinkAsaas(aviso.linkPagamento) ??
+    faixaDeFundador(aviso.linkPagamento) ??
+    faixaDeParceiro(aviso.linkPagamento) ??
+    faixaDeTeste(aviso.linkPagamento);
   if (!faixa || !faixa.ciclo) {
     return { acao: "ignorar", motivo: "pagamento não veio de um link da NEXIA" };
   }
@@ -87,6 +90,27 @@ export function venceEm(ciclo: CicloAssinatura, inicio: Date): Date | null {
 export function faixaDeTeste(linkId: string | null, idTeste = process.env.ASAAS_LINK_TESTE): Faixa | null {
   if (!linkId || !idTeste || linkId !== idTeste.trim()) return null;
   return { inicio: "2000-01-01T00:00:00-03:00", destino: "", rotulo: "Teste", ciclo: "mensal", parcelas: 1 };
+}
+
+/** Turma fundadora: 70% de desconto nos 3 meses do lançamento (3 × R$ 497 = R$ 1.491 → R$ 447,30). */
+export const VALOR_FUNDADOR = 447.3;
+
+/**
+ * Link da turma fundadora, enviado só aos fundadores (não aparece em /assinar). Configurado na
+ * variável ASAAS_LINK_FUNDADOR com o endereço do link ou só o id. Funciona como o lançamento:
+ * 3 meses contados do pagamento; depois, a assinatura mensal.
+ */
+export function faixaDeFundador(linkId: string | null, config = process.env.ASAAS_LINK_FUNDADOR): Faixa | null {
+  const id = config?.trim() ? (idLinkAsaas(config.trim()) ?? config.trim()) : null;
+  if (!linkId || !id || linkId !== id) return null;
+  return {
+    inicio: "2000-01-01T00:00:00-03:00",
+    destino: "",
+    rotulo: "Turma fundadora 70%",
+    ciclo: "lancamento_3m",
+    valorTotal: VALOR_FUNDADOR,
+    parcelas: 3,
+  };
 }
 
 /** Valor da Contribuição de Parceria (cláusula 6.7 do Termo de Parceria). */

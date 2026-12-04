@@ -64,6 +64,7 @@ Regras do projeto em [`CLAUDE.md`](CLAUDE.md); escopo da primeira entrega em [`d
   ignorados. A equipe acompanha em **Assinaturas**, inclusive avisos que precisam de atenção.
 - Configuração no Asaas: *Integrações → Webhooks*, URL `https://app.nexiavs.com.br/api/asaas/webhook`,
   API v3, token igual a `ASAAS_WEBHOOK_TOKEN`, eventos `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED` e `PAYMENT_OVERDUE` (atraso: com mais de 5 dias, o acesso é suspenso até o pagamento).
+- Turma fundadora: link próprio no Asaas (70% nos 3 meses, R$ 447,30 em até 3x), na variável `ASAAS_LINK_FUNDADOR`. Enviado só aos fundadores; funciona como o lançamento.
 - Lançamento: pagamento único de 3 meses. No fim, o membro precisa assinar a mensal (aviso automático: próxima fase).
 
 ## Rodar na sua máquina
