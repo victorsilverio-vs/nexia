@@ -11,6 +11,7 @@ A especificação da primeira entrega está em `docs/SPEC-MVP-1.md`. Leia antes 
 2. **Números de viabilidade saem do motor de cálculo, nunca da IA.** O motor está em `referencia/prototipo-viabilidade.html` (funções puras `simular`, `matriz27`, `irr`, `mirr`, `npv`). Ao portar, mantenha a lógica idêntica e cubra com testes que comparem resultados com o protótipo.
 3. **A plataforma funciona sem a IA.** Se a API da Anthropic falhar ou demorar, nada trava: o membro continua usando tudo, e o admin pode montar o plano à mão. Chamadas de IA rodam em segundo plano, com timeout e nova tentativa.
 4. **O membro não edita conteúdo curado.** Ele marca itens como concluídos, anexa evidências e deixa notas. Texto, prazo e ordem do plano só o admin altera.
+4b. **Um passo de cada vez.** As ferramentas aparecem para o membro conforme a etapa do empreendimento: estudo de mercado a partir da etapa 2, viabilidade a partir da 3, business plan a partir da 3 **e** depois que o admin liberar naquele empreendimento. Equipe e admin sempre veem. A regra vale no banco (`membro_pode_usar`) e na tela (`src/lib/empreendimentos/ferramentas.ts`).
 5. **LGPD e confidencialidade.** Dados de membros e empreendimentos são sigilosos. Toda tabela tem Row Level Security no Supabase. Membro só vê o que é dele ou dos empreendimentos de que participa. Consentimentos são registrados com data. Nunca registrar dados pessoais em logs.
 6. **Simples antes de bonito.** Primeiro o ciclo funcionando; cidade 3D, gamificação e marketplace vêm depois.
 

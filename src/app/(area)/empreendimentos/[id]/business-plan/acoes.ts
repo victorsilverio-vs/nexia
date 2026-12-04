@@ -47,6 +47,8 @@ export async function criarBusinessPlan(empreendimentoId: string): Promise<Resul
     .insert({ empreendimento_id: empreendimentoId, estudo_id: estudos?.[0]?.id ?? null, nome: dados.nome, dados })
     .select("id")
     .single();
+  if (error?.code === "42501")
+    return { ok: false, erro: "O business plan ainda não foi liberado para este empreendimento. Fale com a equipe." };
   if (error || !data) return { ok: false, erro: "Não conseguimos criar o business plan. Tente de novo." };
   caminhos(empreendimentoId);
   return { ok: true, id: data.id };

@@ -14,7 +14,7 @@ export default async function PaginaEmpreendimentos() {
   // RLS: o membro recebe só os dele; equipe e admin recebem todos.
   const { data } = await supabase
     .from("empreendimentos")
-    .select("id, nome, cidade, uf, etapa_atual, participacoes(count)")
+    .select("id, nome, cidade, uf, etapa_atual, participacoes(perfis(nome))")
     .order("criado_em", { ascending: false });
   const lista = data ?? [];
   const membro = usuario.papel === "membro";
@@ -28,10 +28,10 @@ export default async function PaginaEmpreendimentos() {
             <li key={e.id}>
               <Link href={`/empreendimentos/${e.id}`} className={estilosE.linha}>
                 <strong>{e.nome}</strong>
+                {!membro ? <b className={estilosE.membros}>{nomesDosMembros(e.participacoes)}</b> : null}
                 <span>
                   {[e.cidade, e.uf].filter(Boolean).join("/") || "Local a definir"}
                   {e.etapa_atual ? ` · Etapa ${e.etapa_atual}: ${ETAPAS[e.etapa_atual - 1]}` : ""}
-                  {!membro ? ` · ${(e.participacoes as unknown as { count: number }[])[0]?.count ?? 0} participante(s)` : ""}
                 </span>
               </Link>
             </li>
@@ -46,4 +46,13 @@ export default async function PaginaEmpreendimentos() {
       )}
     </>
   );
+}
+
+/** Nomes de quem participa, para o admin reconhecer o empreendimento de relance. */
+function nomesDosMembros(participacoes: unknown) {
+  const nomes = ((participacoes ?? []) as { perfis: { nome: string } | { nome: string }[] | null }[])
+    .flatMap((p) => (Array.isArray(p.perfis) ? p.perfis : p.perfis ? [p.perfis] : []))
+    .map((x) => x.nome.trim())
+    .filter(Boolean);
+  return nomes.length ? nomes.join(", ") : "Sem membro vinculado";
 }
