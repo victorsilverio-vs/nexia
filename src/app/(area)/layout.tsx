@@ -54,6 +54,11 @@ export default async function LayoutArea({ children }: { children: React.ReactNo
         ) : null}
       </header>
       <main className={estilos.conteudo}>{children}</main>
+      {usuario.papel === "membro" || usuario.papel === "parceiro" ? (
+        <footer className={estilos.rodape}>
+          <Link href="/cancelar">Pedido de cancelamento</Link>
+        </footer>
+      ) : null}
     </div>
   );
 }
