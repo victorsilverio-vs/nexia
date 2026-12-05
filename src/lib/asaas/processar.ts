@@ -1,6 +1,6 @@
 import "server-only";
 import { buscarClienteAsaas } from "./api";
-import { EVENTO_ATRASO, decidir, venceEm, type AvisoAsaas } from "./webhook";
+import { EVENTOS_DE_PAGAMENTO, EVENTO_ATRASO, decidir, venceEm, type AvisoAsaas } from "./webhook";
 import { enviarEmail } from "@/lib/email/enviar";
 import { emailPagamentoConfirmado } from "@/lib/email/modelos";
 import { normalizarWhatsapp } from "@/lib/membros/validacao";
@@ -45,22 +45,20 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
   // 2a. Cobrança vencida: marca o atraso (o acesso é suspenso depois de 5 dias; ver lib/assinatura/acesso).
   if (aviso.tipo === EVENTO_ATRASO) return registrarAtraso(db, aviso, concluir);
 
-  // 2. Interessa?
-  const decisao = decidir(aviso);
-  if (decisao.acao === "ignorar") {
-    await concluir({ resultado: `ignorado: ${decisao.motivo}` });
-    return { ok: true, resultado: decisao.motivo };
-  }
-  const { faixa } = decisao;
   const agora = new Date();
 
-  try {
-    // 3. Cliente que já tem assinatura: só registra o pagamento (2ª, 3ª parcela, mensalidade).
-    const { data: existente } = await db
+  // 2. Cliente que já tem assinatura: só registra o pagamento (2ª, 3ª parcela, mensalidade criada na virada).
+  //    Vale para qualquer cobrança dele, venha ou não de um link da NEXIA (a mensalidade não vem de link).
+  if ((EVENTOS_DE_PAGAMENTO as readonly string[]).includes(aviso.tipo) && aviso.clienteId) {
+    const { data: existente, error: erroBusca } = await db
       .from("assinaturas")
       .select("id, membro_id")
-      .eq("asaas_cliente_id", aviso.clienteId!)
+      .eq("asaas_cliente_id", aviso.clienteId)
       .maybeSingle();
+    if (erroBusca) {
+      await concluir({ erro: `falha ao buscar assinatura (${erroBusca.code})` });
+      return { ok: false, resultado: "falha ao buscar assinatura" };
+    }
     if (existente) {
       // Pagou: volta a ficar em dia. Assinatura cancelada pela equipe continua cancelada.
       await db
@@ -71,7 +69,17 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
       await concluir({ resultado: "pagamento registrado em assinatura existente", membro_id: existente.membro_id });
       return { ok: true, resultado: "pagamento registrado" };
     }
+  }
 
+  // 3. Primeiro pagamento: só os que vêm de um link da NEXIA criam conta.
+  const decisao = decidir(aviso);
+  if (decisao.acao === "ignorar") {
+    await concluir({ resultado: `ignorado: ${decisao.motivo}` });
+    return { ok: true, resultado: decisao.motivo };
+  }
+  const { faixa } = decisao;
+
+  try {
     // 4. Primeiro pagamento: quem pagou?
     const cliente = await buscarClienteAsaas(aviso.clienteId!);
     if (!cliente.email) {

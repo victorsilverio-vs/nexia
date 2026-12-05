@@ -4,12 +4,15 @@ import { enviarEmail } from "@/lib/email/enviar";
 import {
   emailDossieIncompleto,
   emailNegocioParado,
+  emailViradaLancamento,
   emailLembreteEncontro,
   emailResumoEquipe,
   emailResumoMesa,
 } from "@/lib/email/modelos";
 import { criarClienteServico } from "@/lib/supabase/servico";
 import { DIAS_PARA_ATUALIZAR } from "@/lib/negocios/regras";
+import { buscarAssinaturaAsaas, criarAssinaturaAsaas } from "@/lib/asaas/api";
+import { MENSALIDADE, horaDaVirada, primeiroVencimento } from "@/lib/assinatura/virada";
 import { agoraEmBrasilia, descreverData, janelaDoLembrete, lembretesDossieDevidos, proximaOcorrencia } from "./agenda";
 
 /** Resumos e lembrete de dossiê saem a partir desta hora (Brasília), uma vez por dia. */
@@ -163,6 +166,67 @@ async function lembretesDeNegocios(db: SupabaseClient, agora: Date, r: Relatorio
   }
 }
 
+/**
+ * Virada do lançamento: 10 dias antes do fim dos 3 meses, cria no Asaas a assinatura mensal (R$ 497) do mesmo cliente
+ * e avisa a pessoa. Reserva a linha antes de chamar o Asaas e procura assinatura já criada (mesma referência),
+ * para nunca duplicar cobrança. Erro fica registrado na assinatura e a rotina tenta de novo na hora seguinte.
+ */
+async function virarLancamentos(db: SupabaseClient, agora: Date, r: Relatorio): Promise<void> {
+  if (!process.env.ASAAS_API_KEY) return;
+  const limite = new Date(agora.getTime() + 11 * 86_400_000).toISOString();
+  const { data: lista } = await db
+    .from("assinaturas")
+    .select("id, membro_id, asaas_cliente_id, ciclo, status, vence_em, asaas_assinatura_id, virada_tentada_em")
+    .eq("ciclo", "lancamento_3m")
+    .in("status", ["ativa", "atrasada"])
+    .is("asaas_assinatura_id", null)
+    .lte("vence_em", limite)
+    .limit(100);
+  for (const a of lista ?? []) {
+    if (!horaDaVirada(a, agora)) continue;
+    const umaHoraAtras = new Date(agora.getTime() - 3_600_000).toISOString();
+    if (a.virada_tentada_em && a.virada_tentada_em > umaHoraAtras) continue;
+    const { data: reservada } = await db
+      .from("assinaturas")
+      .update({ virada_tentada_em: agora.toISOString() })
+      .eq("id", a.id)
+      .is("asaas_assinatura_id", null)
+      .or(`virada_tentada_em.is.null,virada_tentada_em.lt.${umaHoraAtras}`)
+      .select("id");
+    if (!reservada?.length) continue;
+
+    const { data: p } = await db.from("perfis").select("id, nome, email, papel").eq("id", a.membro_id).maybeSingle();
+    const parceiro = p?.papel === "parceiro";
+    const vencimento = primeiroVencimento(a.vence_em!, agora);
+    const referencia = `nexia-assinatura-${a.id}`;
+    try {
+      const id =
+        (await buscarAssinaturaAsaas(a.asaas_cliente_id, referencia)) ??
+        (await criarAssinaturaAsaas({
+          cliente: a.asaas_cliente_id,
+          valor: MENSALIDADE,
+          primeiroVencimento: vencimento,
+          descricao: parceiro ? "Contribuição de Parceria NEXIA (mensal)" : "Assinatura NEXIA (mensal)",
+          referencia,
+        }));
+      await db
+        .from("assinaturas")
+        .update({ asaas_assinatura_id: id, mensal_desde: vencimento, virada_erro: null })
+        .eq("id", a.id);
+      if (p?.email) {
+        const [ano, mes, dia] = vencimento.split("-");
+        const msg = emailViradaLancamento(p.nome ?? "", `${dia}/${mes}/${ano}`, parceiro, `${origemPublica()}/`);
+        await enviarUmaVez(db, r, { id: p.id, nome: p.nome ?? "", email: p.email }, "virada_lancamento", `virada:${a.id}`, msg);
+      }
+    } catch (e) {
+      const erro = (e instanceof Error ? e.message : "falha").slice(0, 300);
+      await db.from("assinaturas").update({ virada_erro: erro }).eq("id", a.id);
+      r.falhas++;
+      console.error("[virada] falha ao criar a assinatura mensal", { assinatura: a.id, erro });
+    }
+  }
+}
+
 async function resumosDiarios(db: SupabaseClient, data: string, r: Relatorio): Promise<void> {
   const origem = origemPublica();
   const [{ count: confirmar }, { count: pendencias }, { count: pauta }] = await Promise.all([
@@ -201,6 +265,7 @@ export async function rodarLembretes(agora = new Date()): Promise<Relatorio> {
     etapas.push(
       ["dossiê", () => lembretesDeDossie(db, agora, r)],
       ["negócios", () => lembretesDeNegocios(db, agora, r)],
+      ["virada", () => virarLancamentos(db, agora, r)],
       ["resumos", () => resumosDiarios(db, data, r)],
     );
   }

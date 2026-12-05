@@ -23,6 +23,9 @@ type Assinatura = {
   parcelas: number | null;
   iniciada_em: string;
   vence_em: string | null;
+  mensal_desde: string | null;
+  asaas_assinatura_id: string | null;
+  virada_erro: string | null;
   ultimo_pagamento_em: string | null;
   status: "ativa" | "atrasada" | "cancelada";
   atrasada_desde: string | null;
@@ -87,7 +90,7 @@ export default async function PaginaAssinaturas() {
     supabase
       .from("assinaturas")
       .select(
-        "id, membro_id, ciclo, origem, valor_total, parcelas, iniciada_em, vence_em, ultimo_pagamento_em, status, atrasada_desde, cancelada_em, perfis!assinaturas_membro_id_fkey(nome, email)",
+        "id, membro_id, ciclo, origem, valor_total, parcelas, iniciada_em, vence_em, mensal_desde, asaas_assinatura_id, virada_erro, ultimo_pagamento_em, status, atrasada_desde, cancelada_em, perfis!assinaturas_membro_id_fkey(nome, email)",
       )
       .order("iniciada_em", { ascending: false }),
     supabase
@@ -149,9 +152,19 @@ export default async function PaginaAssinaturas() {
                   </span>
                   <span className={venceLogo ? estilosEquipe.situacaoDestaque : estilosEquipe.detalhe}>
                     {a.ciclo === "lancamento_3m"
-                      ? `Condição de lançamento até ${dia(a.vence_em)}; depois, R$ 497/mês`
+                      ? a.asaas_assinatura_id && a.mensal_desde
+                        ? `Lançamento até ${dia(a.vence_em)}; mensalidade de R$ 497 criada no Asaas, 1º vencimento ${diaSimples(a.mensal_desde)}`
+                        : a.status === "cancelada"
+                          ? `Condição de lançamento até ${dia(a.vence_em)}`
+                          : `Condição de lançamento até ${dia(a.vence_em)}; depois, R$ 497/mês (a mensalidade é criada no Asaas 10 dias antes)`
                       : "Assinatura mensal"}
                   </span>
+                  {a.virada_erro && !a.asaas_assinatura_id ? (
+                    <span className={estilosEquipe.erroCampo}>
+                      Não conseguimos criar a mensalidade no Asaas ({a.virada_erro}). A plataforma tenta de novo a cada hora; se
+                      continuar, crie a assinatura no Asaas à mão.
+                    </span>
+                  ) : null}
                   {a.status !== "ativa" ? <span className={estilosEquipe.erroCampo}>{situacao(a)}</span> : null}
                 </Link>
                 <BotoesAssinatura id={a.id} status={a.status} />
