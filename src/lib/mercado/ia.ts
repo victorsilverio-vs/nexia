@@ -18,6 +18,7 @@ Regras:
 - Compare o produto recomendado pelo membro com a mediana pesquisada e diga se o preço está justificado.
 - Se o membro quis VALIDAR um produto, diga se ele se sustenta. Se quis DESCOBRIR, diga que produto a pesquisa indica e por quê.
 - Responda às perguntas do roteiro que os dados permitem; aponte as que ficaram sem resposta.
+- Se houver estudo contratado, cite a fonte e diga onde a pesquisa da plataforma confirma ou diverge dele.
 - Nada de promessa: fale em "indica", "sugere", "a confirmar".
 - Responda só com o texto da conclusão, em parágrafos curtos ou tópicos com "- ". Sem título, sem negrito. No máximo 220 palavras.`;
 
@@ -50,6 +51,7 @@ export function montarPedidoConclusao(e: EstudoMercado, empreendimento: string, 
     `projeto: ${pa.projeto ? PROJETO[pa.projeto] : "não informado"}\n` +
     (pensados.length ? `Produto a validar: ${pensados.join("; ")}\n` : "") +
     `O que imagina: ${pa.descricao}\n</ponto_de_partida>\n\n` +
+    externosTexto(e) +
     `<roteiro_calculado>\n${roteiro.join("\n")}\n</roteiro_calculado>\n\n` +
     `<regiao>\nCidade: ${e.regiao.cidade}; bairro: ${e.regiao.bairro}; raio: ${num(e.regiao.raioKm, 1)} km\n` +
     `Localização: ${e.regiao.localizacao}\nInfraestrutura: ${e.regiao.infraestrutura}\nSocioeconômico: ${e.regiao.socioeconomico}\n</regiao>\n\n` +
@@ -69,6 +71,20 @@ export function montarPedidoConclusao(e: EstudoMercado, empreendimento: string, 
       ? `<conclusao_atual>\n${e.conclusao.texto.trim()}\n</conclusao_atual>\nMelhore a conclusão mantendo os fatos dela.`
       : "Ainda não há conclusão escrita.");
   return { sistema: DIRETRIZES, usuario };
+}
+
+/** Estudos contratados conferidos pelo membro (os não conferidos não entram). */
+function externosTexto(e: EstudoMercado): string {
+  const xs = e.externos.filter((x) => x.conferido);
+  if (!xs.length) return "";
+  const t = xs
+    .map(
+      (x) =>
+        `Fonte: ${x.fonte || "não informada"} (${x.data || "data não informada"})\nProduto indicado: ${x.produtoIndicado}\n` +
+        `Perfil da região: ${x.sociodemografico}\nDemanda: ${x.demanda}\nConclusão do estudo: ${x.conclusao}`,
+    )
+    .join("\n\n");
+  return `<estudo_contratado>\n${t}\n</estudo_contratado>\n\n`;
 }
 
 export async function sugerirConclusaoIA(e: EstudoMercado, empreendimento: string, hoje: string): Promise<string> {

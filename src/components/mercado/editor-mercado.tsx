@@ -46,11 +46,13 @@ import {
   type ProdutoPensado,
   type Recomendacao,
 } from "@/lib/mercado/estudo";
-import { brl, doCampo, num, paraCampo, pc } from "@/lib/viabilidade/formato";
+import { brl, num, pc } from "@/lib/viabilidade/formato";
 import { Saida } from "@/components/viabilidade/campos";
 import { useSalvamento } from "@/components/viabilidade/estudo-base";
 import e from "@/components/viabilidade/viabilidade.module.css";
 import m from "./mercado.module.css";
+import { NumCampo, SelCampo, TextoCampo } from "./campos-mercado";
+import { AnexosPartida, EstudosContratados, PainelTarefas, pedirIA, useTarefasIA } from "./ia-mercado";
 
 export type StatusMercado = "em_elaboracao" | "enviado" | "devolvido" | "aprovado";
 
@@ -67,6 +69,8 @@ type Props = {
   hoje: string;
   /** Tipologias do cadastro do empreendimento (rótulos), para orientar o ponto de partida. */
   cadastroTipologias?: string[];
+  /** A IA está configurada no servidor (sem ela, tudo segue à mão). */
+  iaDisponivel?: boolean;
 };
 
 const ETAPAS = [
@@ -88,130 +92,6 @@ const hora = (iso: string) =>
 
 const opcoesDe = (o: Record<string, string>, vazio = "Escolha…"): [string, string][] => [["", vazio], ...Object.entries(o)];
 
-// ---------- campos (aceitam vazio: número não informado é nulo, não zero) ----------
-
-type TipoNum = "money" | "num" | "int" | "pct";
-
-function NumCampo({
-  rotulo,
-  valor,
-  aoMudar,
-  tipo = "num",
-  unidade,
-  dec,
-  dica,
-  desab,
-}: {
-  rotulo: string;
-  valor: number | null;
-  aoMudar: (v: number | null) => void;
-  tipo?: TipoNum;
-  unidade?: string;
-  dec?: number;
-  dica?: string;
-  desab: boolean;
-}) {
-  const [texto, setTexto] = useState<string | null>(null);
-  const casas = dec ?? (tipo === "int" ? 0 : 2);
-  const u = unidade ?? (tipo === "money" ? "R$" : tipo === "pct" ? "%" : "");
-  return (
-    <label className={e.campo}>
-      <span>{rotulo}</span>
-      <span className={e.entrada}>
-        {u && tipo === "money" ? <span className={e.unidade}>{u}</span> : null}
-        <input
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          disabled={desab}
-          value={texto ?? paraCampo(valor, tipo, casas)}
-          onFocus={() => setTexto(paraCampo(valor, tipo, casas))}
-          onChange={(ev) => {
-            setTexto(ev.target.value);
-            const v = ev.target.value.trim();
-            aoMudar(v === "" ? null : Math.max(0, doCampo(v, tipo)));
-          }}
-          onBlur={() => setTexto(null)}
-        />
-        {u && tipo !== "money" ? <span className={e.unidade}>{u}</span> : null}
-      </span>
-      {dica ? <span className={e.dica}>{dica}</span> : null}
-    </label>
-  );
-}
-
-function TextoCampo({
-  rotulo,
-  valor,
-  aoMudar,
-  dica,
-  linhas,
-  max = 200,
-  tipo = "text",
-  desab,
-  largo,
-}: {
-  rotulo: string;
-  valor: string;
-  aoMudar: (v: string) => void;
-  dica?: string;
-  linhas?: number;
-  max?: number;
-  tipo?: "text" | "date" | "month";
-  desab: boolean;
-  largo?: boolean;
-}) {
-  return (
-    <label className={`${e.campo} ${largo || linhas ? m.largo : ""}`}>
-      <span>{rotulo}</span>
-      {linhas ? (
-        <textarea
-          className={m.texto}
-          rows={linhas}
-          maxLength={max}
-          disabled={desab}
-          value={valor}
-          onChange={(ev) => aoMudar(ev.target.value)}
-        />
-      ) : (
-        <span className={e.entrada}>
-          <input type={tipo} maxLength={max} disabled={desab} value={valor} onChange={(ev) => aoMudar(ev.target.value)} />
-        </span>
-      )}
-      {dica ? <span className={e.dica}>{dica}</span> : null}
-    </label>
-  );
-}
-
-function SelCampo({
-  rotulo,
-  valor,
-  opcoes,
-  aoMudar,
-  desab,
-}: {
-  rotulo: string;
-  valor: string;
-  opcoes: [string, string][];
-  aoMudar: (v: string) => void;
-  desab: boolean;
-}) {
-  return (
-    <label className={e.campo}>
-      <span>{rotulo}</span>
-      <span className={e.entrada}>
-        <select value={valor} disabled={desab} onChange={(ev) => aoMudar(ev.target.value)}>
-          {opcoes.map(([v, r]) => (
-            <option key={v} value={v}>
-              {r}
-            </option>
-          ))}
-        </select>
-      </span>
-    </label>
-  );
-}
-
 const faixa = (s: Estatistica | null | undefined, f: (v: number) => string) =>
   s ? (s.n > 1 ? `${f(s.min)} a ${f(s.max)}` : f(s.min)) : "—";
 
@@ -229,6 +109,7 @@ export function EditorMercado({
   ehAdmin,
   hoje,
   cadastroTipologias = [],
+  iaDisponivel = false,
 }: Props) {
   const router = useRouter();
   const [S, setS] = useState<EstudoMercado>(inicial);
@@ -244,6 +125,17 @@ export function EditorMercado({
   const desab = !editavel;
   const salvamento = useSalvamento(estudoId, S, inicial, !editavel, salvarEstudoMercado);
   const salvandoAlgo = salvamento.pendente || salvamento.salvando;
+  const tarefas = useTarefasIA(estudoId);
+  const [pedindo, setPedindo] = useState(false);
+  const rodandoTarefa = (tipo: string, alvo: string | null = null) =>
+    tarefas.tarefas.some((t) => t.status === "rodando" && t.tipo === tipo && (alvo === null || t.alvo === alvo));
+  const pedirAIA = async (tipo: "ler_estudo" | "buscar_concorrentes", alvo: string | null, aviso: string) => {
+    setMsg(null);
+    setPedindo(true);
+    const erro = await pedirIA(estudoId, tipo, alvo, S, tarefas);
+    setPedindo(false);
+    setMsg(erro ? { ok: false, t: erro } : { ok: true, t: aviso });
+  };
 
   const calc = useMemo(() => {
     const oferta = resumoDaOferta(S.concorrentes, hoje);
@@ -371,6 +263,12 @@ export function EditorMercado({
           />
         </div>
       </div>
+      <AnexosPartida
+        estudoId={estudoId}
+        anexos={S.partida.anexos}
+        aoMudar={(f) => muda((s) => ({ ...s, partida: { ...s.partida, anexos: f(s.partida.anexos) } }))}
+        desab={desab}
+      />
       {S.partida.modo === "validar" ? (
         <div className={e.secao}>
           <h3>Produto que você quer validar</h3>
@@ -447,6 +345,21 @@ export function EditorMercado({
         Onde fica o terreno e para quem você quer vender. Dado de população e renda sempre com fonte e data (IBGE, prefeitura,
         pesquisa própria).
       </p>
+      <EstudosContratados
+        estudoId={estudoId}
+        externos={S.externos}
+        aoMudar={(f) => muda((s) => ({ ...s, externos: f(s.externos) }))}
+        desab={desab}
+        iaDisponivel={iaDisponivel}
+        lendo={(id) => pedindo || rodandoTarefa("ler_estudo", id)}
+        aoPedirLeitura={(id) =>
+          void pedirAIA(
+            "ler_estudo",
+            id,
+            "A IA começou a ler o estudo. O resultado aparece no topo desta página em 1 a 3 minutos.",
+          )
+        }
+      />
       <div className={e.secao}>
         <h3>Região</h3>
         <div className={e.grade}>
@@ -567,11 +480,41 @@ export function EditorMercado({
             >
               <summary>
                 <b>{c.nome || `Concorrente ${i + 1}`}</b>
+                {c.sugeridoPorIA ? (
+                  <span className={c.conferido ? m.seloOk : m.seloIA}>
+                    {c.conferido ? "IA · conferido" : "Sugerido pela IA · a conferir"}
+                  </span>
+                ) : null}
                 <small>{c.tipologia ? TIPOLOGIAS_MERCADO[c.tipologia] : "sem tipologia"}</small>
                 <small>{m2 ? `${brl(m2)}/m²` : "sem preço/m²"}</small>
                 {vel !== null ? <small>vende {pc(vel)} ao mês</small> : null}
               </summary>
               <div className={m.corpo}>
+                {c.sugeridoPorIA ? (
+                  <div className={m.avisoIA}>
+                    <p>
+                      A IA achou este concorrente na internet. Confira na fonte (e, se puder, no plantão ou com um corretor) área,
+                      preço e estágio. {c.conferido ? "Já conta no cálculo." : "Ele só entra no cálculo depois de conferido."}
+                    </p>
+                    {/^https?:\/\//.test(c.fonte) ? (
+                      <a href={c.fonte} target="_blank" rel="noopener noreferrer nofollow">
+                        Abrir a fonte
+                      </a>
+                    ) : null}
+                    <label className={m.conferi}>
+                      <input
+                        type="checkbox"
+                        checked={c.conferido}
+                        disabled={desab}
+                        onChange={(ev) => {
+                          const v = ev.currentTarget.checked;
+                          mudaConc(c.id, (x) => ({ ...x, conferido: v }));
+                        }}
+                      />
+                      Conferi os dados
+                    </label>
+                  </div>
+                ) : null}
                 <div className={e.grade}>
                   <TextoCampo
                     rotulo="Empreendimento"
@@ -767,7 +710,30 @@ export function EditorMercado({
           >
             + Concorrente
           </button>
+          {iaDisponivel ? (
+            <button
+              type="button"
+              className="botao"
+              disabled={pedindo || rodandoTarefa("buscar_concorrentes") || !S.regiao.cidade.trim()}
+              title={S.regiao.cidade.trim() ? undefined : "Preencha a cidade na tela Região e público."}
+              onClick={() =>
+                void pedirAIA(
+                  "buscar_concorrentes",
+                  null,
+                  "A IA começou a pesquisar na internet. Leva de 2 a 5 minutos; o resultado aparece no topo desta página.",
+                )
+              }
+            >
+              {rodandoTarefa("buscar_concorrentes") ? "A IA está pesquisando…" : "Buscar concorrentes na internet (IA)"}
+            </button>
+          ) : null}
         </div>
+      ) : null}
+      {iaDisponivel && !desab ? (
+        <p className={e.nota}>
+          A IA procura em sites de incorporadoras, portais e notícias e traz cada concorrente com o link de onde veio. Tudo chega
+          marcado &quot;a conferir&quot; e fica fora do cálculo até você conferir.
+        </p>
       ) : null}
     </>
   );
@@ -1490,6 +1456,8 @@ export function EditorMercado({
           {msg.t}
         </p>
       ) : null}
+
+      <PainelTarefas estudo={S} tarefas={tarefas} desab={desab} aoTrazer={muda} hoje={hoje} />
 
       <div className={e.layout}>
         <nav className={e.etapas} aria-label="Etapas do estudo">

@@ -118,3 +118,114 @@
 .aberta {
   color: var(--cinza-700);
 }
+
+/* ---------- IA: anexos, estudos contratados, tarefas ---------- */
+.anexos {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.anexos li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.anexos small {
+  color: var(--mudo);
+}
+.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.externo {
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-cartao);
+  background: var(--branco);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.externoTopo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.seloIA,
+.seloOk {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.seloIA {
+  background: var(--amarelo);
+  color: var(--preto);
+}
+.seloOk {
+  background: var(--suave);
+  color: var(--sucesso);
+  border: 1px solid var(--linha);
+}
+.conferi {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 600;
+}
+.avisoIA {
+  border-left: 4px solid var(--amarelo);
+  background: var(--suave);
+  padding: 10px 12px;
+  margin: 8px 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+.avisoIA p {
+  margin: 0;
+  flex-basis: 100%;
+  font-size: 14px;
+}
+.avisoIA a {
+  overflow-wrap: anywhere;
+}
+.tarefas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.tarefa {
+  border: 1px solid var(--amarelo);
+  border-radius: var(--raio-cartao);
+  background: var(--branco);
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.tarefaFalhou {
+  border-color: var(--linha);
+  background: var(--suave);
+}
+.obsIA {
+  margin: 6px 0 0;
+  color: var(--mudo);
+  white-space: pre-wrap;
+}
+.listaIA {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  columns: 2 240px;
+}

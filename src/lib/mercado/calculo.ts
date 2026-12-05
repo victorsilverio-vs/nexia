@@ -28,6 +28,9 @@ export function estatistica(valores: number[]): Estatistica | null {
 
 const positivo = (x: number | null): x is number => x !== null && x > 0;
 
+/** Concorrentes que entram nas contas: os pesquisados pela pessoa e os trazidos pela IA já conferidos. */
+export const considerados = (concorrentes: Concorrente[]) => concorrentes.filter((c) => !c.sugeridoPorIA || c.conferido);
+
 /** Preço por m² privativo da unidade pesquisada. */
 export function precoM2(c: Pick<Concorrente, "preco" | "area">): number | null {
   return positivo(c.preco) && positivo(c.area) ? c.preco / c.area : null;
@@ -92,6 +95,7 @@ export function resumoDaOferta(
   concorrentes: Concorrente[],
   hoje: string,
 ): { porTipologia: ResumoTipologia[]; geral: ResumoTipologia } {
+  concorrentes = considerados(concorrentes);
   const porTipologia = (Object.keys(TIPOLOGIAS_MERCADO) as TipologiaMercado[])
     .map((t) =>
       resumir(
@@ -108,7 +112,7 @@ export function resumoDaOferta(
 export function estoque(
   concorrentes: Concorrente[],
 ): { unidades: number; vendidas: number; disponiveis: number; vendido: number } | null {
-  const com = concorrentes.filter((c) => positivo(c.unidades) && c.vendidas !== null);
+  const com = considerados(concorrentes).filter((c) => positivo(c.unidades) && c.vendidas !== null);
   if (!com.length) return null;
   const unidades = com.reduce((s, c) => s + c.unidades!, 0);
   const vendidas = com.reduce((s, c) => s + Math.min(c.vendidas!, c.unidades!), 0);
@@ -125,6 +129,7 @@ export function pagamentoTipico(concorrentes: Concorrente[]): {
   chaves: Estatistica | null;
   nMensais: Estatistica | null;
 } {
+  concorrentes = considerados(concorrentes);
   const col = (k: keyof Pagamento) => estatistica(concorrentes.map((c) => c.pagamento[k]).filter((x): x is number => x !== null));
   return {
     entrada: col("entrada"),
@@ -170,6 +175,7 @@ export type DemandaTipologia = {
  * vender o estoque atual (meses de estoque). Sem estoque e vendas informados, a tipologia fica no fim.
  */
 export function demandaPorTipologia(concorrentes: Concorrente[], hoje: string): DemandaTipologia[] {
+  concorrentes = considerados(concorrentes);
   const lista = (Object.keys(TIPOLOGIAS_MERCADO) as TipologiaMercado[]).flatMap((t) => {
     const cs = concorrentes.filter((c) => c.tipologia === t);
     if (!cs.length) return [];
@@ -237,15 +243,23 @@ export function perguntas(e: EstudoMercado, hoje: string): Pergunta[] {
   const pag = pagamentoTipico(e.concorrentes);
   const l: Pergunta[] = [];
 
+  const externos = e.externos.filter((x) => x.conferido && (x.produtoIndicado.trim() || x.demanda.trim()));
+  const doCalculo = demanda.length
+    ? demanda
+        .slice(0, 3)
+        .map((d, i) => `${i + 1}º ${d.rotulo}: estoque vende em ${um(d.mesesDeEstoque!)} meses (${um(d.absorcao!)} un./mês)`)
+        .join("; ") + "."
+    : "";
+  const doContratado = externos
+    .map(
+      (x) =>
+        `Estudo contratado${x.fonte ? ` (${x.fonte})` : ""}: ${(x.produtoIndicado.trim() || x.demanda.trim()).slice(0, 300)}`,
+    )
+    .join(" ");
   l.push({
     id: "demanda",
     pergunta: "Qual produto tem mais demanda?",
-    resposta: demanda.length
-      ? demanda
-          .slice(0, 3)
-          .map((d, i) => `${i + 1}º ${d.rotulo}: estoque vende em ${um(d.mesesDeEstoque!)} meses (${um(d.absorcao!)} un./mês)`)
-          .join("; ") + "."
-      : null,
+    resposta: [doCalculo, doContratado].filter(Boolean).join(" ") || null,
     falta: "Anote, para cada concorrente, total de unidades, vendidas e mês de lançamento.",
     secao: 2,
   });
@@ -352,7 +366,16 @@ export function pendencias(e: EstudoMercado): Pendencia[] {
     l.push({ texto: "Dados de população e renda da região (com fonte e data).", secao: 1, grave: false });
   if (!e.publico.perfil.trim()) l.push({ texto: "Descreva o público-alvo.", secao: 1, grave: true });
 
-  const comPreco = e.concorrentes.filter((c) => precoM2(c) !== null);
+  const aConferir = e.concorrentes.filter((c) => c.sugeridoPorIA && !c.conferido).length;
+  if (aConferir)
+    l.push({
+      texto: `${aConferir} concorrente(s) trazidos pela IA a conferir: só entram nas contas depois de conferidos.`,
+      secao: 2,
+      grave: false,
+    });
+  const externosAConferir = e.externos.filter((x) => x.lidoPorIA && !x.conferido).length;
+  if (externosAConferir) l.push({ texto: "Confira o que a IA leu do estudo contratado.", secao: 1, grave: false });
+  const comPreco = considerados(e.concorrentes).filter((c) => precoM2(c) !== null);
   if (comPreco.length < MINIMO_CONCORRENTES)
     l.push({
       texto: `Pesquise ao menos ${MINIMO_CONCORRENTES} concorrentes com área e preço (hoje: ${comPreco.length}).`,

@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EditorMercado, type StatusMercado } from "@/components/mercado/editor-mercado";
 import { TIPOLOGIAS } from "@/lib/dossie/perguntas";
+import { iaConfigurada } from "@/lib/planejamento/ia";
 import { normalizar } from "@/lib/mercado/estudo";
 import { hojeEmBrasilia } from "@/lib/negocios/regras";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
 
 export const metadata: Metadata = { title: "Estudo de mercado" };
+// A leitura do estudo contratado e a busca de concorrentes pela IA rodam em segundo plano (after()).
+export const maxDuration = 300;
 
 const ID = /^[0-9a-f-]{36}$/i;
 
@@ -45,6 +48,7 @@ export default async function PaginaEstudoMercado({ params }: { params: Promise<
       ehAdmin={usuario.papel === "admin"}
       hoje={hojeEmBrasilia()}
       cadastroTipologias={cadastroTipologias}
+      iaDisponivel={iaConfigurada()}
     />
   );
 }

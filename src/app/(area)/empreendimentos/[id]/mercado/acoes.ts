@@ -12,6 +12,9 @@ import { hojeEmBrasilia } from "@/lib/negocios/regras";
 import { MODELO_IA } from "@/lib/planejamento/ia";
 import { origemDoSite } from "@/lib/site";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { criarClienteServico } from "@/lib/supabase/servico";
+import { iaConfigurada } from "@/lib/mercado/ia-pesquisa";
+import { rodarTarefaMercado } from "@/lib/mercado/tarefas";
 
 export type Resultado<T = object> = ({ ok: true } & T) | { ok: false; erro: string };
 
@@ -205,4 +208,96 @@ export async function sugerirConclusao(estudoId: string, bruto: unknown): Promis
   } catch (erro) {
     return { ok: false, erro: erro instanceof FalhaIA ? erro.message : "A sugestão falhou. Escreva à mão; nada trava." };
   }
+}
+
+// ---------- IA em segundo plano: ler o estudo contratado e buscar concorrentes ----------
+
+export type TarefaMercado = {
+  id: string;
+  tipo: "ler_estudo" | "buscar_concorrentes";
+  alvo: string | null;
+  status: "rodando" | "pronta" | "falhou";
+  resultado: unknown;
+  erro: string | null;
+  criado_em: string;
+};
+
+/** Por estudo, no máximo este número de pedidos à IA em 24 horas (custo e abuso). */
+const LIMITE_TAREFAS_DIA = 10;
+
+/**
+ * Pede à IA uma leitura ou busca. Salva antes o estudo como está na tela (a IA lê a versão atual) e roda em
+ * segundo plano; a tela acompanha com consultarTarefasMercado.
+ */
+export async function pedirIAMercado(
+  estudoId: string,
+  tipo: TarefaMercado["tipo"],
+  alvo: string | null,
+  bruto: unknown,
+): Promise<Resultado<{ tarefaId: string }>> {
+  const s = await sessao();
+  if (!s || !ID.test(estudoId) || !["ler_estudo", "buscar_concorrentes"].includes(tipo))
+    return { ok: false, erro: "Estudo não encontrado." };
+  if (!iaConfigurada()) return { ok: false, erro: "A IA não está disponível agora. Faça à mão; nada trava." };
+  const { data: pode } = await s.supabase.rpc("estudo_mercado_acesso", { p_estudo: estudoId, p_escrever: true });
+  if (!pode) return { ok: false, erro: "Este estudo não pode ser alterado agora." };
+  const salvo = await salvarEstudoMercado(estudoId, bruto);
+  if (!salvo.ok) return salvo;
+
+  const db = criarClienteServico();
+  const desde = new Date(Date.now() - 86_400_000).toISOString();
+  const { data: recentes } = await db
+    .from("tarefas_ia_mercado")
+    .select("tipo, status, criado_em")
+    .eq("estudo_id", estudoId)
+    .gte("criado_em", desde);
+  const dezMinutos = new Date(Date.now() - 600_000).toISOString();
+  if ((recentes ?? []).some((t) => t.tipo === tipo && t.status === "rodando" && t.criado_em > dezMinutos))
+    return { ok: false, erro: "A IA já está trabalhando nisso. Aguarde terminar." };
+  if ((recentes ?? []).length >= LIMITE_TAREFAS_DIA)
+    return { ok: false, erro: `Limite de ${LIMITE_TAREFAS_DIA} pedidos à IA por dia neste estudo. Tente amanhã ou faça à mão.` };
+
+  const { data, error } = await db
+    .from("tarefas_ia_mercado")
+    .insert({ estudo_id: estudoId, tipo, alvo: alvo?.slice(0, 100) ?? null, criado_por: s.usuario.id })
+    .select("id")
+    .single();
+  if (error || !data) return { ok: false, erro: "Não conseguimos pedir à IA. Tente de novo." };
+  after(() => rodarTarefaMercado(data.id));
+  return { ok: true, tarefaId: data.id };
+}
+
+/** Tarefas recentes do estudo ainda não trazidas (o RLS só devolve a quem vê o estudo). */
+export async function consultarTarefasMercado(estudoId: string): Promise<TarefaMercado[]> {
+  const s = await sessao();
+  if (!s || !ID.test(estudoId)) return [];
+  const { data } = await s.supabase
+    .from("tarefas_ia_mercado")
+    .select("id, tipo, alvo, status, resultado, erro, criado_em")
+    .eq("estudo_id", estudoId)
+    .is("aplicada_em", null)
+    .order("criado_em", { ascending: false })
+    .limit(10);
+  // Tarefa que passou de 10 minutos rodando foi interrompida pelo servidor.
+  const limite = Date.now() - 600_000;
+  return ((data ?? []) as TarefaMercado[]).map((t) =>
+    t.status === "rodando" && new Date(t.criado_em).getTime() < limite
+      ? { ...t, status: "falhou", erro: "A IA não terminou a tempo. Tente de novo ou faça à mão." }
+      : t,
+  );
+}
+
+/** O membro trouxe o resultado para o estudo (ou descartou): sai da lista de pendentes. */
+export async function encerrarTarefaMercado(estudoId: string, tarefaId: string): Promise<Resultado> {
+  const s = await sessao();
+  if (!s || !ID.test(estudoId) || !ID.test(tarefaId)) return { ok: false, erro: "Tarefa não encontrada." };
+  const { data: pode } = await s.supabase.rpc("estudo_mercado_acesso", { p_estudo: estudoId, p_escrever: true });
+  if (!pode) return { ok: false, erro: "Este estudo não pode ser alterado agora." };
+  const { error } = await criarClienteServico()
+    .from("tarefas_ia_mercado")
+    .update({ aplicada_em: new Date().toISOString() })
+    .eq("id", tarefaId)
+    .eq("estudo_id", estudoId)
+    .or(`status.neq.rodando,criado_em.lt.${new Date(Date.now() - 600_000).toISOString()}`);
+  return error ? { ok: false, erro: "Não deu certo. Tente de novo." } : { ok: true };
 }
