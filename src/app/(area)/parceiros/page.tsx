@@ -11,7 +11,8 @@ export const metadata: Metadata = { title: "Parceiros" };
 
 /** Vitrine do Hub de Parceiros: só os perfis que a equipe publicou. */
 export default async function PaginaParceiros({ searchParams }: { searchParams: Promise<{ servico?: string; uf?: string }> }) {
-  await exigirUsuarioComTermo();
+  const usuario = await exigirUsuarioComTermo();
+  const ehEquipe = usuario.papel === "admin" || usuario.papel === "equipe";
   const { servico, uf } = await searchParams;
   const servicoValido = SERVICOS_PARCEIRO.some((s) => s.valor === servico) ? servico : undefined;
   const ufValida = (UFS as readonly string[]).includes(uf ?? "") ? uf : undefined;
@@ -61,7 +62,7 @@ export default async function PaginaParceiros({ searchParams }: { searchParams: 
         <ul className={estilosParceiros.vitrine}>
           {lista.map((p) => (
             <li key={p.perfil_id}>
-              <CartaoParceiro p={p} />
+              <CartaoParceiro p={p} indicar={!ehEquipe && p.perfil_id !== usuario.id} />
             </li>
           ))}
         </ul>

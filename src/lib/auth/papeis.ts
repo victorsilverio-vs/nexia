@@ -89,6 +89,7 @@ const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean; soComAc
   { href: "/conselho", rotulo: "Conselho", soCupula: true },
   { href: "/parceiros", rotulo: "Parceiros", soPara: ["membro", "parceiro"] },
   { href: "/acordos", rotulo: "Acordos", soComAcordo: true },
+  { href: "/negocios", rotulo: "Negócios" },
   { href: "/equipe/pendencias", rotulo: "Pendências", soPara: ["equipe"] },
   { href: "/equipe", rotulo: "Membros" },
   { href: "/equipe/parceiros", rotulo: "Parceiros" },
@@ -112,9 +113,7 @@ export function menuPara(papel: Papel, opcoes: { cupula?: boolean; acordos?: boo
       (!item.soPara || item.soPara.includes(papel)) &&
       (!item.soCupula || papel !== "membro" || opcoes.cupula) &&
       (!item.soComAcordo || opcoes.acordos),
-  ).map(
-    ({ href, rotulo }) => ({ href, rotulo }),
-  );
+  ).map(({ href, rotulo }) => ({ href, rotulo }));
 }
 
 /**

@@ -85,11 +85,7 @@ export function emailCodigoAceite(codigo: string, documento: "termo" | "acordo" 
   };
 }
 
-export function emailCopiaTermo(
-  nome: string,
-  termoHtml: string,
-  titulo = "Termo de Adesão",
-): { assunto: string; html: string } {
+export function emailCopiaTermo(nome: string, termoHtml: string, titulo = "Termo de Adesão"): { assunto: string; html: string } {
   const primeiroNome = escapar(nome.trim().split(/\s+/)[0] ?? "");
   return {
     assunto: `Sua cópia do ${titulo} da NEXIA`,
@@ -109,7 +105,11 @@ export function emailPlanejamentoPublicado(nome: string, url: string, versao: nu
   return {
     assunto: revisao ? "Seu planejamento estratégico foi atualizado" : "Seu planejamento estratégico está pronto",
     html: moldura(
-      revisao ? "Planejamento atualizado" : primeiroNome ? `${primeiroNome}, seu planejamento está pronto` : "Seu planejamento está pronto",
+      revisao
+        ? "Planejamento atualizado"
+        : primeiroNome
+          ? `${primeiroNome}, seu planejamento está pronto`
+          : "Seu planejamento está pronto",
       `<p style="margin:0;line-height:1.5">${
         revisao
           ? `O Victor publicou a versão ${versao} do seu planejamento estratégico.`
@@ -151,8 +151,9 @@ export function emailDossieIncompleto(nome: string, url: string, vez: number): {
     assunto: vez >= 3 ? "Seu dossiê NEXIA ainda está esperando por você" : "Falta pouco para começar: complete seu dossiê",
     html: moldura(
       n ? `${n}, seu dossiê está esperando` : "Seu dossiê está esperando",
-      paragrafo("É pelo dossiê que o Victor monta o seu planejamento estratégico na reunião inicial. Suas respostas ficam salvas: continue de onde parou.") +
-        paragrafo("Leva uns 30 minutos e dá para fazer aos poucos."),
+      paragrafo(
+        "É pelo dossiê que o Victor monta o seu planejamento estratégico na reunião inicial. Suas respostas ficam salvas: continue de onde parou.",
+      ) + paragrafo("Leva uns 30 minutos e dá para fazer aos poucos."),
       { texto: "Continuar o dossiê", url },
       "Travou em alguma pergunta? Fale com a equipe NEXIA pelo WhatsApp.",
     ),
@@ -186,7 +187,10 @@ export function emailResumoEquipe(itens: number, url: string): { assunto: string
   };
 }
 
-export function emailResumoMesa(r: { pendencias: number; pauta: number; confirmar: number }, url: string): { assunto: string; html: string } {
+export function emailResumoMesa(
+  r: { pendencias: number; pauta: number; confirmar: number },
+  url: string,
+): { assunto: string; html: string } {
   const linhas = [
     r.pendencias ? `<li>${r.pendencias} pendência(s) na Mesa</li>` : "",
     r.pauta ? `<li>${r.pauta} dúvida(s) ou necessidade(s) na pré-pauta do Board</li>` : "",
@@ -203,7 +207,12 @@ export function emailResumoMesa(r: { pendencias: number; pauta: number; confirma
   };
 }
 
-export function emailItemDevolvido(nome: string, acao: string, comentario: string, url: string): { assunto: string; html: string } {
+export function emailItemDevolvido(
+  nome: string,
+  acao: string,
+  comentario: string,
+  url: string,
+): { assunto: string; html: string } {
   const n = primeiro(nome);
   return {
     assunto: "Um item do seu plano voltou para ajuste",
@@ -239,6 +248,41 @@ export function emailAcordoParaAceite(nome: string, url: string, versao: number)
        <p style="margin:0;line-height:1.5">Confira e, se estiver de acordo, aceite com o código que enviaremos ao seu e-mail.</p>`,
       { texto: "Ver o acordo", url },
       "Dúvidas? Fale com a equipe NEXIA pelo WhatsApp.",
+    ),
+  };
+}
+
+export function emailIndicacaoRecebida(
+  nome: string,
+  cliente: string,
+  servico: string,
+  url: string,
+): { assunto: string; html: string } {
+  const n = primeiro(nome);
+  return {
+    assunto: "Você recebeu uma indicação pela NEXIA",
+    html: moldura(
+      n ? `${n}, você recebeu uma indicação` : "Você recebeu uma indicação",
+      paragrafo(`Cliente: <strong>${escapar(cliente)}</strong>. Serviço: ${escapar(servico)}.`) +
+        paragrafo(
+          "Os dados de contato estão na plataforma. Atualize o andamento a cada 15 dias e, ao fechar, informe o valor e anexe o comprovante.",
+        ),
+      { texto: "Ver a indicação", url },
+      "O registro na plataforma é o que garante a origem do negócio para todos.",
+    ),
+  };
+}
+
+export function emailNegocioParado(nome: string, cliente: string, url: string): { assunto: string; html: string } {
+  const n = primeiro(nome);
+  return {
+    assunto: "Atualize o andamento de uma indicação NEXIA",
+    html: moldura(
+      n ? `${n}, como está essa negociação?` : "Como está essa negociação?",
+      paragrafo(`A indicação de <strong>${escapar(cliente)}</strong> está há mais de 15 dias sem atualização na plataforma.`) +
+        paragrafo("Leva um minuto: marque se está em contato, em negociação, fechado ou perdido."),
+      { texto: "Atualizar o andamento", url },
+      "O contrato pede a atualização a cada 15 dias.",
     ),
   };
 }

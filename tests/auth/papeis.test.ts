@@ -82,13 +82,13 @@ describe("ações por papel", () => {
 
 describe("menu", () => {
   it("cada papel vê só o que pode abrir", () => {
-    expect(menuPara("membro").map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/parceiros"]);
-    expect(menuPara("membro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/conselho", "/parceiros"]);
-    expect(menuPara("parceiro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/perfil", "/parceiros"]);
-    expect(menuPara("parceiro", { acordos: true }).map((i) => i.href)).toEqual(["/", "/perfil", "/parceiros", "/acordos"]);
+    expect(menuPara("membro").map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/parceiros", "/negocios"]);
+    expect(menuPara("membro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/conselho", "/parceiros", "/negocios"]);
+    expect(menuPara("parceiro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/perfil", "/parceiros", "/negocios"]);
+    expect(menuPara("parceiro", { acordos: true }).map((i) => i.href)).toEqual(["/", "/perfil", "/parceiros", "/acordos", "/negocios"]);
     expect(menuPara("membro", { acordos: true }).map((i) => i.href)).toContain("/acordos");
-    expect(menuPara("equipe").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/conselho", "/equipe/pendencias", "/equipe", "/equipe/parceiros", "/equipe/acordos", "/equipe/assinaturas", "/equipe/execucao"]);
-    expect(menuPara("admin").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/conselho", "/equipe", "/equipe/parceiros", "/equipe/acordos", "/equipe/assinaturas", "/equipe/execucao", "/mesa", "/mesa/planejamentos", "/mesa/board", "/mesa/encontros"]);
+    expect(menuPara("equipe").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/conselho", "/negocios", "/equipe/pendencias", "/equipe", "/equipe/parceiros", "/equipe/acordos", "/equipe/assinaturas", "/equipe/execucao"]);
+    expect(menuPara("admin").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/conselho", "/negocios", "/equipe", "/equipe/parceiros", "/equipe/acordos", "/equipe/assinaturas", "/equipe/execucao", "/mesa", "/mesa/planejamentos", "/mesa/board", "/mesa/encontros"]);
   });
 });
 
