@@ -21,6 +21,8 @@ import { FormularioPerfil } from "./formulario-perfil";
 import { FormularioCondicao } from "./condicao";
 import { MarcarCupula } from "./cupula";
 import { PainelAcordos } from "@/components/acordos/painel-equipe";
+import { PainelIndicacao } from "@/components/indicacoes/painel-equipe";
+import { carregarIndicacao } from "@/components/indicacoes/servidor";
 import { carregarAcordos } from "@/lib/acordos/servidor";
 
 export const metadata: Metadata = { title: "Membro" };
@@ -55,10 +57,11 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
     supabase.from("dados_contratuais").select("condicao_promocional").eq("perfil_id", id).maybeSingle(),
     supabase.from("participacoes").select("papel, empreendimentos(id, nome)").eq("membro_id", id),
   ]);
-  const [itensPlano, { data: cupula }, acordos] = await Promise.all([
+  const [itensPlano, { data: cupula }, acordos, indicacao] = await Promise.all([
     detalharItens(supabase, [perfil.id]).then((m) => m.get(perfil.id) ?? []),
     supabase.from("membros_cupula").select("perfil_id").eq("perfil_id", perfil.id).maybeSingle(),
     carregarAcordos(supabase, perfil.id),
+    carregarIndicacao(supabase, perfil.id),
   ]);
   const planoResumo = progressoPlano(itensPlano.map((i) => i.status));
   const empreendimentos = (participacoes ?? []).flatMap((p) => {
@@ -127,7 +130,11 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
                   "Ainda não aceito. O membro não consegue preencher o dossiê antes de aceitar."
                 )}
               </p>
-              <FormularioCondicao membroId={perfil.id} condicao={contratuais?.condicao_promocional ?? ""} bloqueado={Boolean(aceite)} />
+              <FormularioCondicao
+                membroId={perfil.id}
+                condicao={contratuais?.condicao_promocional ?? ""}
+                bloqueado={Boolean(aceite)}
+              />
             </section>
           ) : null}
 
@@ -135,6 +142,13 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
             <section className="cartao" id="acordos">
               <h2>Acordos comerciais</h2>
               <PainelAcordos perfilId={perfil.id} acordos={acordos} />
+            </section>
+          ) : null}
+
+          {perfil.papel === "membro" ? (
+            <section className="cartao" id="indicacao">
+              <h2>Indicação</h2>
+              <PainelIndicacao perfilId={perfil.id} dados={indicacao} />
             </section>
           ) : null}
 
@@ -165,7 +179,12 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
               <ul className={estilosEquipe.detalhe}>
                 {(["lgpd", ...TIPOS_CONSENTIMENTO.map((c) => c.tipo)] as const).map((tipo) => {
                   const v = consentimentos[tipo];
-                  const nome = { lgpd: "Política de Privacidade", conexoes: "Sugerir conexões", mapa: "NEXIA Maps", gravacao: "Gravação de reuniões" }[tipo];
+                  const nome = {
+                    lgpd: "Política de Privacidade",
+                    conexoes: "Sugerir conexões",
+                    mapa: "NEXIA Maps",
+                    gravacao: "Gravação de reuniões",
+                  }[tipo];
                   const valor = !v
                     ? "não respondido"
                     : tipo === "mapa" && v.aceito

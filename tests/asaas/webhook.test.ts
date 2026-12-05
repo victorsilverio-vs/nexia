@@ -36,6 +36,7 @@ describe("leitura do aviso", () => {
           paymentLink: "78l36cbtjrquuc7l",
           value: 248.5,
           installment: "ins_1",
+          subscription: "sub_9",
           dueDate: "2026-12-10",
         },
       }),
@@ -47,6 +48,7 @@ describe("leitura do aviso", () => {
       linkPagamento: "78l36cbtjrquuc7l",
       valor: 248.5,
       parcelamentoId: "ins_1",
+      assinaturaId: "sub_9",
       vencimento: "2026-12-10",
     });
     expect(lerAviso({ id: "e", event: "PAYMENT_OVERDUE", payment: { dueDate: "10/12/2026" } })?.vencimento).toBeNull();
@@ -195,6 +197,7 @@ describe("parceiro fundador", () => {
       linkPagamento: "todukzyb8w1lwc8m",
       valor: 447.3,
       parcelamentoId: null,
+      assinaturaId: null,
       vencimento: null,
     });
     expect(d.acao === "processar" && d.faixa.perfil).toBe("parceiro");

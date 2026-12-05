@@ -16,6 +16,8 @@ export type AvisoAsaas = {
   linkPagamento: string | null;
   valor: number | null;
   parcelamentoId: string | null;
+  /** Assinatura recorrente do Asaas a que a cobrança pertence (link mensal ou mensalidade criada na virada). */
+  assinaturaId: string | null;
   /** Vencimento da cobrança (AAAA-MM-DD). */
   vencimento: string | null;
 };
@@ -48,6 +50,7 @@ export function lerAviso(corpo: unknown): AvisoAsaas | null {
     linkPagamento: texto(pagamento.paymentLink),
     valor: typeof pagamento.value === "number" && Number.isFinite(pagamento.value) ? pagamento.value : null,
     parcelamentoId: texto(pagamento.installment),
+    assinaturaId: texto(pagamento.subscription),
     vencimento:
       typeof pagamento.dueDate === "string" && /^\d{4}-\d{2}-\d{2}/.test(pagamento.dueDate)
         ? pagamento.dueDate.slice(0, 10)

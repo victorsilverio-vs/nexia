@@ -36,6 +36,10 @@ describe("acesso a rotas por papel", () => {
     expect(podeAcessarRota("membro", "/parceiros")).toBe(true);
     expect(podeAcessarRota("parceiro", "/acordos")).toBe(true);
     expect(podeAcessarRota("admin", "/acordos")).toBe(false);
+    expect(podeAcessarRota("membro", "/indicar")).toBe(true);
+    expect(podeAcessarRota("parceiro", "/indicar")).toBe(true);
+    expect(podeAcessarRota("equipe", "/indicar")).toBe(false);
+    expect(rotaPublica("/indicacao/abcd2345")).toBe(true);
     expect(podeAcessarRota("equipe", "/equipe/acordos")).toBe(true);
   });
 
@@ -82,10 +86,10 @@ describe("ações por papel", () => {
 
 describe("menu", () => {
   it("cada papel vê só o que pode abrir", () => {
-    expect(menuPara("membro").map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/parceiros", "/negocios"]);
-    expect(menuPara("membro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/conselho", "/parceiros", "/negocios"]);
-    expect(menuPara("parceiro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/perfil", "/parceiros", "/negocios"]);
-    expect(menuPara("parceiro", { acordos: true }).map((i) => i.href)).toEqual(["/", "/perfil", "/parceiros", "/acordos", "/negocios"]);
+    expect(menuPara("membro").map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/parceiros", "/negocios", "/indicar"]);
+    expect(menuPara("membro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/conselho", "/parceiros", "/negocios", "/indicar"]);
+    expect(menuPara("parceiro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/perfil", "/parceiros", "/negocios", "/indicar"]);
+    expect(menuPara("parceiro", { acordos: true }).map((i) => i.href)).toEqual(["/", "/perfil", "/parceiros", "/acordos", "/negocios", "/indicar"]);
     expect(menuPara("membro", { acordos: true }).map((i) => i.href)).toContain("/acordos");
     expect(menuPara("equipe").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/conselho", "/negocios", "/equipe/pendencias", "/equipe", "/equipe/parceiros", "/equipe/acordos", "/equipe/assinaturas", "/equipe/execucao"]);
     expect(menuPara("admin").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/conselho", "/negocios", "/equipe", "/equipe/parceiros", "/equipe/acordos", "/equipe/assinaturas", "/equipe/execucao", "/mesa", "/mesa/planejamentos", "/mesa/board", "/mesa/encontros"]);

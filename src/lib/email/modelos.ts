@@ -292,15 +292,18 @@ export function emailViradaLancamento(
   vencimento: string,
   parceiro: boolean,
   url: string,
+  valor = 497,
 ): { assunto: string; html: string } {
   const n = primeiro(nome);
+  const reais = valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const desconto = valor < 497 ? " (já com o seu desconto por indicação)" : "";
   const o_que = parceiro ? "a Contribuição de Parceria" : "a assinatura NEXIA";
   return {
     assunto: parceiro ? "Sua condição de parceiro fundador está terminando" : "Sua condição de fundador está terminando",
     html: moldura(
       n ? `${n}, seus 3 meses de fundador estão terminando` : "Seus 3 meses de fundador estão terminando",
       paragrafo(
-        `A partir de <strong>${escapar(vencimento)}</strong>, ${o_que} passa a ser mensal: R$ 497,00 por mês, como prevê o contrato.`,
+        `A partir de <strong>${escapar(vencimento)}</strong>, ${o_que} passa a ser mensal: R$ ${reais} por mês${desconto}, como prevê o contrato.`,
       ) +
         paragrafo(
           "A cobrança chega pelo Asaas, por e-mail, alguns dias antes de cada vencimento. Você escolhe na hora: Pix, boleto ou cartão.",

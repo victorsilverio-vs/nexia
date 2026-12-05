@@ -28,7 +28,7 @@ export function ehPapel(valor: unknown): valor is Papel {
 }
 
 /** Rotas abertas, sem login. */
-const ROTAS_PUBLICAS = ["/entrar", "/auth", "/privacidade", "/assinar", "/api/asaas/webhook", "/api/cron"];
+const ROTAS_PUBLICAS = ["/entrar", "/auth", "/privacidade", "/assinar", "/indicacao", "/api/asaas/webhook", "/api/cron"];
 
 /** Áreas restritas, do prefixo mais específico ao mais geral. */
 const AREAS_RESTRITAS: { prefixo: string; papeis: readonly Papel[] }[] = [
@@ -45,6 +45,8 @@ const AREAS_RESTRITAS: { prefixo: string; papeis: readonly Papel[] }[] = [
   { prefixo: "/acordos", papeis: ["membro", "parceiro"] },
   // Pedido de cancelamento da própria assinatura.
   { prefixo: "/cancelar", papeis: ["membro", "parceiro"] },
+  // Link pessoal e desconto por indicação.
+  { prefixo: "/indicar", papeis: ["membro", "parceiro"] },
 ];
 
 function casaPrefixo(caminho: string, prefixo: string): boolean {
@@ -90,6 +92,7 @@ const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean; soComAc
   { href: "/parceiros", rotulo: "Parceiros", soPara: ["membro", "parceiro"] },
   { href: "/acordos", rotulo: "Acordos", soComAcordo: true },
   { href: "/negocios", rotulo: "Negócios" },
+  { href: "/indicar", rotulo: "Indique e ganhe", soPara: ["membro", "parceiro"] },
   { href: "/equipe/pendencias", rotulo: "Pendências", soPara: ["equipe"] },
   { href: "/equipe", rotulo: "Membros" },
   { href: "/equipe/parceiros", rotulo: "Parceiros" },
