@@ -67,6 +67,7 @@ export function decidir(aviso: AvisoAsaas): Decisao {
     faixaPorLinkAsaas(aviso.linkPagamento) ??
     faixaDeFundador(aviso.linkPagamento) ??
     faixaDeParceiro(aviso.linkPagamento) ??
+    faixaDePermuta(aviso.linkPagamento) ??
     faixaDeTeste(aviso.linkPagamento);
   if (!faixa || !faixa.ciclo) {
     return { acao: "ignorar", motivo: "pagamento não veio de um link da NEXIA" };
@@ -133,6 +134,29 @@ export function faixaDeParceiro(linkId: string | null, config = process.env.ASAA
     rotulo: `Parceiro R$ ${CONTRIBUICAO_PARCERIA}`,
     ciclo: "mensal",
     valorTotal: CONTRIBUICAO_PARCERIA,
+    parcelas: 1,
+    perfil: "parceiro",
+  };
+}
+
+/** Rótulo da assinatura de quem entra pela permuta (o Termo de Parceria usa este nome na cláusula 6.7.1). */
+export const ROTULO_PERMUTA = "Parceiro permuta";
+
+/** Link de permuta criado no Asaas (pagamento único simbólico). A variável ASAAS_LINK_PERMUTA, se existir, substitui. */
+export const LINK_PERMUTA = "https://www.asaas.com/000/c/k2xcyuqw2y4l9q33";
+
+/**
+ * Parceiro em permuta: paga um valor simbólico único só para o Asaas guardar os dados dele.
+ * Entra como parceiro; não há cobrança mensal (pagamento único, sem renovação).
+ */
+export function faixaDePermuta(linkId: string | null, config = process.env.ASAAS_LINK_PERMUTA || LINK_PERMUTA): Faixa | null {
+  const id = config?.trim() ? (idLinkAsaas(config.trim()) ?? config.trim()) : null;
+  if (!linkId || !id || linkId !== id) return null;
+  return {
+    inicio: "2000-01-01T00:00:00-03:00",
+    destino: "",
+    rotulo: ROTULO_PERMUTA,
+    ciclo: "mensal",
     parcelas: 1,
     perfil: "parceiro",
   };

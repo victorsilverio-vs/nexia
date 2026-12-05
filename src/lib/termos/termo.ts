@@ -132,6 +132,12 @@ export function textoCondicaoPromocional(
   termo: DefTermo["termo"] = "adesao_membro",
 ): string {
   if (condicaoManual?.trim()) return escaparMd(condicaoManual) + ".";
+  if (termo === "parceria_hub" && assinatura?.origem === "Parceiro permuta") {
+    return (
+      "a Contribuição de Parceria da Cláusula 6.7 é substituída por permuta de serviços com a VS, nas condições do " +
+      "Termo Complementar entre as Partes; enquanto a permuta vigorar, não há cobrança mensal."
+    );
+  }
   if (assinatura?.ciclo === "lancamento_3m" && assinatura.valorTotal) {
     const referente = termo === "parceria_hub" ? "de Contribuição de Parceria" : "de assinatura";
     return (

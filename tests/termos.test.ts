@@ -122,6 +122,15 @@ describe("preenchimento do termo", () => {
     expect(textoCondicaoPromocional(null, null, "parceria_hub")).toBe("não há.");
   });
 
+  it("parceiro em permuta: o contrato diz que não há cobrança mensal; membro não é afetado", () => {
+    const permuta = { ciclo: "mensal" as const, origem: "Parceiro permuta", valorTotal: 5 };
+    expect(textoCondicaoPromocional(permuta, null, "parceria_hub")).toMatch(/substituída por permuta.*não há cobrança mensal/);
+    expect(textoCondicaoPromocional(permuta, null)).toBe("não há.");
+    expect(textoCondicaoPromocional(permuta, "Permuta por projeto de fachada", "parceria_hub")).toBe(
+      "Permuta por projeto de fachada.",
+    );
+  });
+
   it("hash muda com qualquer alteração e o registro cita o hash", () => {
     const a = hashTexto("texto");
     expect(a).toHaveLength(64);
