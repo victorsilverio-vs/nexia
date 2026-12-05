@@ -6,7 +6,9 @@ import { formatarMoeda } from "@/lib/dossie/validacao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "../../paginas.module.css";
 import estilosEquipe from "../equipe.module.css";
+import { acessoPelaAssinatura } from "@/lib/assinatura/acesso";
 import { BotaoReprocessar } from "./botao-reprocessar";
+import { BotoesAssinatura } from "./botoes-assinatura";
 
 export const metadata: Metadata = { title: "Assinaturas" };
 
@@ -22,7 +24,9 @@ type Assinatura = {
   iniciada_em: string;
   vence_em: string | null;
   ultimo_pagamento_em: string | null;
-  status: string;
+  status: "ativa" | "atrasada" | "cancelada";
+  atrasada_desde: string | null;
+  cancelada_em: string | null;
   perfis: Perfil;
 };
 
@@ -54,6 +58,27 @@ function venceEmBreve(iso: string | null): boolean {
   return Boolean(iso) && new Date(iso!).getTime() - Date.now() < 30 * 24 * 3600 * 1000;
 }
 
+/** "2026-12-10" → "10/12/2026" (data sem hora: não passa por fuso). */
+const diaSimples = (d: string | null) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "");
+
+/** Situação de quem não está em dia, com o efeito no acesso (cláusulas 3.4 e 4.4 do Termo). */
+function situacao(a: Assinatura): string {
+  const acesso = acessoPelaAssinatura(a);
+  const d = (x: Date) => x.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  switch (acesso.tipo) {
+    case "atraso":
+      return `Em atraso desde ${diaSimples(a.atrasada_desde)} · acesso suspenso a partir de ${d(acesso.suspendeEm)}`;
+    case "suspenso":
+      return `Em atraso desde ${diaSimples(a.atrasada_desde)} · acesso suspenso`;
+    case "cancelada":
+      return `Cancelada em ${dia(a.cancelada_em)} · pode baixar documentos até ${d(acesso.ate)}`;
+    case "encerrado":
+      return `Cancelada em ${dia(a.cancelada_em)} · acesso encerrado`;
+    default:
+      return a.status === "atrasada" ? "Em atraso (sem data de vencimento): confira no Asaas" : a.status;
+  }
+}
+
 export default async function PaginaAssinaturas() {
   await exigirUsuario(["admin", "equipe"]);
   const supabase = await criarClienteServidor();
@@ -62,7 +87,7 @@ export default async function PaginaAssinaturas() {
     supabase
       .from("assinaturas")
       .select(
-        "id, membro_id, ciclo, origem, valor_total, parcelas, iniciada_em, vence_em, ultimo_pagamento_em, status, perfis(nome, email)",
+        "id, membro_id, ciclo, origem, valor_total, parcelas, iniciada_em, vence_em, ultimo_pagamento_em, status, atrasada_desde, cancelada_em, perfis!assinaturas_membro_id_fkey(nome, email)",
       )
       .order("iniciada_em", { ascending: false }),
     supabase
@@ -111,8 +136,11 @@ export default async function PaginaAssinaturas() {
             const p = um(a.perfis);
             const venceLogo = venceEmBreve(a.vence_em);
             return (
-              <li key={a.id}>
-                <Link href={`/equipe/membros/${a.membro_id}`} className={estilosEquipe.linha}>
+              <li key={a.id} className={estilosEquipe.linha}>
+                <Link
+                  href={`/equipe/membros/${a.membro_id}`}
+                  style={{ display: "flex", flexDirection: "column", gap: 2, textDecoration: "none", color: "inherit" }}
+                >
                   <span className={estilosEquipe.nome}>{p?.nome || p?.email}</span>
                   <span className={estilosEquipe.detalhe}>
                     {a.origem}
@@ -123,9 +151,10 @@ export default async function PaginaAssinaturas() {
                     {a.ciclo === "lancamento_3m"
                       ? `Condição de lançamento até ${dia(a.vence_em)}; depois, R$ 497/mês`
                       : "Assinatura mensal"}
-                    {a.status !== "ativa" ? ` · ${a.status}` : ""}
                   </span>
+                  {a.status !== "ativa" ? <span className={estilosEquipe.erroCampo}>{situacao(a)}</span> : null}
                 </Link>
+                <BotoesAssinatura id={a.id} status={a.status} />
               </li>
             );
           })}
@@ -143,7 +172,9 @@ export default async function PaginaAssinaturas() {
                 {formatarData(e.recebido_em)} · {e.tipo}
                 {e.valor ? ` · ${formatarMoeda(e.valor)}` : ""}
               </span>
-              <span className={e.erro ? estilosEquipe.erroCampo : estilosEquipe.detalhe}>{e.erro ?? e.resultado ?? "em processamento"}</span>
+              <span className={e.erro ? estilosEquipe.erroCampo : estilosEquipe.detalhe}>
+                {e.erro ?? e.resultado ?? "em processamento"}
+              </span>
               {e.erro || (e.resultado ?? "").startsWith("ignorado") ? <BotaoReprocessar eventoId={e.evento_id} /> : null}
             </li>
           ))}

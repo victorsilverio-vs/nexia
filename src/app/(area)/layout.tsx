@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { bloqueado, type Acesso } from "@/lib/assinatura/acesso";
+import { meuAcesso } from "@/lib/assinatura/servidor";
 import { Marca } from "@/components/marca";
 import { menuPara, ROTULO_PAPEL } from "@/lib/auth/papeis";
 import { exigirUsuario } from "@/lib/auth/sessao";
@@ -23,6 +26,10 @@ export default async function LayoutArea({ children }: { children: React.ReactNo
     acordos = Boolean(count);
   }
   const menu = menuPara(usuario.papel, { cupula, acordos });
+  // Assinatura em atraso há mais de 5 dias ou cancelada há mais de 30: só a página de aviso abre.
+  const assinante = usuario.papel === "membro" || usuario.papel === "parceiro";
+  const acesso: Acesso = assinante ? await meuAcesso() : { tipo: "liberado" };
+  if (bloqueado(acesso)) redirect("/acesso");
 
   return (
     <div className={estilos.moldura}>
@@ -53,7 +60,19 @@ export default async function LayoutArea({ children }: { children: React.ReactNo
           </nav>
         ) : null}
       </header>
-      <main className={estilos.conteudo}>{children}</main>
+      <main className={estilos.conteudo}>
+        {acesso.tipo === "atraso" ? (
+          <p className={estilos.alerta} role="status">
+            Sua mensalidade está em aberto. Para não perder o acesso, pague até {dataBR(acesso.suspendeEm, -1)}. O boleto ou Pix
+            está no e-mail do Asaas; dúvidas, fale com a equipe NEXIA.
+          </p>
+        ) : acesso.tipo === "cancelada" ? (
+          <p className={estilos.alerta} role="status">
+            Sua assinatura foi cancelada. Você pode baixar seus documentos e estudos até {dataBR(acesso.ate)}.
+          </p>
+        ) : null}
+        {children}
+      </main>
       {usuario.papel === "membro" || usuario.papel === "parceiro" ? (
         <footer className={estilos.rodape}>
           <Link href="/cancelar">Pedido de cancelamento</Link>
@@ -61,4 +80,9 @@ export default async function LayoutArea({ children }: { children: React.ReactNo
       ) : null}
     </div>
   );
+}
+
+/** Data em Brasília; `ajusteDias` -1 mostra o último dia antes do instante dado. */
+function dataBR(d: Date, ajusteDias = 0) {
+  return new Date(d.getTime() + ajusteDias * 86_400_000).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 }

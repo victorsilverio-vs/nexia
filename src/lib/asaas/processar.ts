@@ -1,6 +1,6 @@
 import "server-only";
 import { buscarClienteAsaas } from "./api";
-import { decidir, venceEm, type AvisoAsaas } from "./webhook";
+import { EVENTO_ATRASO, decidir, venceEm, type AvisoAsaas } from "./webhook";
 import { enviarEmail } from "@/lib/email/enviar";
 import { emailPagamentoConfirmado } from "@/lib/email/modelos";
 import { normalizarWhatsapp } from "@/lib/membros/validacao";
@@ -26,16 +26,13 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
       link_pagamento: aviso.linkPagamento,
       valor: aviso.valor,
       parcelamento_id: aviso.parcelamentoId,
+      vencimento: aviso.vencimento,
     },
     { onConflict: "evento_id", ignoreDuplicates: true },
   );
   if (erroInsercao) return { ok: false, resultado: `falha ao registrar aviso (${erroInsercao.code})` };
 
-  const { data: registro } = await db
-    .from("pagamentos_eventos")
-    .select("processado_em")
-    .eq("evento_id", aviso.eventoId)
-    .single();
+  const { data: registro } = await db.from("pagamentos_eventos").select("processado_em").eq("evento_id", aviso.eventoId).single();
   if (registro?.processado_em) return { ok: true, resultado: "aviso já processado" };
 
   const concluir = async (campos: { resultado?: string; erro?: string; membro_id?: string }) => {
@@ -44,6 +41,9 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
       .update({ ...campos, processado_em: campos.erro ? null : new Date().toISOString() })
       .eq("evento_id", aviso.eventoId);
   };
+
+  // 2a. Cobrança vencida: marca o atraso (o acesso é suspenso depois de 5 dias; ver lib/assinatura/acesso).
+  if (aviso.tipo === EVENTO_ATRASO) return registrarAtraso(db, aviso, concluir);
 
   // 2. Interessa?
   const decisao = decidir(aviso);
@@ -62,10 +62,12 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
       .eq("asaas_cliente_id", aviso.clienteId!)
       .maybeSingle();
     if (existente) {
+      // Pagou: volta a ficar em dia. Assinatura cancelada pela equipe continua cancelada.
       await db
         .from("assinaturas")
-        .update({ ultimo_pagamento_em: agora.toISOString(), status: "ativa" })
-        .eq("id", existente.id);
+        .update({ ultimo_pagamento_em: agora.toISOString(), status: "ativa", atrasada_desde: null })
+        .eq("id", existente.id)
+        .neq("status", "cancelada");
       await concluir({ resultado: "pagamento registrado em assinatura existente", membro_id: existente.membro_id });
       return { ok: true, resultado: "pagamento registrado" };
     }
@@ -78,11 +80,15 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
     }
 
     // 5. Membro já existe (fundador, ou cadastrado pela equipe)? Senão, cria a conta.
-    const parceiro = faixa.perfil === "parceiro";
+    let parceiro = faixa.perfil === "parceiro";
     let membroId: string | null = null;
     let contaNova = false;
     const { data: perfil } = await db.from("perfis").select("id, papel").eq("email", cliente.email).maybeSingle();
-    if (perfil) {
+    if (perfil && faixa.perfil === "conforme_cadastro") {
+      // Turma fundadora: o link serve a membros e parceiros; vale o papel do cadastro.
+      parceiro = perfil.papel === "parceiro";
+      membroId = perfil.id;
+    } else if (perfil) {
       // Uma conta, um papel: membro que paga o link de parceiro (ou o contrário) a equipe resolve à mão.
       if (parceiro !== (perfil.papel === "parceiro")) {
         await concluir({
@@ -180,6 +186,40 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
   }
 }
 
+async function registrarAtraso(
+  db: ReturnType<typeof criarClienteServico>,
+  aviso: AvisoAsaas,
+  concluir: (campos: { resultado?: string; erro?: string; membro_id?: string }) => Promise<void>,
+): Promise<Resultado> {
+  if (!aviso.clienteId) {
+    await concluir({ resultado: "ignorado: atraso sem cliente" });
+    return { ok: true, resultado: "atraso sem cliente" };
+  }
+  const { data: a } = await db
+    .from("assinaturas")
+    .select("id, membro_id, status, atrasada_desde")
+    .eq("asaas_cliente_id", aviso.clienteId)
+    .maybeSingle();
+  if (!a) {
+    await concluir({ resultado: "ignorado: atraso de cliente sem assinatura na NEXIA" });
+    return { ok: true, resultado: "sem assinatura" };
+  }
+  if (a.status === "cancelada") {
+    await concluir({ resultado: "atraso de assinatura já cancelada: nada muda", membro_id: a.membro_id });
+    return { ok: true, resultado: "assinatura cancelada" };
+  }
+  const vencimento = aviso.vencimento ?? new Date().toISOString().slice(0, 10);
+  // Vale o atraso mais antigo ainda aberto.
+  const desde = a.atrasada_desde && a.atrasada_desde < vencimento ? a.atrasada_desde : vencimento;
+  const { error } = await db.from("assinaturas").update({ status: "atrasada", atrasada_desde: desde }).eq("id", a.id);
+  if (error) {
+    await concluir({ erro: `falha ao marcar atraso (${error.code})` });
+    return { ok: false, resultado: "falha ao marcar atraso" };
+  }
+  await concluir({ resultado: `assinatura em atraso desde ${desde}`, membro_id: a.membro_id });
+  return { ok: true, resultado: "atraso registrado" };
+}
+
 /**
  * Processa de novo um aviso que foi ignorado ou deu erro (ex.: configuração corrigida depois).
  * Avisos que já criaram ou atualizaram uma assinatura não são reprocessados.
@@ -188,7 +228,9 @@ export async function reprocessarEvento(eventoId: string, urlEntrar: string): Pr
   const db = criarClienteServico();
   const { data: ev } = await db
     .from("pagamentos_eventos")
-    .select("evento_id, tipo, pagamento_id, cliente_id, link_pagamento, valor, parcelamento_id, resultado, erro, processado_em")
+    .select(
+      "evento_id, tipo, pagamento_id, cliente_id, link_pagamento, valor, parcelamento_id, vencimento, resultado, erro, processado_em",
+    )
     .eq("evento_id", eventoId)
     .maybeSingle();
   if (!ev) return { ok: false, resultado: "aviso não encontrado" };
@@ -207,6 +249,7 @@ export async function reprocessarEvento(eventoId: string, urlEntrar: string): Pr
       linkPagamento: ev.link_pagamento,
       valor: ev.valor === null ? null : Number(ev.valor),
       parcelamentoId: ev.parcelamento_id,
+      vencimento: ev.vencimento,
     },
     urlEntrar,
   );

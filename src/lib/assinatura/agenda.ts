@@ -16,8 +16,12 @@ export type Faixa = {
   ciclo?: CicloAssinatura;
   valorTotal?: number;
   parcelas?: number;
-  /** Quem paga por esta faixa vira membro (padrão) ou parceiro do Hub. */
-  perfil?: "membro" | "parceiro";
+  /**
+   * Quem paga por esta faixa vira membro (padrão) ou parceiro do Hub. "conforme_cadastro":
+   * quem já tem conta mantém o papel (parceiro continua parceiro); conta nova entra como membro
+   * e o admin muda para parceiro na ficha, se for o caso (turma fundadora).
+   */
+  perfil?: "membro" | "parceiro" | "conforme_cadastro";
 };
 
 const GRUPO_WHATSAPP = "https://chat.whatsapp.com/H298uWOEuJZ1dox3rUaKmJ";

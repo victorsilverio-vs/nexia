@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decidir, faixaDeParceiro, faixaDeTeste, lerAviso, tokenValido, venceEm } from "@/lib/asaas/webhook";
+import { decidir, faixaDeFundador, faixaDeParceiro, faixaDeTeste, lerAviso, tokenValido, venceEm } from "@/lib/asaas/webhook";
 import { faixaPorLinkAsaas, idLinkAsaas } from "@/lib/assinatura/agenda";
 
 const aviso = (event: string, payment: Record<string, unknown>) => lerAviso({ id: "evt_1", event, payment })!;
@@ -20,7 +20,14 @@ describe("leitura do aviso", () => {
       lerAviso({
         id: "evt_abc",
         event: "PAYMENT_CONFIRMED",
-        payment: { id: "pay_1", customer: "cus_1", paymentLink: "78l36cbtjrquuc7l", value: 248.5, installment: "ins_1" },
+        payment: {
+          id: "pay_1",
+          customer: "cus_1",
+          paymentLink: "78l36cbtjrquuc7l",
+          value: 248.5,
+          installment: "ins_1",
+          dueDate: "2026-12-10",
+        },
       }),
     ).toEqual({
       eventoId: "evt_abc",
@@ -30,7 +37,9 @@ describe("leitura do aviso", () => {
       linkPagamento: "78l36cbtjrquuc7l",
       valor: 248.5,
       parcelamentoId: "ins_1",
+      vencimento: "2026-12-10",
     });
+    expect(lerAviso({ id: "e", event: "PAYMENT_OVERDUE", payment: { dueDate: "10/12/2026" } })?.vencimento).toBeNull();
     expect(lerAviso(null)).toBeNull();
     expect(lerAviso({ event: "PAYMENT_CONFIRMED" })).toBeNull();
   });
@@ -126,5 +135,22 @@ describe("aviso real do Asaas (formato conferido em produção)", () => {
     expect(idLinkAsaas("https://www.asaas.com/000/c/inzlogl7v4ppl3wb")).toBe("inzlogl7v4ppl3wb");
     expect(idLinkAsaas("https://www.asaas.com/c/78l36cbtjrquuc7l")).toBe("78l36cbtjrquuc7l");
     expect(idLinkAsaas("https://www.asaas.com/i/0_abc")).toBeNull();
+  });
+});
+
+describe("turma fundadora", () => {
+  it("reconhece o link configurado (endereço ou id) como lançamento de 3 meses com 70% de desconto", () => {
+    expect(faixaDeFundador("fund123", "https://www.asaas.com/c/fund123")).toMatchObject({
+      rotulo: "Turma fundadora 70%",
+      ciclo: "lancamento_3m",
+      valorTotal: 447.3,
+      parcelas: 3,
+    });
+    expect(faixaDeFundador("fund123", "fund123")?.ciclo).toBe("lancamento_3m");
+    expect(faixaDeFundador("outro", "fund123")).toBeNull();
+    expect(faixaDeFundador("fund123", "")).toBeNull();
+    // Sem variável, vale o link criado no Asaas.
+    expect(faixaDeFundador("py8zivala0w2j003")?.perfil).toBe("conforme_cadastro");
+    expect(Math.round(497 * 3 * 0.3 * 100) / 100).toBe(447.3);
   });
 });

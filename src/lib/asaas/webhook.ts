@@ -16,7 +16,12 @@ export type AvisoAsaas = {
   linkPagamento: string | null;
   valor: number | null;
   parcelamentoId: string | null;
+  /** Vencimento da cobrança (AAAA-MM-DD). */
+  vencimento: string | null;
 };
+
+/** Cobrança vencida e não paga: marca a assinatura como atrasada (cláusula 3.4 do Termo). */
+export const EVENTO_ATRASO = "PAYMENT_OVERDUE";
 
 /** Confere o token combinado (cabeçalho asaas-access-token) em tempo constante. */
 export function tokenValido(recebido: string | null, esperado: string | undefined): boolean {
@@ -43,12 +48,14 @@ export function lerAviso(corpo: unknown): AvisoAsaas | null {
     linkPagamento: texto(pagamento.paymentLink),
     valor: typeof pagamento.value === "number" && Number.isFinite(pagamento.value) ? pagamento.value : null,
     parcelamentoId: texto(pagamento.installment),
+    vencimento:
+      typeof pagamento.dueDate === "string" && /^\d{4}-\d{2}-\d{2}/.test(pagamento.dueDate)
+        ? pagamento.dueDate.slice(0, 10)
+        : null,
   };
 }
 
-export type Decisao =
-  | { acao: "ignorar"; motivo: string }
-  | { acao: "processar"; faixa: Faixa & { ciclo: CicloAssinatura } };
+export type Decisao = { acao: "ignorar"; motivo: string } | { acao: "processar"; faixa: Faixa & { ciclo: CicloAssinatura } };
 
 /** O que fazer com um aviso, antes de olhar o banco. */
 export function decidir(aviso: AvisoAsaas): Decisao {
@@ -57,7 +64,10 @@ export function decidir(aviso: AvisoAsaas): Decisao {
   }
   if (!aviso.clienteId) return { acao: "ignorar", motivo: "aviso sem cliente" };
   const faixa =
-    faixaPorLinkAsaas(aviso.linkPagamento) ?? faixaDeParceiro(aviso.linkPagamento) ?? faixaDeTeste(aviso.linkPagamento);
+    faixaPorLinkAsaas(aviso.linkPagamento) ??
+    faixaDeFundador(aviso.linkPagamento) ??
+    faixaDeParceiro(aviso.linkPagamento) ??
+    faixaDeTeste(aviso.linkPagamento);
   if (!faixa || !faixa.ciclo) {
     return { acao: "ignorar", motivo: "pagamento não veio de um link da NEXIA" };
   }
@@ -80,6 +90,31 @@ export function venceEm(ciclo: CicloAssinatura, inicio: Date): Date | null {
 export function faixaDeTeste(linkId: string | null, idTeste = process.env.ASAAS_LINK_TESTE): Faixa | null {
   if (!linkId || !idTeste || linkId !== idTeste.trim()) return null;
   return { inicio: "2000-01-01T00:00:00-03:00", destino: "", rotulo: "Teste", ciclo: "mensal", parcelas: 1 };
+}
+
+/** Turma fundadora: 70% de desconto nos 3 meses do lançamento (3 × R$ 497 = R$ 1.491 → R$ 447,30). */
+export const VALOR_FUNDADOR = 447.3;
+
+/** Link da turma fundadora criado no Asaas (não é segredo). A variável ASAAS_LINK_FUNDADOR, se existir, substitui. */
+export const LINK_FUNDADOR = "https://www.asaas.com/000/c/py8zivala0w2j003";
+
+/**
+ * Link da turma fundadora, enviado só aos fundadores (não aparece em /assinar). Funciona como o
+ * lançamento: 3 meses contados do pagamento; depois, a assinatura mensal. Serve a membros e
+ * parceiros: quem já tem conta mantém o papel; conta nova entra como membro (o admin ajusta na ficha).
+ */
+export function faixaDeFundador(linkId: string | null, config = process.env.ASAAS_LINK_FUNDADOR || LINK_FUNDADOR): Faixa | null {
+  const id = config?.trim() ? (idLinkAsaas(config.trim()) ?? config.trim()) : null;
+  if (!linkId || !id || linkId !== id) return null;
+  return {
+    inicio: "2000-01-01T00:00:00-03:00",
+    destino: "",
+    rotulo: "Turma fundadora 70%",
+    ciclo: "lancamento_3m",
+    valorTotal: VALOR_FUNDADOR,
+    parcelas: 3,
+    perfil: "conforme_cadastro",
+  };
 }
 
 /** Valor da Contribuição de Parceria (cláusula 6.7 do Termo de Parceria). */
