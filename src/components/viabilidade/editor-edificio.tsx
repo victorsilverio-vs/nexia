@@ -19,6 +19,8 @@ import { brl, mi, num, pc } from "@/lib/viabilidade/formato";
 import { Campo, EntradaNumero, Saida, Segmento, definir, type PropsCampo } from "./campos";
 import { BarraIndicadores, CabecalhoEstudo, useSalvamento } from "./estudo-base";
 import { ResultadoEdificio, type Metrica } from "./resultado-edificio";
+import { PainelMercadoEdificio } from "@/components/mercado/painel-viabilidade";
+import type { MercadoParaViabilidade } from "@/lib/mercado/integracao";
 import e from "./viabilidade.module.css";
 
 type Props = {
@@ -29,9 +31,20 @@ type Props = {
   travado: boolean;
   travadoEm: string | null;
   ehAdmin: boolean;
+  /** Estudos de mercado aprovados do empreendimento (para levar preço e forma de pagamento). */
+  mercado?: MercadoParaViabilidade[];
 };
 
-export function EditorEdificio({ estudoId, empreendimentoId, empreendimentoNome, inicial, travado, travadoEm, ehAdmin }: Props) {
+export function EditorEdificio({
+  estudoId,
+  empreendimentoId,
+  empreendimentoNome,
+  inicial,
+  travado,
+  travadoEm,
+  ehAdmin,
+  mercado = [],
+}: Props) {
   const [meu, setMeu] = useState<Estudo>(inicial);
   // Exemplo aberto só para consulta: não substitui nem salva nada no estudo da pessoa.
   const [ex, setEx] = useState<Estudo | null>(null);
@@ -201,6 +214,9 @@ export function EditorEdificio({ estudoId, empreendimentoId, empreendimentoNome,
         Liste cada tipo de unidade. O VGV (valor geral de vendas) é área privativa × preço por m² × unidades. A permuta com o dono
         do terreno é definida na tela Terreno.
       </p>
+      {mercado.length && !desab ? (
+        <PainelMercadoEdificio key={etapa} estudos={mercado} viabilidade={meu} aoAplicar={(novo) => setMeu(novo)} />
+      ) : null}
       <div className={e.rolagem}>
         <table className={e.tabela}>
           <thead>
@@ -650,6 +666,9 @@ export function EditorEdificio({ estudoId, empreendimentoId, empreendimentoNome,
         Quão rápido você vende e como o comprador paga. O estudo calcula as três velocidades de uma vez, e você escolhe qual olhar
         na tela de resultado.
       </p>
+      {mercado.length && !desab ? (
+        <PainelMercadoEdificio key={etapa} estudos={mercado} viabilidade={meu} aoAplicar={(novo) => setMeu(novo)} />
+      ) : null}
       <div className={e.secao} style={{ marginTop: 0 }}>
         <h3>Velocidade: meses até vender 100%</h3>
         <div className={e.grade}>

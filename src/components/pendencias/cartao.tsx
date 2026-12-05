@@ -7,7 +7,7 @@ import estilos from "./pendencias.module.css";
 
 export type PendenciaVista = {
   id: string;
-  tipo: "dossie_enviado" | "solicitacao" | "planejamento";
+  tipo: "dossie_enviado" | "solicitacao" | "planejamento" | "estudo_mercado";
   titulo: string;
   detalhes: Record<string, unknown>;
   status: "aberta" | "resolvida" | "recusada";
@@ -18,7 +18,12 @@ export type PendenciaVista = {
   atribuidaA: { id: string; nome: string } | null;
 };
 
-const ROTULO_TIPO = { dossie_enviado: "Dossiê enviado", solicitacao: "Solicitação", planejamento: "Planejamento" };
+const ROTULO_TIPO = {
+  dossie_enviado: "Dossiê enviado",
+  solicitacao: "Solicitação",
+  planejamento: "Planejamento",
+  estudo_mercado: "Estudo de mercado",
+};
 const PAPEL = { titular: "titular", socio: "sócio", parceiro_projeto: "parceiro de projeto" } as Record<string, string>;
 
 function Detalhes({ d }: { d: Record<string, unknown> }) {
@@ -91,6 +96,12 @@ export function CartaoPendencia({
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [pendente, iniciar] = useTransition();
   const executar = (acao: () => Promise<Resultado>) => iniciar(async () => setResultado(await acao()));
+  // Estudo de mercado: a decisão (aprovar ou devolver) é na tela do estudo, que fecha esta pendência sozinha.
+  const idMercado = typeof p.detalhes.estudo_mercado_id === "string" ? p.detalhes.estudo_mercado_id : null;
+  const mercado =
+    p.tipo === "estudo_mercado" && p.empreendimento && idMercado && /^[0-9a-f-]{36}$/i.test(idMercado)
+      ? `/empreendimentos/${p.empreendimento.id}/mercado/${idMercado}`
+      : null;
   const data = new Date(p.criadaEm).toLocaleString("pt-BR", {
     timeZone: "America/Sao_Paulo",
     dateStyle: "short",
@@ -113,6 +124,12 @@ export function CartaoPendencia({
           </>
         ) : null}
         {p.atribuidaA ? <> · delegada a {p.atribuidaA.nome}</> : null}
+        {mercado ? (
+          <>
+            {" · "}
+            <Link href={mercado}>Abrir estudo de mercado</Link>
+          </>
+        ) : null}
         {podeDelegar && p.tipo === "dossie_enviado" && p.membro ? (
           <>
             {" · "}
@@ -122,7 +139,9 @@ export function CartaoPendencia({
       </p>
       <Detalhes d={p.detalhes} />
 
-      {p.status === "aberta" ? (
+      {p.status === "aberta" && p.tipo === "estudo_mercado" ? (
+        <p className={estilos.pedido}>Revise o estudo e decida na tela dele: aprovar ou devolver com parecer.</p>
+      ) : p.status === "aberta" ? (
         <div className={estilos.acoes}>
           <label className={estilos.resposta}>
             Resposta ao membro (opcional)
@@ -165,16 +184,24 @@ export function CartaoPendencia({
         </div>
       ) : (
         <p className={estilos.status}>
-          {p.status === "resolvida" ? "Resolvida" : "Recusada"}
+          {p.tipo === "estudo_mercado"
+            ? p.status === "resolvida"
+              ? "Aprovado / encerrado"
+              : "Devolvido"
+            : p.status === "resolvida"
+              ? "Resolvida"
+              : "Recusada"}
           {p.resposta ? `: ${p.resposta}` : ""}{" "}
-          <button
-            type="button"
-            className={estilos.link}
-            disabled={pendente}
-            onClick={() => executar(() => concluirPendencia(p.id, "aberta", p.resposta ?? ""))}
-          >
-            Reabrir
-          </button>
+          {p.tipo !== "estudo_mercado" ? (
+            <button
+              type="button"
+              className={estilos.link}
+              disabled={pendente}
+              onClick={() => executar(() => concluirPendencia(p.id, "aberta", p.resposta ?? ""))}
+            >
+              Reabrir
+            </button>
+          ) : null}
         </p>
       )}
       {resultado ? (
