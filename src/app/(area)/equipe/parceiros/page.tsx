@@ -6,6 +6,7 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { TERMO_PARCERIA } from "@/lib/termos/termo";
 import estilos from "../../paginas.module.css";
 import estilosEquipe from "../equipe.module.css";
+import { ParceirosEsperados } from "./esperados";
 
 export const metadata: Metadata = { title: "Parceiros" };
 
@@ -29,6 +30,7 @@ export default async function PaginaParceirosEquipe() {
     : [{ data: [] }, { data: [] }];
   const porId = new Map(((hub ?? []) as LinhaParceiro[]).map((p) => [p.perfil_id, p]));
   const comTermo = new Set((aceites ?? []).map((a) => a.perfil_id));
+  const { data: esperados } = await supabase.from("parceiros_esperados").select("email, usado_em").order("criado_em");
 
   return (
     <>
@@ -64,6 +66,7 @@ export default async function PaginaParceirosEquipe() {
       ) : (
         <p className={estilos.vazio}>Nenhum parceiro cadastrado ainda.</p>
       )}
+      <ParceirosEsperados lista={esperados ?? []} />
     </>
   );
 }

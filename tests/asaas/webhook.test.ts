@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { decidir, faixaDeFundador, faixaDeParceiro, faixaDeTeste, lerAviso, tokenValido, venceEm } from "@/lib/asaas/webhook";
+import {
+  decidir,
+  faixaDeFundador,
+  faixaDeParceiroFundador,
+  faixaDeParceiro,
+  faixaDePermuta,
+  faixaDeTeste,
+  lerAviso,
+  tokenValido,
+  venceEm,
+} from "@/lib/asaas/webhook";
 import { faixaPorLinkAsaas, idLinkAsaas } from "@/lib/assinatura/agenda";
 
 const aviso = (event: string, payment: Record<string, unknown>) => lerAviso({ id: "evt_1", event, payment })!;
@@ -152,5 +162,41 @@ describe("turma fundadora", () => {
     // Sem variável, vale o link criado no Asaas.
     expect(faixaDeFundador("py8zivala0w2j003")?.perfil).toBe("conforme_cadastro");
     expect(Math.round(497 * 3 * 0.3 * 100) / 100).toBe(447.3);
+  });
+});
+
+describe("permuta", () => {
+  it("link de permuta: entra como parceiro, pagamento único, sem condição de lançamento", () => {
+    expect(faixaDePermuta("perm5", "https://www.asaas.com/c/perm5")).toMatchObject({
+      rotulo: "Parceiro permuta",
+      perfil: "parceiro",
+      ciclo: "mensal",
+    });
+    expect(faixaDePermuta("outro", "perm5")).toBeNull();
+    expect(faixaDePermuta("perm5", "")).toBeNull();
+    expect(faixaDePermuta("k2xcyuqw2y4l9q33")?.perfil).toBe("parceiro");
+  });
+});
+
+describe("parceiro fundador", () => {
+  it("link próprio: entra como parceiro, com a condição de lançamento de 70%", () => {
+    expect(faixaDeParceiroFundador("todukzyb8w1lwc8m")).toMatchObject({
+      rotulo: "Parceiro fundador 70%",
+      ciclo: "lancamento_3m",
+      valorTotal: 447.3,
+      perfil: "parceiro",
+    });
+    expect(faixaDeParceiroFundador("py8zivala0w2j003")).toBeNull();
+    const d = decidir({
+      eventoId: "e",
+      tipo: "PAYMENT_CONFIRMED",
+      pagamentoId: "p",
+      clienteId: "c",
+      linkPagamento: "todukzyb8w1lwc8m",
+      valor: 447.3,
+      parcelamentoId: null,
+      vencimento: null,
+    });
+    expect(d.acao === "processar" && d.faixa.perfil).toBe("parceiro");
   });
 });

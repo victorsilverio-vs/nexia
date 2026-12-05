@@ -101,6 +101,15 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
       }
       membroId = perfil.id;
     } else {
+      // Turma fundadora: e-mail anotado pela equipe em "parceiros esperados" já nasce parceiro.
+      if (faixa.perfil === "conforme_cadastro") {
+        const { data: esperado } = await db
+          .from("parceiros_esperados")
+          .select("email")
+          .eq("email", cliente.email.trim().toLowerCase())
+          .maybeSingle();
+        parceiro = Boolean(esperado);
+      }
       const whatsapp = normalizarWhatsapp(cliente.telefone ?? "");
       const { data: criado, error } = await db.auth.admin.createUser({
         email: cliente.email,
@@ -126,6 +135,14 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
         ...(contaNova ? { convidado_em: agora.toISOString() } : {}),
       })
       .eq("id", membroId);
+
+    if (parceiro && faixa.perfil === "conforme_cadastro") {
+      await db
+        .from("parceiros_esperados")
+        .update({ usado_em: agora.toISOString(), perfil_id: membroId })
+        .eq("email", cliente.email.trim().toLowerCase())
+        .is("usado_em", null);
+    }
 
     // 6b. Dados para o Termo de Adesão (o membro confere e completa na primeira tela).
     if (cliente.documento) {
