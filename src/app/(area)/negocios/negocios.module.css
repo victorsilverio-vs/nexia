@@ -1,0 +1,170 @@
+.intro {
+  max-width: 720px;
+  margin: 0 0 16px;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 24px;
+}
+
+.secao {
+  margin: 0 0 32px;
+}
+
+.secao h2 {
+  margin: 0 0 12px;
+  font-size: 1.2rem;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.filtros a {
+  padding: 6px 12px;
+  border: 1px solid var(--cinza-400);
+  border-radius: var(--raio-cartao);
+  text-decoration: none;
+  color: inherit;
+  font-size: 0.9rem;
+}
+
+.filtros a[aria-current="page"] {
+  background: var(--preto);
+  border-color: var(--preto);
+  color: var(--claro);
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 14px 16px;
+  background: var(--branco);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--raio-cartao);
+  text-decoration: none;
+  color: inherit;
+}
+
+.item:hover {
+  border-color: var(--cinza-400);
+}
+
+.item strong {
+  display: block;
+}
+
+.detalhe {
+  color: var(--cinza-700);
+  font-size: 0.9rem;
+}
+
+.selos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.alerta {
+  background: var(--erro-fundo);
+  color: var(--erro);
+}
+
+.ok {
+  background: var(--amarelo);
+  color: var(--preto);
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 720px;
+  padding: 20px;
+  margin: 0 0 20px;
+  background: var(--branco);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--raio-cartao);
+}
+
+.cartao h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.cartao p {
+  margin: 0;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+  font-weight: 400;
+}
+
+.dica {
+  color: var(--cinza-700);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.erro {
+  color: var(--erro);
+  font-weight: 600;
+}
+
+.dados {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.dados dt {
+  font-weight: 700;
+}
+
+.dados dd {
+  margin: 0;
+}
+
+.linhaBotoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .dados {
+    grid-template-columns: 1fr;
+  }
+
+  .dados dd {
+    margin-bottom: 6px;
+  }
+}

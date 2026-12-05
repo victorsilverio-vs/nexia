@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { formatarWhatsapp } from "@/lib/membros/validacao";
 import { rotuloServico, textoRegioes, type LinhaParceiro } from "@/lib/parceiros/perfil";
 import estilos from "./parceiros.module.css";
 
 /** Como o parceiro aparece no Hub (vitrine dos membros, prévia do parceiro e ficha da equipe). */
-export function CartaoParceiro({ p }: { p: LinhaParceiro }) {
+/** `indicar`: na vitrine, mostra o atalho para registrar uma indicação a este parceiro. */
+export function CartaoParceiro({ p, indicar = false }: { p: LinhaParceiro; indicar?: boolean }) {
   const servicos = p.servicos.map((s) => (s === "outro" && p.servicos_outro ? p.servicos_outro : rotuloServico(s)));
   const whatsapp = p.contato_whatsapp ? `https://wa.me/${p.contato_whatsapp}` : null;
   return (
@@ -49,6 +51,13 @@ export function CartaoParceiro({ p }: { p: LinhaParceiro }) {
           </a>
         ) : null}
       </div>
+      {indicar ? (
+        <p>
+          <Link className="botao" href={`/negocios/novo?tipo=indiquei&prestador=${p.perfil_id}`}>
+            Indicar um cliente
+          </Link>
+        </p>
+      ) : null}
     </article>
   );
 }

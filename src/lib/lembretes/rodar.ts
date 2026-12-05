@@ -3,11 +3,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { enviarEmail } from "@/lib/email/enviar";
 import {
   emailDossieIncompleto,
+  emailNegocioParado,
   emailLembreteEncontro,
   emailResumoEquipe,
   emailResumoMesa,
 } from "@/lib/email/modelos";
 import { criarClienteServico } from "@/lib/supabase/servico";
+import { DIAS_PARA_ATUALIZAR } from "@/lib/negocios/regras";
 import { agoraEmBrasilia, descreverData, janelaDoLembrete, lembretesDossieDevidos, proximaOcorrencia } from "./agenda";
 
 /** Resumos e lembrete de dossiê saem a partir desta hora (Brasília), uma vez por dia. */
@@ -61,7 +63,10 @@ async function pessoasPorPapel(db: SupabaseClient, papel: "admin" | "equipe" | "
 
 /** Membros que já aceitaram o Termo de Adesão (são os que participam dos encontros). */
 async function membrosAtivos(db: SupabaseClient): Promise<Pessoa[]> {
-  const [membros, { data: aceites }] = await Promise.all([pessoasPorPapel(db, "membro"), db.from("aceites_termo").select("perfil_id").eq("termo", "adesao_membro")]);
+  const [membros, { data: aceites }] = await Promise.all([
+    pessoasPorPapel(db, "membro"),
+    db.from("aceites_termo").select("perfil_id").eq("termo", "adesao_membro"),
+  ]);
   const comTermo = new Set((aceites ?? []).map((a) => a.perfil_id));
   return membros.filter((m) => comTermo.has(m.id));
 }
@@ -96,14 +101,26 @@ async function lembretesDeEncontros(db: SupabaseClient, agora: Date, r: Relatori
     }
     const chave = `${s.tipo}:${quando.toISOString()}:${janela}`;
     for (const p of destinatarios) {
-      await enviarUmaVez(db, r, p, `lembrete_${s.tipo}`, chave, emailLembreteEncontro(p.nome, s.nome, descreverData(quando), s.link, janela));
+      await enviarUmaVez(
+        db,
+        r,
+        p,
+        `lembrete_${s.tipo}`,
+        chave,
+        emailLembreteEncontro(p.nome, s.nome, descreverData(quando), s.link, janela),
+      );
     }
   }
 }
 
 async function lembretesDeDossie(db: SupabaseClient, agora: Date, r: Relatorio): Promise<void> {
   const [{ data: convidados }, { data: enviados }] = await Promise.all([
-    db.from("perfis").select("id, nome, email, convidado_em").eq("papel", "membro").not("convidado_em", "is", null).not("email", "is", null),
+    db
+      .from("perfis")
+      .select("id, nome, email, convidado_em")
+      .eq("papel", "membro")
+      .not("convidado_em", "is", null)
+      .not("email", "is", null),
     db.from("dossies").select("membro_id").eq("status", "enviado"),
   ]);
   const jaEnviou = new Set((enviados ?? []).map((d) => d.membro_id));
@@ -112,7 +129,37 @@ async function lembretesDeDossie(db: SupabaseClient, agora: Date, r: Relatorio):
     if (jaEnviou.has(p.id)) continue;
     const vez = lembretesDossieDevidos(new Date(p.convidado_em), agora);
     if (!vez) continue;
-    await enviarUmaVez(db, r, { id: p.id, nome: p.nome ?? "", email: p.email }, "dossie_incompleto", `dossie_incompleto:${vez}`, emailDossieIncompleto(p.nome ?? "", url, vez));
+    await enviarUmaVez(
+      db,
+      r,
+      { id: p.id, nome: p.nome ?? "", email: p.email },
+      "dossie_incompleto",
+      `dossie_incompleto:${vez}`,
+      emailDossieIncompleto(p.nome ?? "", url, vez),
+    );
+  }
+}
+
+/** Negócio aberto sem atualização há mais de 15 dias: avisa o prestador uma vez a cada 15 dias de silêncio. */
+async function lembretesDeNegocios(db: SupabaseClient, agora: Date, r: Relatorio): Promise<void> {
+  const limite = new Date(agora.getTime() - DIAS_PARA_ATUALIZAR * 86_400_000).toISOString();
+  const { data: negocios } = await db
+    .from("negocios")
+    .select("id, prestador_id, cliente_nome, status_em")
+    .in("status", ["novo", "em_contato", "em_negociacao"])
+    .lt("status_em", limite)
+    .limit(500);
+  if (!negocios?.length) return;
+  const ids = [...new Set(negocios.map((x) => x.prestador_id))];
+  const { data: pessoas } = await db.from("perfis").select("id, nome, email").in("id", ids).not("email", "is", null);
+  const porId = new Map((pessoas ?? []).map((p) => [p.id, p]));
+  for (const x of negocios) {
+    const p = porId.get(x.prestador_id);
+    if (!p) continue;
+    const periodo = Math.floor((agora.getTime() - new Date(x.status_em).getTime()) / (DIAS_PARA_ATUALIZAR * 86_400_000));
+    const chave = `negocio_parado:${x.id}:${x.status_em}:${periodo}`;
+    const msg = emailNegocioParado(p.nome ?? "", x.cliente_nome, `${origemPublica()}/negocios/${x.id}`);
+    await enviarUmaVez(db, r, { id: p.id, nome: p.nome ?? "", email: p.email }, "negocio_parado", chave, msg);
   }
 }
 
@@ -126,7 +173,14 @@ async function resumosDiarios(db: SupabaseClient, data: string, r: Relatorio): P
 
   if (confirmar) {
     for (const p of await pessoasPorPapel(db, "equipe")) {
-      await enviarUmaVez(db, r, p, "resumo_equipe", `resumo_equipe:${data}`, emailResumoEquipe(confirmar, `${origem}/equipe/execucao`));
+      await enviarUmaVez(
+        db,
+        r,
+        p,
+        "resumo_equipe",
+        `resumo_equipe:${data}`,
+        emailResumoEquipe(confirmar, `${origem}/equipe/execucao`),
+      );
     }
   }
   if (confirmar || pendencias || pauta) {
@@ -144,7 +198,11 @@ export async function rodarLembretes(agora = new Date()): Promise<Relatorio> {
   const etapas: [string, () => Promise<void>][] = [["encontros", () => lembretesDeEncontros(db, agora, r)]];
   const { data, hora } = agoraEmBrasilia(agora);
   if (hora >= HORA_DOS_RESUMOS) {
-    etapas.push(["dossiê", () => lembretesDeDossie(db, agora, r)], ["resumos", () => resumosDiarios(db, data, r)]);
+    etapas.push(
+      ["dossiê", () => lembretesDeDossie(db, agora, r)],
+      ["negócios", () => lembretesDeNegocios(db, agora, r)],
+      ["resumos", () => resumosDiarios(db, data, r)],
+    );
   }
   for (const [nome, etapa] of etapas) {
     try {
