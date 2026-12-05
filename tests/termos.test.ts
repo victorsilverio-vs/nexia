@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   TERMO_ADESAO,
+  TERMO_PARCERIA,
   cnpjValido,
   cpfValido,
   escaparMd,
@@ -48,7 +49,10 @@ describe("preenchimento do termo", () => {
   it("preenche todos os campos e não sobra marcador", () => {
     const t = preencherTermo(TERMO_ADESAO.modelo, {
       dados: pf,
-      condicaoPromocional: textoCondicaoPromocional({ ciclo: "lancamento_3m", origem: "Lançamento 50%", valorTotal: 745.5 }, null),
+      condicaoPromocional: textoCondicaoPromocional(
+        { ciclo: "lancamento_3m", origem: "Lançamento 50%", valorTotal: 745.5 },
+        null,
+      ),
       escolhas,
       aceitaArbitragem: null,
     });
@@ -63,7 +67,14 @@ describe("preenchimento do termo", () => {
 
   it("PJ com arbitragem aceita traz o representante e o aceite destacado", () => {
     const t = preencherTermo(TERMO_ADESAO.modelo, {
-      dados: { ...pf, tipoPessoa: "pj", nome: "Souza Incorporações Ltda", documento: "54867919000106", representanteNome: "Ana Souza", representanteCpf: "52998224725" },
+      dados: {
+        ...pf,
+        tipoPessoa: "pj",
+        nome: "Souza Incorporações Ltda",
+        documento: "54867919000106",
+        representanteNome: "Ana Souza",
+        representanteCpf: "52998224725",
+      },
       condicaoPromocional: "não há.",
       escolhas,
       aceitaArbitragem: true,
@@ -74,7 +85,9 @@ describe("preenchimento do termo", () => {
   });
 
   it("dados do membro não injetam formatação nem HTML", () => {
-    expect(escaparMd("**<script>x</script>** [link](http://x)")).toBe("\\*\\*\\<script\\>x\\</script\\>\\*\\* \\[link\\]\\(http://x\\)");
+    expect(escaparMd("**<script>x</script>** [link](http://x)")).toBe(
+      "\\*\\*\\<script\\>x\\</script\\>\\*\\* \\[link\\]\\(http://x\\)",
+    );
   });
 
   it("condição combinada pela equipe tem prioridade; sem nada, 'não há'", () => {
@@ -84,11 +97,42 @@ describe("preenchimento do termo", () => {
     expect(textoCondicaoPromocional({ ciclo: "mensal", origem: "Mensal", valorTotal: 497 }, null)).toBe("não há.");
   });
 
+  it("termos sem pendências de redação", () => {
+    for (const def of [TERMO_ADESAO, TERMO_PARCERIA]) {
+      expect(def.modelo).not.toContain("A DEFINIR");
+      expect(def.versao).not.toMatch(/minuta/);
+    }
+  });
+
+  it("parceiro: turma fundadora entra na 6.7.1 como Contribuição de Parceria; sem condição, 'não há'", () => {
+    const fundador = { ciclo: "lancamento_3m" as const, origem: "Turma fundadora 70%", valorTotal: 447.3 };
+    const t = preencherTermo(TERMO_PARCERIA.modelo, {
+      dados: pf,
+      condicaoPromocional: textoCondicaoPromocional(fundador, null, "parceria_hub"),
+      escolhas,
+      aceitaArbitragem: false,
+      termo: "parceria_hub",
+    });
+    expect(t).not.toMatch(/\{\{/);
+    expect(t).toContain("6.7.1. Condições promocionais da Contribuição de Parceria");
+    expect(t).toContain(
+      "(Turma fundadora 70%): pagamento único de R$ 447,30 referente aos 3 (três) primeiros meses de Contribuição de Parceria",
+    );
+    expect(textoCondicaoPromocional(fundador, null)).toContain("meses de assinatura");
+    expect(textoCondicaoPromocional(null, null, "parceria_hub")).toBe("não há.");
+  });
+
   it("hash muda com qualquer alteração e o registro cita o hash", () => {
     const a = hashTexto("texto");
     expect(a).toHaveLength(64);
     expect(hashTexto("texto ")).not.toBe(a);
-    const final = termoComRegistro("Termo", { aceitoEm: new Date("2026-12-09T23:40:00Z"), emailConfirmado: "ana@exemplo.com", ip: "200.1.2.3", hash: a, versao: "v1" });
+    const final = termoComRegistro("Termo", {
+      aceitoEm: new Date("2026-12-09T23:40:00Z"),
+      emailConfirmado: "ana@exemplo.com",
+      ip: "200.1.2.3",
+      hash: a,
+      versao: "v1",
+    });
     expect(final).toContain(a);
     expect(final).toContain("200.1.2.3");
   });

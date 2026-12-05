@@ -4,7 +4,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Papel } from "@/lib/auth/papeis";
 import { exigirUsuario, type UsuarioAtual } from "@/lib/auth/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
-import { TERMO_ADESAO, termoDoPapel, textoCondicaoPromocional, type AssinaturaResumo, type DadosParte, type DefTermo } from "./termo";
+import {
+  TERMO_ADESAO,
+  termoDoPapel,
+  textoCondicaoPromocional,
+  type AssinaturaResumo,
+  type DadosParte,
+  type DefTermo,
+} from "./termo";
 
 /** A pessoa aceitou a versão vigente do termo (Adesão, por padrão; Parceria para parceiros)? */
 export async function termoAceito(supabase: SupabaseClient, perfilId: string, def: DefTermo = TERMO_ADESAO): Promise<boolean> {
@@ -42,7 +49,7 @@ export type ContextoTermo = {
 /** Dados para preencher o termo de um perfil: dados contratuais + perfil + assinatura. */
 export async function contextoTermo(supabase: SupabaseClient, perfilId: string, email: string): Promise<ContextoTermo> {
   const [{ data: perfil }, { data: dados }, { data: assinatura }] = await Promise.all([
-    supabase.from("perfis").select("nome, whatsapp").eq("id", perfilId).maybeSingle(),
+    supabase.from("perfis").select("nome, whatsapp, papel").eq("id", perfilId).maybeSingle(),
     supabase.from("dados_contratuais").select("*").eq("perfil_id", perfilId).maybeSingle(),
     supabase
       .from("assinaturas")
@@ -54,7 +61,11 @@ export async function contextoTermo(supabase: SupabaseClient, perfilId: string, 
   ]);
 
   const resumo: AssinaturaResumo | null = assinatura
-    ? { ciclo: assinatura.ciclo, origem: assinatura.origem, valorTotal: assinatura.valor_total === null ? null : Number(assinatura.valor_total) }
+    ? {
+        ciclo: assinatura.ciclo,
+        origem: assinatura.origem,
+        valorTotal: assinatura.valor_total === null ? null : Number(assinatura.valor_total),
+      }
     : null;
 
   return {
@@ -69,6 +80,10 @@ export async function contextoTermo(supabase: SupabaseClient, perfilId: string, 
       representanteCpf: dados?.representante_cpf ?? "",
       representanteCargo: dados?.representante_cargo ?? "",
     },
-    condicaoPromocional: textoCondicaoPromocional(resumo, dados?.condicao_promocional ?? null),
+    condicaoPromocional: textoCondicaoPromocional(
+      resumo,
+      dados?.condicao_promocional ?? null,
+      termoDoPapel(perfil?.papel ?? "")?.termo,
+    ),
   };
 }
