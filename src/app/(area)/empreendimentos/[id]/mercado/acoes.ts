@@ -35,19 +35,23 @@ export async function criarEstudoMercado(empreendimentoId: string): Promise<Resu
   if (!s || !ID.test(empreendimentoId)) return { ok: false, erro: "Empreendimento não encontrado." };
   const { data: emp } = await s.supabase
     .from("empreendimentos")
-    .select("nome, cidade, bairro")
+    .select("nome, cidade, bairro, tipologias")
     .eq("id", empreendimentoId)
     .maybeSingle();
   if (!emp) return { ok: false, erro: "Empreendimento não encontrado." };
   const dados = vazio(`Mercado · ${emp.nome}`.slice(0, 200));
   dados.regiao.cidade = emp.cidade ?? "";
   dados.regiao.bairro = emp.bairro ?? "";
+  // Cadastro sem tipologia definida ("Ainda não sei"): o estudo começa no caminho de descobrir o produto.
+  const tipos = (emp.tipologias ?? []) as string[];
+  if (!tipos.length || tipos.includes("nao_sei")) dados.partida.modo = "descobrir";
   const { data, error } = await s.supabase
     .from("estudos_mercado")
     .insert({ empreendimento_id: empreendimentoId, nome: dados.nome, dados })
     .select("id")
     .single();
-  if (error?.code === "42501") return { ok: false, erro: "O estudo de mercado abre na etapa 2. Fale com a equipe." };
+  if (error?.code === "42501")
+    return { ok: false, erro: "O estudo de mercado abre quando a etapa do empreendimento estiver definida. Fale com a equipe." };
   if (error || !data) return { ok: false, erro: "Não conseguimos criar o estudo. Tente de novo." };
   caminhos(empreendimentoId);
   return { ok: true, id: data.id };

@@ -5,6 +5,7 @@ import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "../paginas.module.css";
 import estilosE from "./empreendimentos.module.css";
+import { PesquisaDeCidade } from "./pesquisa-cidade";
 
 export const metadata: Metadata = { title: "Empreendimentos" };
 
@@ -14,7 +15,7 @@ export default async function PaginaEmpreendimentos() {
   // RLS: o membro recebe só os dele; equipe e admin recebem todos.
   const { data } = await supabase
     .from("empreendimentos")
-    .select("id, nome, cidade, uf, etapa_atual, participacoes(perfis(nome))")
+    .select("id, nome, cidade, uf, etapa_atual, ideia, participacoes(perfis(nome))")
     .order("criado_em", { ascending: false });
   const lista = data ?? [];
   const membro = usuario.papel === "membro";
@@ -27,7 +28,10 @@ export default async function PaginaEmpreendimentos() {
           {lista.map((e) => (
             <li key={e.id}>
               <Link href={`/empreendimentos/${e.id}`} className={estilosE.linha}>
-                <strong>{e.nome}</strong>
+                <strong>
+                  {e.nome}
+                  {e.ideia ? <small className={estilosE.etiquetaIdeia}>Pesquisa de cidade</small> : null}
+                </strong>
                 {!membro ? <b className={estilosE.membros}>{nomesDosMembros(e.participacoes)}</b> : null}
                 <span>
                   {[e.cidade, e.uf].filter(Boolean).join("/") || "Local a definir"}
@@ -44,6 +48,17 @@ export default async function PaginaEmpreendimentos() {
             : "Nenhum empreendimento ainda. Eles nascem quando o membro envia o dossiê."}
         </p>
       )}
+      {membro ? (
+        <section className={estilosE.secao}>
+          <h2>Pesquisar o mercado de uma cidade</h2>
+          <p>
+            Ainda não tem empreendimento definido? Comece pelo mercado: o estudo compara os produtos da cidade e mostra qual tem
+            mais procura e a que preço. A pesquisa aparece na sua lista e, quando o projeto ganhar forma, a equipe a transforma em
+            empreendimento.
+          </p>
+          <PesquisaDeCidade />
+        </section>
+      ) : null}
     </>
   );
 }

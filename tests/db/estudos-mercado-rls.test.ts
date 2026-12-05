@@ -51,8 +51,8 @@ describe("estudos de mercado", () => {
       )
     ).rows;
 
-  it("só a partir da etapa 2; quem não participa nem vê", async () => {
-    await b.db.query("update public.empreendimentos set etapa_atual = 1 where id = $1", [emp]);
+  it("só com etapa definida (a partir da 1); quem não participa nem vê", async () => {
+    await b.db.query("update public.empreendimentos set etapa_atual = null where id = $1", [emp]);
     await expect(criar(ana)).rejects.toThrow(/row-level security/);
     // Equipe e admin sempre.
     const { rows } = await criar(lola);

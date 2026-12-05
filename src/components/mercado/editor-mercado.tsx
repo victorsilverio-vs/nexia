@@ -11,8 +11,11 @@ import {
   sugerirConclusao,
 } from "@/app/(area)/empreendimentos/[id]/mercado/acoes";
 import {
+  demandaPorTipologia,
   diferencaParaMediana,
   estoque,
+  perguntas,
+  validarProduto,
   pagamentoTipico,
   pendencias,
   precoM2,
@@ -28,13 +31,19 @@ import {
   ESTAGIOS,
   MAX_CONCORRENTES,
   MAX_PRODUTOS,
+  MODOS,
+  PADROES,
+  PROJETO,
+  SITUACAO_TERRENO,
   TIPOLOGIAS_MERCADO,
   USOS,
   concorrenteVazio,
   novoId,
+  produtoPensadoVazio,
   recomendacaoVazia,
   type Concorrente,
   type EstudoMercado,
+  type ProdutoPensado,
   type Recomendacao,
 } from "@/lib/mercado/estudo";
 import { brl, doCampo, num, paraCampo, pc } from "@/lib/viabilidade/formato";
@@ -56,9 +65,22 @@ type Props = {
   decididoEm: string | null;
   ehAdmin: boolean;
   hoje: string;
+  /** Tipologias do cadastro do empreendimento (rótulos), para orientar o ponto de partida. */
+  cadastroTipologias?: string[];
 };
 
-const ETAPAS = ["Região e público", "Concorrentes", "Preço", "Como paga", "Demanda", "Conclusão", "Enviar"];
+const ETAPAS = [
+  "Ponto de partida",
+  "Região e público",
+  "Concorrentes",
+  "Preço",
+  "Como paga",
+  "Demanda",
+  "Respostas",
+  "Conclusão",
+  "Enviar",
+];
+const RESPOSTAS = 6;
 
 const dataBR = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "");
 const hora = (iso: string) =>
@@ -206,10 +228,11 @@ export function EditorMercado({
   decididoEm,
   ehAdmin,
   hoje,
+  cadastroTipologias = [],
 }: Props) {
   const router = useRouter();
   const [S, setS] = useState<EstudoMercado>(inicial);
-  const [etapa, setEtapa] = useState(status === "aprovado" || (status === "enviado" && !ehAdmin) ? 2 : 0);
+  const [etapa, setEtapa] = useState(status === "aprovado" || (status === "enviado" && !ehAdmin) ? RESPOSTAS : 0);
   const [aberto, setAberto] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [ocupado, iniciar] = useTransition();
@@ -229,6 +252,8 @@ export function EditorMercado({
       est: estoque(S.concorrentes),
       pag: pagamentoTipico(S.concorrentes),
       pend: pendencias(S),
+      perguntas: perguntas(S, hoje),
+      demanda: demandaPorTipologia(S.concorrentes, hoje),
     };
   }, [S, hoje]);
   const graves = calc.pend.filter((p) => p.grave);
@@ -244,6 +269,10 @@ export function EditorMercado({
     muda((s) => ({ ...s, concorrentes: s.concorrentes.map((c) => (c.id === id ? f(c) : c)) }));
   const mudaProd = (id: string, f: (p: Recomendacao) => Recomendacao) =>
     muda((s) => ({ ...s, conclusao: { ...s.conclusao, produtos: s.conclusao.produtos.map((p) => (p.id === id ? f(p) : p)) } }));
+  const mudaPensado = (id: string, f: (p: ProdutoPensado) => ProdutoPensado) =>
+    muda((s) => ({ ...s, partida: { ...s.partida, produtos: s.partida.produtos.map((p) => (p.id === id ? f(p) : p)) } }));
+  const mudaPartida = <K extends keyof EstudoMercado["partida"]>(k: K, v: EstudoMercado["partida"][K]) =>
+    muda((s) => ({ ...s, partida: { ...s.partida, [k]: v } }));
   const mudaPag = (k: keyof EstudoMercado["conclusao"]["pagamento"], v: number | null) =>
     muda((s) => ({ ...s, conclusao: { ...s.conclusao, pagamento: { ...s.conclusao.pagamento, [k]: v } } }));
 
@@ -289,6 +318,127 @@ export function EditorMercado({
   };
 
   // ---------- telas ----------
+
+  const telaPartida = (
+    <>
+      <h2>Ponto de partida</h2>
+      <p className={e.lead}>
+        De onde você parte. Se o produto já está decidido, o estudo valida: confere se área, preço e ritmo de vendas se sustentam
+        diante da concorrência. Se ainda não sabe se vai ser studio, 2 ou 3 quartos, o estudo descobre: compara os produtos da
+        região e mostra qual tem mais procura e a que preço.
+      </p>
+      {cadastroTipologias.length ? (
+        <p className={e.nota}>No cadastro do empreendimento: {cadastroTipologias.join(", ")}.</p>
+      ) : null}
+      <div className={e.secao}>
+        <div className={e.grade}>
+          <SelCampo
+            rotulo="O que você quer do estudo"
+            valor={S.partida.modo}
+            opcoes={opcoesDe(MODOS)}
+            aoMudar={(v) => mudaPartida("modo", v as EstudoMercado["partida"]["modo"])}
+            desab={desab}
+          />
+          <SelCampo
+            rotulo="Terreno"
+            valor={S.partida.terreno}
+            opcoes={opcoesDe(SITUACAO_TERRENO)}
+            aoMudar={(v) => mudaPartida("terreno", v as EstudoMercado["partida"]["terreno"])}
+            desab={desab}
+          />
+          <SelCampo
+            rotulo="Padrão visado"
+            valor={S.partida.padrao}
+            opcoes={opcoesDe(PADROES, "Ainda não sei")}
+            aoMudar={(v) => mudaPartida("padrao", v as EstudoMercado["partida"]["padrao"])}
+            desab={desab}
+          />
+          <SelCampo
+            rotulo="Projeto"
+            valor={S.partida.projeto}
+            opcoes={opcoesDe(PROJETO)}
+            aoMudar={(v) => mudaPartida("projeto", v as EstudoMercado["partida"]["projeto"])}
+            desab={desab}
+          />
+          <TextoCampo
+            rotulo="O que você imagina"
+            linhas={4}
+            max={4000}
+            valor={S.partida.descricao}
+            aoMudar={(v) => mudaPartida("descricao", v)}
+            desab={desab}
+            dica="Para quem, diferenciais, referências de empreendimentos que admira. Quanto mais claro, mais afinada a pesquisa."
+          />
+        </div>
+      </div>
+      {S.partida.modo === "validar" ? (
+        <div className={e.secao}>
+          <h3>Produto que você quer validar</h3>
+          {S.partida.produtos.length ? null : <p className={m.vazio}>Adicione o produto que tem em mente.</p>}
+          {S.partida.produtos.map((p) => (
+            <div key={p.id} className={m.produto}>
+              <SelCampo
+                rotulo="Tipologia"
+                valor={p.tipologia}
+                opcoes={opcoesDe(TIPOLOGIAS_MERCADO)}
+                aoMudar={(v) => mudaPensado(p.id, (x) => ({ ...x, tipologia: v as ProdutoPensado["tipologia"] }))}
+                desab={desab}
+              />
+              <NumCampo
+                rotulo="Área privativa"
+                unidade="m²"
+                dec={2}
+                valor={p.area}
+                aoMudar={(v) => mudaPensado(p.id, (x) => ({ ...x, area: v }))}
+                desab={desab}
+              />
+              <NumCampo
+                rotulo="R$/m² pretendido"
+                tipo="money"
+                dec={0}
+                valor={p.precoM2}
+                aoMudar={(v) => mudaPensado(p.id, (x) => ({ ...x, precoM2: v }))}
+                desab={desab}
+                dica="Se não souber, deixe em branco: o estudo mostra o preço do mercado."
+              />
+              <NumCampo
+                rotulo="Unidades (opcional)"
+                tipo="int"
+                valor={p.unidades}
+                aoMudar={(v) => mudaPensado(p.id, (x) => ({ ...x, unidades: v }))}
+                desab={desab}
+              />
+              {!desab ? (
+                <button
+                  type="button"
+                  className="botao"
+                  onClick={() =>
+                    muda((s) => ({ ...s, partida: { ...s.partida, produtos: s.partida.produtos.filter((x) => x.id !== p.id) } }))
+                  }
+                >
+                  Remover
+                </button>
+              ) : null}
+            </div>
+          ))}
+          {!desab ? (
+            <div className={m.acoes}>
+              <button
+                type="button"
+                className="botao"
+                disabled={S.partida.produtos.length >= MAX_PRODUTOS}
+                onClick={() =>
+                  muda((s) => ({ ...s, partida: { ...s.partida, produtos: [...s.partida.produtos, produtoPensadoVazio()] } }))
+                }
+              >
+                + Produto
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </>
+  );
 
   const telaRegiao = (
     <>
@@ -807,6 +957,159 @@ export function EditorMercado({
 
   const cp = S.conclusao.pagamento;
   const somaRec = somaPagamento(cp);
+  const lider = calc.demanda.find((d) => d.mesesDeEstoque !== null);
+  const validacoes = S.partida.produtos
+    .filter((p) => p.tipologia && p.area)
+    .map((p) => validarProduto(p, calc.oferta.porTipologia));
+  const levarParaConclusao = (produtos: Recomendacao[]) =>
+    muda((s) => ({ ...s, conclusao: { ...s.conclusao, produtos: produtos.slice(0, MAX_PRODUTOS) } }));
+  const telaRespostas = (
+    <>
+      <h2>Respostas</h2>
+      <p className={e.lead}>
+        As perguntas que todo estudo de mercado precisa responder. As respostas saem do cálculo, a partir dos concorrentes que
+        você pesquisou; quando falta dado, aparece o que pesquisar.
+      </p>
+      <ol className={m.perguntas}>
+        {calc.perguntas.map((q) => (
+          <li key={q.id} className={q.resposta ? m.respondida : m.aberta}>
+            <b>{q.pergunta}</b>
+            {q.resposta ? (
+              <p>{q.resposta}</p>
+            ) : (
+              <p>
+                Falta: {q.falta}{" "}
+                <button type="button" className={e.botaoTexto} onClick={() => irPara(q.secao)}>
+                  ir para {ETAPAS[q.secao]}
+                </button>
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
+      {calc.demanda.length ? (
+        <div className={e.secao}>
+          <h3>Demanda por produto</h3>
+          <div className={e.rolagem}>
+            <table className={e.tabela}>
+              <thead>
+                <tr>
+                  <th>Tipologia</th>
+                  <th>Concorrentes</th>
+                  <th>Vendas/mês (soma)</th>
+                  <th>Estoque à venda</th>
+                  <th>Meses de estoque</th>
+                  <th>VSO mensal</th>
+                </tr>
+              </thead>
+              <tbody>
+                {calc.demanda.map((d) => (
+                  <tr key={d.tipologia}>
+                    <td>{d.rotulo}</td>
+                    <td>{d.n}</td>
+                    <td>{d.absorcao !== null ? num(d.absorcao, 1) : "—"}</td>
+                    <td>{d.disponiveis !== null ? num(d.disponiveis, 0) : "—"}</td>
+                    <td>{d.mesesDeEstoque !== null ? num(d.mesesDeEstoque, 1) : "—"}</td>
+                    <td>{d.vso !== null ? pc(d.vso) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className={e.nota}>
+            Meses de estoque = unidades à venda ÷ unidades vendidas por mês. Quanto menos meses, mais procura em relação à oferta.
+            VSO (vendas sobre oferta) = vendas do mês ÷ (estoque + vendas do mês).
+          </p>
+        </div>
+      ) : null}
+      {S.partida.modo === "validar" && validacoes.length ? (
+        <div className={e.secao}>
+          <h3>Seu produto diante do mercado</h3>
+          <div className={e.rolagem}>
+            <table className={e.tabela}>
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th>Área no mercado</th>
+                  <th>R$/m² mediana</th>
+                  <th>Seu R$/m²</th>
+                  <th>Unidade</th>
+                  <th>Ticket no mercado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {validacoes.map((v) => (
+                  <tr key={v.produto.id}>
+                    <td>
+                      {TIPOLOGIAS_MERCADO[v.produto.tipologia as keyof typeof TIPOLOGIAS_MERCADO]} · {num(v.produto.area, 1)} m²
+                    </td>
+                    <td>
+                      {faixa(v.resumo?.area, (x) => `${num(x, 0)} m²`)}
+                      {v.area && v.area !== "dentro" ? <b> ({v.area})</b> : null}
+                    </td>
+                    <td>{brl(v.resumo?.precoM2?.mediana)}</td>
+                    <td>
+                      {v.produto.precoM2 ? brl(v.produto.precoM2) : "—"}
+                      {v.diferenca !== null ? ` (${v.diferenca >= 0 ? "+" : "−"}${pc(Math.abs(v.diferenca))})` : ""}
+                    </td>
+                    <td>{brl(v.ticket)}</td>
+                    <td>
+                      {faixa(v.resumo?.preco, (x) => brl(x))}
+                      {v.ticketNaFaixa === false ? <b> (fora)</b> : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {!desab ? (
+            <div className={m.acoes}>
+              <button
+                type="button"
+                className="botao"
+                onClick={() =>
+                  levarParaConclusao(
+                    validacoes.map((v) => ({
+                      id: novoId(),
+                      tipologia: v.produto.tipologia,
+                      area: v.produto.area,
+                      precoM2: v.precoM2 !== null ? Math.round(v.precoM2) : null,
+                      unidades: v.produto.unidades,
+                    })),
+                  )
+                }
+              >
+                Levar este produto para a conclusão
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {S.partida.modo === "descobrir" && lider && !desab ? (
+        <div className={m.acoes}>
+          <button
+            type="button"
+            className="botao"
+            onClick={() => {
+              const r = calc.oferta.porTipologia.find((x) => x.tipologia === lider.tipologia);
+              levarParaConclusao([
+                {
+                  id: novoId(),
+                  tipologia: lider.tipologia,
+                  area: r?.area ? Math.round(r.area.mediana * 100) / 100 : null,
+                  precoM2: r?.precoM2 ? Math.round(r.precoM2.mediana) : null,
+                  unidades: null,
+                },
+              ]);
+            }}
+          >
+            Levar {lider.rotulo} (mais procurado) para a conclusão
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+
   const telaConclusao = (
     <>
       <h2>Conclusão</h2>
@@ -1123,7 +1426,17 @@ export function EditorMercado({
     </>
   );
 
-  const telas = [telaRegiao, telaConcorrentes, telaPreco, telaPagamento, telaDemanda, telaConclusao, telaEnviar];
+  const telas = [
+    telaPartida,
+    telaRegiao,
+    telaConcorrentes,
+    telaPreco,
+    telaPagamento,
+    telaDemanda,
+    telaRespostas,
+    telaConclusao,
+    telaEnviar,
+  ];
   const contagem = (i: number) => calc.pend.filter((p) => p.secao === i && p.grave).length;
 
   return (

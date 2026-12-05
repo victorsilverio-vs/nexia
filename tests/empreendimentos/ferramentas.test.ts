@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { membroPodeUsar, situacaoBusinessPlan } from "@/lib/empreendimentos/ferramentas";
 
 describe("ferramentas por etapa", () => {
-  it("mercado a partir da 2, viabilidade a partir da 3", () => {
-    expect(membroPodeUsar("mercado", 1, false)).toBe(false);
-    expect(membroPodeUsar("mercado", 2, false)).toBe(true);
+  it("mercado a partir da 1, viabilidade a partir da 3", () => {
+    expect(membroPodeUsar("mercado", null, false)).toBe(false);
+    expect(membroPodeUsar("mercado", 1, false)).toBe(true);
     expect(membroPodeUsar("viabilidade", 2, true)).toBe(false);
     expect(membroPodeUsar("viabilidade", 3, false)).toBe(true);
     expect(membroPodeUsar("viabilidade", null, false)).toBe(false);

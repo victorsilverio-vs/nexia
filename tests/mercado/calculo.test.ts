@@ -99,6 +99,7 @@ describe("cálculo do estudo de mercado", () => {
     const e = vazio("Mercado");
     expect(podeEnviar(e)).toBe(false);
     e.regiao.cidade = "Imbituba";
+    e.partida.modo = "descobrir";
     e.publico.perfil = "Famílias jovens";
     e.concorrentes = lista;
     e.conclusao.produtos = [{ ...recomendacaoVazia(), tipologia: "q2", area: 70, precoM2: 11000 }];

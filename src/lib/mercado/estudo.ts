@@ -22,6 +22,35 @@ export type TipologiaMercado = keyof typeof TIPOLOGIAS_MERCADO;
 export const ESTAGIOS = { lancamento: "Lançamento", obras: "Em obras", pronto: "Pronto" } as const;
 export type Estagio = keyof typeof ESTAGIOS;
 
+/** Padrão do produto visado (linguagem dos estudos de mercado: econômico, standard, médio-alto, alto, luxo). */
+export const PADROES = {
+  economico: "Econômico / MCMV",
+  standard: "Standard",
+  medio_alto: "Médio-alto",
+  alto: "Alto padrão",
+  luxo: "Luxo",
+} as const;
+
+/** Por onde o estudo começa: validar um produto já decidido ou descobrir qual produto fazer. */
+export const MODOS = {
+  validar: "Já sei o produto: quero validar",
+  descobrir: "Ainda não sei o produto: quero descobrir",
+} as const;
+
+export const SITUACAO_TERRENO = {
+  tem: "Já tenho terreno",
+  procurando: "Ainda procurando",
+} as const;
+
+/** Mesmas opções do dossiê. */
+export const PROJETO = {
+  nenhum: "Ainda não tem projeto",
+  estudo_massa: "Estudo de massa",
+  anteprojeto: "Anteprojeto",
+  legal: "Projeto legal",
+  executivo: "Projeto executivo",
+} as const;
+
 export const USOS = { moradia: "Moradia", investimento: "Investimento / renda", veraneio: "Veraneio", misto: "Misto" } as const;
 export const COMPRAS = {
   direto: "Direto com a incorporadora (parcelado)",
@@ -75,8 +104,27 @@ export type Recomendacao = {
   unidades: number | null;
 };
 
+/** Produto que a pessoa já tem em mente (caminho "validar"). Preço pretendido é opcional. */
+export type ProdutoPensado = {
+  id: string;
+  tipologia: TipologiaMercado | "";
+  area: number | null;
+  /** Preço por m² que pretende cobrar (opcional: se vazio, o estudo diz qual seria). */
+  precoM2: number | null;
+  unidades: number | null;
+};
+
 export type EstudoMercado = {
   nome: string;
+  partida: {
+    modo: keyof typeof MODOS | "";
+    terreno: keyof typeof SITUACAO_TERRENO | "";
+    padrao: keyof typeof PADROES | "";
+    projeto: keyof typeof PROJETO | "";
+    /** O que a pessoa imagina: público, diferenciais, referências. */
+    descricao: string;
+    produtos: ProdutoPensado[];
+  };
   regiao: {
     cidade: string;
     bairro: string;
@@ -139,6 +187,10 @@ export function concorrenteVazio(): Concorrente {
   };
 }
 
+export function produtoPensadoVazio(): ProdutoPensado {
+  return { id: novoId(), tipologia: "", area: null, precoM2: null, unidades: null };
+}
+
 export function recomendacaoVazia(): Recomendacao {
   return { id: novoId(), tipologia: "", area: null, precoM2: null, unidades: null };
 }
@@ -146,6 +198,7 @@ export function recomendacaoVazia(): Recomendacao {
 export function vazio(nome = ""): EstudoMercado {
   return {
     nome,
+    partida: { modo: "", terreno: "", padrao: "", projeto: "", descricao: "", produtos: [] },
     regiao: { cidade: "", bairro: "", raioKm: null, localizacao: "", infraestrutura: "", socioeconomico: "" },
     publico: { perfil: "", renda: "", uso: "", compra: "" },
     concorrentes: [],
@@ -189,6 +242,26 @@ export function normalizar(bruto: unknown): EstudoMercado {
   if (!ehObj(bruto)) return e;
   const o = bruto;
   e.nome = texto(o.nome);
+  const pa = ehObj(o.partida) ? o.partida : {};
+  e.partida = {
+    modo: opcao(pa.modo, MODOS),
+    terreno: opcao(pa.terreno, SITUACAO_TERRENO),
+    padrao: opcao(pa.padrao, PADROES),
+    projeto: opcao(pa.projeto, PROJETO),
+    descricao: texto(pa.descricao, 4000),
+    produtos: Array.isArray(pa.produtos)
+      ? pa.produtos.slice(0, MAX_PRODUTOS).map((x) => {
+          const r = ehObj(x) ? x : {};
+          return {
+            id: idValido(r.id),
+            tipologia: opcao(r.tipologia, TIPOLOGIAS_MERCADO),
+            area: num(r.area, 100000),
+            precoM2: num(r.precoM2, 1e7),
+            unidades: num(r.unidades, 100000),
+          };
+        })
+      : [],
+  };
   const r = ehObj(o.regiao) ? o.regiao : {};
   e.regiao = {
     cidade: texto(r.cidade, 120),
