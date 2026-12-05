@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { podeCadastrarMembros } from "@/lib/auth/papeis";
 import { obterUsuarioAtual } from "@/lib/auth/sessao";
+import { cancelarAssinaturaAsaas } from "@/lib/asaas/api";
 import { reprocessarEvento } from "@/lib/asaas/processar";
 import { origemDoSite } from "@/lib/site";
 import { criarClienteServico } from "@/lib/supabase/servico";
@@ -37,14 +38,31 @@ export async function mudarAssinatura(id: number, mudanca: MudancaAssinatura): P
         ? { status: "ativa", atrasada_desde: null, cancelada_em: null, cancelada_por: null }
         : null;
   if (!campos) return { ok: false, mensagem: "Mudança inválida." };
-  const { data, error } = await criarClienteServico().from("assinaturas").update(campos).eq("id", id).select("id");
+  const db = criarClienteServico();
+  // Mensalidade criada pela plataforma na virada do lançamento: cancela também no Asaas (para as cobranças futuras).
+  let avisoAsaas = "";
+  if (mudanca === "cancelar") {
+    const { data: atual } = await db.from("assinaturas").select("asaas_assinatura_id").eq("id", id).maybeSingle();
+    if (atual?.asaas_assinatura_id) {
+      try {
+        await cancelarAssinaturaAsaas(atual.asaas_assinatura_id);
+        Object.assign(campos, { asaas_assinatura_id: null });
+        avisoAsaas = " A mensalidade também foi cancelada no Asaas.";
+      } catch {
+        avisoAsaas = " Atenção: não conseguimos cancelar a mensalidade no Asaas; cancele lá à mão.";
+      }
+    } else {
+      avisoAsaas = " Se houver assinatura mensal no Asaas, cancele lá também.";
+    }
+  }
+  const { data, error } = await db.from("assinaturas").update(campos).eq("id", id).select("id");
   if (error || !data?.length) return { ok: false, mensagem: "Não conseguimos salvar." };
   revalidatePath("/equipe/assinaturas");
   return {
     ok: true,
     mensagem:
       mudanca === "cancelar"
-        ? "Cancelada. A pessoa tem 30 dias para baixar os documentos; depois, o acesso se encerra."
+        ? `Cancelada. A pessoa tem 30 dias para baixar os documentos; depois, o acesso se encerra.${avisoAsaas}`
         : "Pronto: acesso liberado.",
   };
 }
