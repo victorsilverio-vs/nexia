@@ -22,3 +22,84 @@ export async function buscarClienteAsaas(clienteId: string): Promise<ClienteAsaa
     documento: s(c.cpfCnpj)?.replace(/\D/g, "") || null,
   };
 }
+
+function configAsaas() {
+  const chave = process.env.ASAAS_API_KEY;
+  if (!chave) throw new Error("ASAAS_API_KEY não configurada");
+  const base = (process.env.ASAAS_API_URL || "https://api.asaas.com/v3").replace(/\/$/, "");
+  return {
+    base,
+    headers: { access_token: chave, "User-Agent": "nexia", accept: "application/json", "content-type": "application/json" },
+  };
+}
+
+/** Lê só o código de erro do Asaas (nunca dados pessoais) para registrar. */
+async function erroAsaas(resposta: Response, acao: string): Promise<Error> {
+  let codigo = "";
+  try {
+    const corpo = (await resposta.json()) as { errors?: { code?: string }[] };
+    codigo =
+      corpo.errors
+        ?.map((e) => e.code)
+        .filter(Boolean)
+        .join(",") ?? "";
+  } catch {
+    // corpo sem JSON
+  }
+  return new Error(`Asaas respondeu ${resposta.status} ao ${acao}${codigo ? ` (${codigo})` : ""}`);
+}
+
+export type NovaAssinaturaAsaas = {
+  cliente: string;
+  valor: number;
+  /** AAAA-MM-DD */
+  primeiroVencimento: string;
+  descricao: string;
+  /** Id da nossa assinatura, para achar de novo sem duplicar. */
+  referencia: string;
+};
+
+/** Assinatura ativa do cliente criada por nós antes (mesma referência), se houver: evita duplicar. */
+export async function buscarAssinaturaAsaas(cliente: string, referencia: string): Promise<string | null> {
+  const { base, headers } = configAsaas();
+  const url = `${base}/subscriptions?customer=${encodeURIComponent(cliente)}&externalReference=${encodeURIComponent(referencia)}&status=ACTIVE`;
+  const resposta = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) });
+  if (!resposta.ok) throw await erroAsaas(resposta, "buscar assinatura");
+  const corpo = (await resposta.json()) as { data?: { id?: string; externalReference?: string; deleted?: boolean }[] };
+  const achada = (corpo.data ?? []).find((s) => s.externalReference === referencia && !s.deleted && s.id);
+  return achada?.id ?? null;
+}
+
+/** Cria a assinatura mensal. A forma de pagamento fica a critério do cliente em cada cobrança (UNDEFINED). */
+export async function criarAssinaturaAsaas(n: NovaAssinaturaAsaas): Promise<string> {
+  const { base, headers } = configAsaas();
+  const resposta = await fetch(`${base}/subscriptions`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      customer: n.cliente,
+      billingType: "UNDEFINED",
+      value: n.valor,
+      nextDueDate: n.primeiroVencimento,
+      cycle: "MONTHLY",
+      description: n.descricao,
+      externalReference: n.referencia,
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!resposta.ok) throw await erroAsaas(resposta, "criar assinatura");
+  const corpo = (await resposta.json()) as { id?: string };
+  if (!corpo.id) throw new Error("Asaas não devolveu o id da assinatura");
+  return corpo.id;
+}
+
+/** Cancela (remove) a assinatura no Asaas: param as cobranças futuras. */
+export async function cancelarAssinaturaAsaas(id: string): Promise<void> {
+  const { base, headers } = configAsaas();
+  const resposta = await fetch(`${base}/subscriptions/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers,
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!resposta.ok && resposta.status !== 404) throw await erroAsaas(resposta, "cancelar assinatura");
+}

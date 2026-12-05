@@ -286,3 +286,27 @@ export function emailNegocioParado(nome: string, cliente: string, url: string): 
     ),
   };
 }
+
+export function emailViradaLancamento(
+  nome: string,
+  vencimento: string,
+  parceiro: boolean,
+  url: string,
+): { assunto: string; html: string } {
+  const n = primeiro(nome);
+  const o_que = parceiro ? "a Contribuição de Parceria" : "a assinatura NEXIA";
+  return {
+    assunto: parceiro ? "Sua condição de parceiro fundador está terminando" : "Sua condição de fundador está terminando",
+    html: moldura(
+      n ? `${n}, seus 3 meses de fundador estão terminando` : "Seus 3 meses de fundador estão terminando",
+      paragrafo(
+        `A partir de <strong>${escapar(vencimento)}</strong>, ${o_que} passa a ser mensal: R$ 497,00 por mês, como prevê o contrato.`,
+      ) +
+        paragrafo(
+          "A cobrança chega pelo Asaas, por e-mail, alguns dias antes de cada vencimento. Você escolhe na hora: Pix, boleto ou cartão.",
+        ),
+      { texto: "Abrir a NEXIA", url },
+      "Obrigado por estar com a gente desde o começo. Dúvidas? Fale com a equipe NEXIA pelo WhatsApp.",
+    ),
+  };
+}
