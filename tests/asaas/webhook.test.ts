@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   decidir,
   faixaDeFundador,
+  faixaDeParceiroFundador,
   faixaDeParceiro,
   faixaDePermuta,
   faixaDeTeste,
@@ -174,5 +175,28 @@ describe("permuta", () => {
     expect(faixaDePermuta("outro", "perm5")).toBeNull();
     expect(faixaDePermuta("perm5", "")).toBeNull();
     expect(faixaDePermuta("k2xcyuqw2y4l9q33")?.perfil).toBe("parceiro");
+  });
+});
+
+describe("parceiro fundador", () => {
+  it("link próprio: entra como parceiro, com a condição de lançamento de 70%", () => {
+    expect(faixaDeParceiroFundador("todukzyb8w1lwc8m")).toMatchObject({
+      rotulo: "Parceiro fundador 70%",
+      ciclo: "lancamento_3m",
+      valorTotal: 447.3,
+      perfil: "parceiro",
+    });
+    expect(faixaDeParceiroFundador("py8zivala0w2j003")).toBeNull();
+    const d = decidir({
+      eventoId: "e",
+      tipo: "PAYMENT_CONFIRMED",
+      pagamentoId: "p",
+      clienteId: "c",
+      linkPagamento: "todukzyb8w1lwc8m",
+      valor: 447.3,
+      parcelamentoId: null,
+      vencimento: null,
+    });
+    expect(d.acao === "processar" && d.faixa.perfil).toBe("parceiro");
   });
 });

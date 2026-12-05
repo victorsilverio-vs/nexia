@@ -66,6 +66,7 @@ export function decidir(aviso: AvisoAsaas): Decisao {
   const faixa =
     faixaPorLinkAsaas(aviso.linkPagamento) ??
     faixaDeFundador(aviso.linkPagamento) ??
+    faixaDeParceiroFundador(aviso.linkPagamento) ??
     faixaDeParceiro(aviso.linkPagamento) ??
     faixaDePermuta(aviso.linkPagamento) ??
     faixaDeTeste(aviso.linkPagamento);
@@ -158,6 +159,27 @@ export function faixaDePermuta(linkId: string | null, config = process.env.ASAAS
     rotulo: ROTULO_PERMUTA,
     ciclo: "mensal",
     parcelas: 1,
+    perfil: "parceiro",
+  };
+}
+
+/** Link da turma fundadora só para parceiros (mesmas condições). A variável ASAAS_LINK_PARCEIRO_FUNDADOR, se existir, substitui. */
+export const LINK_PARCEIRO_FUNDADOR = "https://www.asaas.com/000/c/todukzyb8w1lwc8m";
+
+/** Parceiro fundador: 70% de desconto nos 3 primeiros meses da Contribuição de Parceria. Quem paga entra como parceiro. */
+export function faixaDeParceiroFundador(
+  linkId: string | null,
+  config = process.env.ASAAS_LINK_PARCEIRO_FUNDADOR || LINK_PARCEIRO_FUNDADOR,
+): Faixa | null {
+  const id = config?.trim() ? (idLinkAsaas(config.trim()) ?? config.trim()) : null;
+  if (!linkId || !id || linkId !== id) return null;
+  return {
+    inicio: "2000-01-01T00:00:00-03:00",
+    destino: "",
+    rotulo: "Parceiro fundador 70%",
+    ciclo: "lancamento_3m",
+    valorTotal: VALOR_FUNDADOR,
+    parcelas: 3,
     perfil: "parceiro",
   };
 }
