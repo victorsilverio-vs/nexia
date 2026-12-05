@@ -80,11 +80,15 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
     }
 
     // 5. Membro já existe (fundador, ou cadastrado pela equipe)? Senão, cria a conta.
-    const parceiro = faixa.perfil === "parceiro";
+    let parceiro = faixa.perfil === "parceiro";
     let membroId: string | null = null;
     let contaNova = false;
     const { data: perfil } = await db.from("perfis").select("id, papel").eq("email", cliente.email).maybeSingle();
-    if (perfil) {
+    if (perfil && faixa.perfil === "conforme_cadastro") {
+      // Turma fundadora: o link serve a membros e parceiros; vale o papel do cadastro.
+      parceiro = perfil.papel === "parceiro";
+      membroId = perfil.id;
+    } else if (perfil) {
       // Uma conta, um papel: membro que paga o link de parceiro (ou o contrário) a equipe resolve à mão.
       if (parceiro !== (perfil.papel === "parceiro")) {
         await concluir({

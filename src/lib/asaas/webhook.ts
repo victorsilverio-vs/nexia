@@ -95,12 +95,15 @@ export function faixaDeTeste(linkId: string | null, idTeste = process.env.ASAAS_
 /** Turma fundadora: 70% de desconto nos 3 meses do lançamento (3 × R$ 497 = R$ 1.491 → R$ 447,30). */
 export const VALOR_FUNDADOR = 447.3;
 
+/** Link da turma fundadora criado no Asaas (não é segredo). A variável ASAAS_LINK_FUNDADOR, se existir, substitui. */
+export const LINK_FUNDADOR = "https://www.asaas.com/000/c/py8zivala0w2j003";
+
 /**
- * Link da turma fundadora, enviado só aos fundadores (não aparece em /assinar). Configurado na
- * variável ASAAS_LINK_FUNDADOR com o endereço do link ou só o id. Funciona como o lançamento:
- * 3 meses contados do pagamento; depois, a assinatura mensal.
+ * Link da turma fundadora, enviado só aos fundadores (não aparece em /assinar). Funciona como o
+ * lançamento: 3 meses contados do pagamento; depois, a assinatura mensal. Serve a membros e
+ * parceiros: quem já tem conta mantém o papel; conta nova entra como membro (o admin ajusta na ficha).
  */
-export function faixaDeFundador(linkId: string | null, config = process.env.ASAAS_LINK_FUNDADOR): Faixa | null {
+export function faixaDeFundador(linkId: string | null, config = process.env.ASAAS_LINK_FUNDADOR || LINK_FUNDADOR): Faixa | null {
   const id = config?.trim() ? (idLinkAsaas(config.trim()) ?? config.trim()) : null;
   if (!linkId || !id || linkId !== id) return null;
   return {
@@ -110,6 +113,7 @@ export function faixaDeFundador(linkId: string | null, config = process.env.ASAA
     ciclo: "lancamento_3m",
     valorTotal: VALOR_FUNDADOR,
     parcelas: 3,
+    perfil: "conforme_cadastro",
   };
 }
 

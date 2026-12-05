@@ -148,7 +148,9 @@ describe("turma fundadora", () => {
     });
     expect(faixaDeFundador("fund123", "fund123")?.ciclo).toBe("lancamento_3m");
     expect(faixaDeFundador("outro", "fund123")).toBeNull();
-    expect(faixaDeFundador("fund123", undefined)).toBeNull();
+    expect(faixaDeFundador("fund123", "")).toBeNull();
+    // Sem variável, vale o link criado no Asaas.
+    expect(faixaDeFundador("py8zivala0w2j003")?.perfil).toBe("conforme_cadastro");
     expect(Math.round(497 * 3 * 0.3 * 100) / 100).toBe(447.3);
   });
 });
