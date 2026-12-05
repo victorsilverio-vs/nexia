@@ -197,7 +197,7 @@ async function virarLancamentos(db: SupabaseClient, agora: Date, r: Relatorio): 
 
     const { data: p } = await db.from("perfis").select("id, nome, email, papel").eq("id", a.membro_id).maybeSingle();
     const parceiro = p?.papel === "parceiro";
-    const vencimento = primeiroVencimento(a.vence_em!, parceiro, agora);
+    const vencimento = primeiroVencimento(a.vence_em!, agora);
     const referencia = `nexia-assinatura-${a.id}`;
     try {
       const id =

@@ -4,21 +4,18 @@ import { horaDaVirada, primeiroVencimento } from "@/lib/assinatura/virada";
 describe("virada do lançamento", () => {
   const agora = new Date("2027-02-20T12:00:00Z");
 
-  it("membro: 1º vencimento no fim dos 3 meses (horário de Brasília)", () => {
-    expect(primeiroVencimento("2027-03-05T02:00:00Z", false, agora)).toBe("2027-03-04");
-    expect(primeiroVencimento("2027-03-05T15:00:00Z", false, agora)).toBe("2027-03-05");
+  it("membro e parceiro: primeiro dia 15 a partir do fim do lançamento (horário de Brasília)", () => {
+    expect(primeiroVencimento("2027-03-05T15:00:00Z", agora)).toBe("2027-03-15");
+    expect(primeiroVencimento("2027-03-15T15:00:00Z", agora)).toBe("2027-03-15");
+    expect(primeiroVencimento("2027-03-16T02:00:00Z", agora)).toBe("2027-03-15"); // 23h do dia 15 em Brasília
+    expect(primeiroVencimento("2027-03-16T15:00:00Z", agora)).toBe("2027-04-15");
+    expect(primeiroVencimento("2027-12-20T15:00:00Z", agora)).toBe("2028-01-15");
   });
 
-  it("parceiro: primeiro dia 3 a partir do fim do lançamento", () => {
-    expect(primeiroVencimento("2027-03-05T15:00:00Z", true, agora)).toBe("2027-04-03");
-    expect(primeiroVencimento("2027-03-02T15:00:00Z", true, agora)).toBe("2027-03-03");
-    expect(primeiroVencimento("2027-03-03T15:00:00Z", true, agora)).toBe("2027-03-03");
-    expect(primeiroVencimento("2027-12-20T15:00:00Z", true, agora)).toBe("2028-01-03");
-  });
-
-  it("nunca no passado: rotina atrasada joga para amanhã", () => {
-    expect(primeiroVencimento("2027-02-10T15:00:00Z", false, agora)).toBe("2027-02-21");
-    expect(primeiroVencimento("2027-02-10T15:00:00Z", true, agora)).toBe("2027-03-03");
+  it("nunca no passado: rotina atrasada joga para o próximo dia 15 a partir de amanhã", () => {
+    expect(primeiroVencimento("2027-02-10T15:00:00Z", agora)).toBe("2027-03-15");
+    expect(primeiroVencimento("2027-02-10T15:00:00Z", new Date("2027-02-14T12:00:00Z"))).toBe("2027-02-15");
+    expect(primeiroVencimento("2027-02-10T15:00:00Z", new Date("2027-02-15T12:00:00Z"))).toBe("2027-03-15");
   });
 
   it("hora da virada: 10 dias antes, só lançamento ativo/atrasado sem mensal criada", () => {

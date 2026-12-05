@@ -1,8 +1,8 @@
 -- Virada do lançamento: fim dos 3 meses pagos de uma vez → assinatura mensal no Asaas.
 --
 --   * 10 dias antes de `vence_em`, a rotina diária cria no Asaas a assinatura mensal (R$ 497) do mesmo cliente,
---     com a forma de pagamento escolhida pela pessoa a cada cobrança. Membro: 1º vencimento no fim dos 3 meses
---     (Termo de Adesão 3.2/3.3). Parceiro: todo dia 3 (Termo de Parceria 6.7).
+--     com a forma de pagamento escolhida pela pessoa a cada cobrança. Membros e parceiros: vencimento todo dia 15,
+--     o 1º no primeiro dia 15 a partir do fim dos 3 meses (Termo de Adesão 3.3; Termo de Parceria 6.7).
 --   * As cobranças mensais chegam pelo mesmo cliente do Asaas: o webhook já registra pagamento e atraso.
 --   * Só o servidor escreve (as assinaturas já não têm escrita pela API).
 

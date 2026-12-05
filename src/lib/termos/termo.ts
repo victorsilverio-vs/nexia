@@ -18,7 +18,7 @@ export type DefTermo = {
 
 export const TERMO_ADESAO = {
   termo: "adesao_membro",
-  versao: "v1-2026-12-05",
+  versao: "v2-2026-12-05",
   titulo: "Termo de Adesão – Membro NEXIA",
   modelo: MODELO_ADESAO_MEMBRO,
   finalidade: "aceite_adesao",
@@ -26,7 +26,7 @@ export const TERMO_ADESAO = {
 
 export const TERMO_PARCERIA = {
   termo: "parceria_hub",
-  versao: "v1-2026-12-05",
+  versao: "v2-2026-12-05",
   titulo: "Termo de Parceria – Hub de Parceiros NEXIA",
   modelo: MODELO_PARCERIA,
   finalidade: "aceite_parceria",

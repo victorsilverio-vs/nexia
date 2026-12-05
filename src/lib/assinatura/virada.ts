@@ -6,8 +6,8 @@
 export const ANTECEDENCIA_VIRADA_DIAS = 10;
 /** Mensalidade da NEXIA e Contribuição de Parceria (Termo de Adesão 3.1; Termo de Parceria 6.7). */
 export const MENSALIDADE = 497;
-/** Dia de vencimento da Contribuição de Parceria (Termo de Parceria 6.7). */
-export const DIA_VENCIMENTO_PARCEIRO = 3;
+/** Dia de vencimento da mensalidade e da Contribuição de Parceria (Termo de Adesão 3.3; Termo de Parceria 6.7). */
+export const DIA_VENCIMENTO = 15;
 
 const DIA = 86_400_000;
 
@@ -20,18 +20,16 @@ function somarDias(data: string, dias: number): string {
 }
 
 /**
- * 1º vencimento da mensalidade. Membro: o dia em que acaba o lançamento. Parceiro: o primeiro dia 3 a partir daí.
+ * 1º vencimento da mensalidade (membro e parceiro): o primeiro dia 15 a partir do fim do lançamento.
  * Nunca antes de amanhã (o Asaas não aceita vencimento no passado, e a rotina pode rodar atrasada).
  */
-export function primeiroVencimento(venceEm: Date | string, parceiro: boolean, agora = new Date()): string {
+export function primeiroVencimento(venceEm: Date | string, agora = new Date()): string {
   let data = dataBrasilia(new Date(venceEm));
   const amanha = somarDias(dataBrasilia(agora), 1);
   if (data < amanha) data = amanha;
-  if (!parceiro) return data;
   const [a, m, d] = data.split("-").map(Number);
-  if (d <= DIA_VENCIMENTO_PARCEIRO) return `${a}-${String(m).padStart(2, "0")}-0${DIA_VENCIMENTO_PARCEIRO}`;
-  const prox = new Date(Date.UTC(a, m, DIA_VENCIMENTO_PARCEIRO));
-  return prox.toISOString().slice(0, 10);
+  // Date.UTC com mês 0-based: `m` já aponta para o mês seguinte.
+  return new Date(Date.UTC(a, d <= DIA_VENCIMENTO ? m - 1 : m, DIA_VENCIMENTO)).toISOString().slice(0, 10);
 }
 
 export type AssinaturaParaVirada = {
