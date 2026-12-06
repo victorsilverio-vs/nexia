@@ -3,7 +3,7 @@
  * Espelho da função do banco public.membro_pode_usar; quem garante de verdade é o RLS.
  * Equipe e admin sempre veem tudo.
  */
-export const ETAPA_MINIMA = { mercado: 2, viabilidade: 3, business_plan: 3 } as const;
+export const ETAPA_MINIMA = { mercado: 1, viabilidade: 3, business_plan: 3 } as const;
 export type Ferramenta = keyof typeof ETAPA_MINIMA;
 
 export function membroPodeUsar(ferramenta: Ferramenta, etapa: number | null, businessPlanLiberado: boolean): boolean {

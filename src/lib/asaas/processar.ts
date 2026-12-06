@@ -3,6 +3,7 @@ import { buscarClienteAsaas } from "./api";
 import { EVENTOS_DE_PAGAMENTO, EVENTO_ATRASO, decidir, venceEm, type AvisoAsaas } from "./webhook";
 import { enviarEmail } from "@/lib/email/enviar";
 import { emailPagamentoConfirmado } from "@/lib/email/modelos";
+import { consomeDescontoIndicado } from "@/lib/indicacoes/desconto";
 import { normalizarWhatsapp } from "@/lib/membros/validacao";
 import { criarClienteServico } from "@/lib/supabase/servico";
 
@@ -26,6 +27,7 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
       link_pagamento: aviso.linkPagamento,
       valor: aviso.valor,
       parcelamento_id: aviso.parcelamentoId,
+      assinatura_id: aviso.assinaturaId,
       vencimento: aviso.vencimento,
     },
     { onConflict: "evento_id", ignoreDuplicates: true },
@@ -52,7 +54,7 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
   if ((EVENTOS_DE_PAGAMENTO as readonly string[]).includes(aviso.tipo) && aviso.clienteId) {
     const { data: existente, error: erroBusca } = await db
       .from("assinaturas")
-      .select("id, membro_id")
+      .select("id, membro_id, ciclo, asaas_assinatura_id, desconto_amigo_restante")
       .eq("asaas_cliente_id", aviso.clienteId)
       .maybeSingle();
     if (erroBusca) {
@@ -60,13 +62,43 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
       return { ok: false, resultado: "falha ao buscar assinatura" };
     }
     if (existente) {
+      // Assinatura mensal que veio do link do Asaas: guarda o id para ajustar o valor (desconto por indicação).
+      const mensal =
+        existente.asaas_assinatura_id ?? (existente.ciclo === "mensal" && aviso.assinaturaId ? aviso.assinaturaId : null);
+      // Uma das 3 mensalidades com os 20% de quem foi indicado? Conta uma vez por cobrança.
+      let jaContada = false;
+      if (existente.desconto_amigo_restante > 0 && aviso.pagamentoId) {
+        const { count } = await db
+          .from("pagamentos_eventos")
+          .select("evento_id", { count: "exact", head: true })
+          .eq("pagamento_id", aviso.pagamentoId)
+          .neq("evento_id", aviso.eventoId)
+          .not("processado_em", "is", null);
+        jaContada = (count ?? 0) > 0;
+      }
+      const consome = consomeDescontoIndicado({
+        restante: existente.desconto_amigo_restante,
+        assinaturaDoAviso: aviso.assinaturaId,
+        assinaturaMensal: mensal,
+        valorPago: aviso.valor,
+        jaContada,
+      });
       // Pagou: volta a ficar em dia. Assinatura cancelada pela equipe continua cancelada.
       await db
         .from("assinaturas")
-        .update({ ultimo_pagamento_em: agora.toISOString(), status: "ativa", atrasada_desde: null })
+        .update({
+          ultimo_pagamento_em: agora.toISOString(),
+          status: "ativa",
+          atrasada_desde: null,
+          ...(mensal && !existente.asaas_assinatura_id ? { asaas_assinatura_id: mensal } : {}),
+          ...(consome ? { desconto_amigo_restante: existente.desconto_amigo_restante - 1 } : {}),
+        })
         .eq("id", existente.id)
         .neq("status", "cancelada");
-      await concluir({ resultado: "pagamento registrado em assinatura existente", membro_id: existente.membro_id });
+      await concluir({
+        resultado: `pagamento registrado em assinatura existente${consome ? " (mensalidade com desconto de indicado)" : ""}`,
+        membro_id: existente.membro_id,
+      });
       return { ok: true, resultado: "pagamento registrado" };
     }
   }
@@ -178,10 +210,15 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
         vence_em: venceEm(faixa.ciclo, agora)?.toISOString() ?? null,
         ultimo_pagamento_em: agora.toISOString(),
         status: "ativa",
+        // Link mensal do Asaas: a cobrança já pertence a uma assinatura recorrente de lá.
+        asaas_assinatura_id: faixa.ciclo === "mensal" ? aviso.assinaturaId : null,
       },
       { onConflict: "asaas_cliente_id", ignoreDuplicates: true },
     );
     if (erroAssinatura) throw new Error(`falha ao gravar assinatura (${erroAssinatura.code})`);
+
+    // 7b. Veio pelo link pessoal de alguém? Liga a indicação (desconto para os dois).
+    await ligarIndicacaoPendente(db, cliente.email, membroId!, agora);
 
     // 8. E-mail de boas-vindas com o acesso.
     const { assunto, html } = emailPagamentoConfirmado(
@@ -209,6 +246,29 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
     await concluir({ erro: mensagem.slice(0, 300) });
     return { ok: false, resultado: mensagem };
   }
+}
+
+/** Quem pagou tinha aberto o link pessoal de alguém: registra a indicação (a primeira vale). */
+async function ligarIndicacaoPendente(db: ReturnType<typeof criarClienteServico>, email: string, perfilId: string, agora: Date) {
+  const chave = email.trim().toLowerCase();
+  const { data: pendente } = await db
+    .from("indicacoes_pendentes")
+    .select("indicador_id")
+    .eq("email", chave)
+    .is("usado_em", null)
+    .maybeSingle();
+  if (!pendente || pendente.indicador_id === perfilId) return;
+  const { error } = await db
+    .from("indicacoes_assinatura")
+    .upsert(
+      { indicado_id: perfilId, indicador_id: pendente.indicador_id, origem: "link" },
+      { onConflict: "indicado_id", ignoreDuplicates: true },
+    );
+  if (error) {
+    console.error("[asaas] indicação pelo link não ligada", { codigo: error.code });
+    return;
+  }
+  await db.from("indicacoes_pendentes").update({ usado_em: agora.toISOString(), perfil_id: perfilId }).eq("email", chave);
 }
 
 async function registrarAtraso(
@@ -254,7 +314,7 @@ export async function reprocessarEvento(eventoId: string, urlEntrar: string): Pr
   const { data: ev } = await db
     .from("pagamentos_eventos")
     .select(
-      "evento_id, tipo, pagamento_id, cliente_id, link_pagamento, valor, parcelamento_id, vencimento, resultado, erro, processado_em",
+      "evento_id, tipo, pagamento_id, cliente_id, link_pagamento, valor, parcelamento_id, assinatura_id, vencimento, resultado, erro, processado_em",
     )
     .eq("evento_id", eventoId)
     .maybeSingle();
@@ -274,6 +334,7 @@ export async function reprocessarEvento(eventoId: string, urlEntrar: string): Pr
       linkPagamento: ev.link_pagamento,
       valor: ev.valor === null ? null : Number(ev.valor),
       parcelamentoId: ev.parcelamento_id,
+      assinaturaId: ev.assinatura_id,
       vencimento: ev.vencimento,
     },
     urlEntrar,

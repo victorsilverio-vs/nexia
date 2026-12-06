@@ -12,6 +12,8 @@ import estilos from "../../../paginas.module.css";
 import estilosEquipe from "../../equipe.module.css";
 import { BotoesParceiro } from "./botoes";
 import { PainelAcordos } from "@/components/acordos/painel-equipe";
+import { PainelIndicacao } from "@/components/indicacoes/painel-equipe";
+import { carregarIndicacao } from "@/components/indicacoes/servidor";
 import { carregarAcordos } from "@/lib/acordos/servidor";
 
 export const metadata: Metadata = { title: "Parceiro" };
@@ -51,6 +53,7 @@ export default async function PaginaParceiro({ params }: { params: Promise<{ id:
       .maybeSingle(),
     carregarAcordos(supabase, id),
   ]);
+  const indicacao = await carregarIndicacao(supabase, id);
   const p = hub as LinhaParceiro | null;
 
   return (
@@ -114,6 +117,11 @@ export default async function PaginaParceiro({ params }: { params: Promise<{ id:
       <section className="cartao" id="acordos" style={{ marginTop: 16 }}>
         <h2>Acordos comerciais (Matriz Comercial)</h2>
         <PainelAcordos perfilId={id} acordos={acordos} />
+      </section>
+
+      <section className="cartao" id="indicacao" style={{ marginTop: 16 }}>
+        <h2>Indicação</h2>
+        <PainelIndicacao perfilId={id} dados={indicacao} />
       </section>
 
       {p ? (

@@ -114,6 +114,7 @@ type Dados = {
   area_terreno: number | null;
   situacao_terreno: string | null;
   etapa_atual: number | null;
+  ideia?: boolean;
 };
 
 export function FormularioEdicao({ empreendimentoId, dados }: { empreendimentoId: string; dados: Dados }) {
@@ -161,6 +162,10 @@ export function FormularioEdicao({ empreendimentoId, dados }: { empreendimentoId
             </option>
           ))}
         </select>
+      </label>
+      <label style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+        <input type="checkbox" name="ideia" defaultChecked={Boolean(dados.ideia)} />
+        Ainda é pesquisa de cidade (desmarque quando virar empreendimento)
       </label>
       <button type="submit" className="botao botao-primario" disabled={pendente}>
         {pendente ? "Salvando..." : "Salvar"}

@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { vazio } from "@/lib/mercado/estudo";
 import { UFS } from "@/lib/dossie/perguntas";
 import { podeCadastrarMembros } from "@/lib/auth/papeis";
 import { obterUsuarioAtual } from "@/lib/auth/sessao";
@@ -94,6 +96,7 @@ export async function atualizarEmpreendimento(
       area_terreno: areaNum,
       situacao_terreno: txt(fd, "situacao_terreno", 300) || null,
       etapa_atual: etapa >= 1 && etapa <= 7 ? etapa : null,
+      ideia: fd.get("ideia") === "on",
     })
     .eq("id", empreendimentoId)
     .select("id");
@@ -156,4 +159,33 @@ export async function liberarBusinessPlan(empreendimentoId: string, liberar: boo
   if (error || !data?.length) return { ok: false, erro: "Não conseguimos salvar." };
   revalidatePath(`/empreendimentos/${empreendimentoId}`);
   return { ok: true };
+}
+
+/** Membro pesquisa o mercado de uma cidade sem ter empreendimento: nasce um empreendimento em ideia com o estudo. */
+export async function abrirPesquisaDeCidade(_anterior: Resultado | null, fd: FormData): Promise<Resultado> {
+  const usuario = await obterUsuarioAtual();
+  if (!usuario || usuario.papel !== "membro") return { ok: false, erro: "Só membros abrem pesquisa de cidade." };
+  const cidade = txt(fd, "cidade", 120);
+  const uf = txt(fd, "uf", 2);
+  const bairro = txt(fd, "bairro", 120);
+  if (cidade.length < 2) return { ok: false, erro: "Informe a cidade." };
+  if (!(UFS as readonly string[]).includes(uf)) return { ok: false, erro: "Escolha o estado." };
+  const dados = vazio(`Mercado · ${cidade}/${uf}`);
+  dados.regiao.cidade = cidade;
+  dados.regiao.bairro = bairro;
+  dados.partida.modo = "descobrir";
+  dados.partida.terreno = "procurando";
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("criar_pesquisa_de_cidade", {
+    p_cidade: cidade,
+    p_uf: uf,
+    p_bairro: bairro,
+    p_dados: dados,
+  });
+  const linha = (data as { empreendimento_id: string; estudo_id: string }[] | null)?.[0];
+  if (error || !linha) {
+    return { ok: false, erro: /10 pesquisas/.test(error?.message ?? "") ? error!.message : "Não conseguimos abrir a pesquisa." };
+  }
+  revalidatePath("/empreendimentos");
+  redirect(`/empreendimentos/${linha.empreendimento_id}/mercado/${linha.estudo_id}`);
 }

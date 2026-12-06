@@ -34,7 +34,9 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
   const supabase = await criarClienteServidor();
   const { data: emp } = await supabase
     .from("empreendimentos")
-    .select("id, nome, cidade, uf, bairro, area_terreno, tipologias, situacao_terreno, etapa_atual, business_plan_liberado")
+    .select(
+      "id, nome, cidade, uf, bairro, area_terreno, tipologias, situacao_terreno, etapa_atual, business_plan_liberado, ideia",
+    )
     .eq("id", id)
     .maybeSingle();
   if (!emp) notFound();
@@ -112,6 +114,14 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
         ← Empreendimentos
       </Link>
       <h1 className={estilos.titulo}>{emp.nome}</h1>
+      {emp.ideia ? (
+        <p className={estilosE.aviso}>
+          Pesquisa de cidade: ainda não é um empreendimento definido. Quando o terreno e o produto estiverem claros,
+          {membro
+            ? " a equipe NEXIA transforma esta pesquisa no empreendimento."
+            : " desmarque a pesquisa em Editar dados e ajuste o nome."}
+        </p>
+      ) : null}
 
       <ol className={estilosE.etapas} aria-label="Etapas">
         {ETAPAS.map((e, i) => (

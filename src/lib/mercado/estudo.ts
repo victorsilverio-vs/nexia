@@ -22,6 +22,35 @@ export type TipologiaMercado = keyof typeof TIPOLOGIAS_MERCADO;
 export const ESTAGIOS = { lancamento: "Lançamento", obras: "Em obras", pronto: "Pronto" } as const;
 export type Estagio = keyof typeof ESTAGIOS;
 
+/** Padrão do produto visado (linguagem dos estudos de mercado: econômico, standard, médio-alto, alto, luxo). */
+export const PADROES = {
+  economico: "Econômico / MCMV",
+  standard: "Standard",
+  medio_alto: "Médio-alto",
+  alto: "Alto padrão",
+  luxo: "Luxo",
+} as const;
+
+/** Por onde o estudo começa: validar um produto já decidido ou descobrir qual produto fazer. */
+export const MODOS = {
+  validar: "Já sei o produto: quero validar",
+  descobrir: "Ainda não sei o produto: quero descobrir",
+} as const;
+
+export const SITUACAO_TERRENO = {
+  tem: "Já tenho terreno",
+  procurando: "Ainda procurando",
+} as const;
+
+/** Mesmas opções do dossiê. */
+export const PROJETO = {
+  nenhum: "Ainda não tem projeto",
+  estudo_massa: "Estudo de massa",
+  anteprojeto: "Anteprojeto",
+  legal: "Projeto legal",
+  executivo: "Projeto executivo",
+} as const;
+
 export const USOS = { moradia: "Moradia", investimento: "Investimento / renda", veraneio: "Veraneio", misto: "Misto" } as const;
 export const COMPRAS = {
   direto: "Direto com a incorporadora (parcelado)",
@@ -63,7 +92,33 @@ export type Concorrente = {
   /** Data da pesquisa, AAAA-MM-DD. */
   pesquisadoEm: string;
   obs: string;
+  /** Trazido pela busca da IA na internet: só entra no cálculo depois de conferido. */
+  sugeridoPorIA: boolean;
+  conferido: boolean;
 };
+
+/** Arquivo anexado ao estudo (no armazenamento "mercado", pasta do estudo). */
+export type Anexo = { id: string; caminho: string; nome: string; tipo: "pdf" | "imagem" };
+
+/** Estudo de mercado contratado (Prospecta e similares): o que ele traz, com a fonte. */
+export type EstudoExterno = {
+  id: string;
+  anexo: Anexo | null;
+  /** Quem fez (empresa) e quando (AAAA-MM). */
+  fonte: string;
+  data: string;
+  sociodemografico: string;
+  demanda: string;
+  /** A conclusão do próprio estudo contratado. */
+  conclusao: string;
+  /** Produto que o estudo indica (ex.: "Standard de 2 quartos"). */
+  produtoIndicado: string;
+  lidoPorIA: boolean;
+  conferido: boolean;
+};
+
+export const MAX_EXTERNOS = 5;
+export const MAX_ANEXOS = 10;
 
 export type Recomendacao = {
   id: string;
@@ -75,8 +130,30 @@ export type Recomendacao = {
   unidades: number | null;
 };
 
+/** Produto que a pessoa já tem em mente (caminho "validar"). Preço pretendido é opcional. */
+export type ProdutoPensado = {
+  id: string;
+  tipologia: TipologiaMercado | "";
+  area: number | null;
+  /** Preço por m² que pretende cobrar (opcional: se vazio, o estudo diz qual seria). */
+  precoM2: number | null;
+  unidades: number | null;
+};
+
 export type EstudoMercado = {
   nome: string;
+  partida: {
+    modo: keyof typeof MODOS | "";
+    terreno: keyof typeof SITUACAO_TERRENO | "";
+    padrao: keyof typeof PADROES | "";
+    projeto: keyof typeof PROJETO | "";
+    /** O que a pessoa imagina: público, diferenciais, referências. */
+    descricao: string;
+    produtos: ProdutoPensado[];
+    /** Imagens, projeto ou descrição em PDF: a IA usa para afinar a pesquisa. */
+    anexos: Anexo[];
+  };
+  externos: EstudoExterno[];
   regiao: {
     cidade: string;
     bairro: string;
@@ -136,7 +213,28 @@ export function concorrenteVazio(): Concorrente {
     fonte: "",
     pesquisadoEm: "",
     obs: "",
+    sugeridoPorIA: false,
+    conferido: false,
   };
+}
+
+export function externoVazio(anexo: Anexo | null = null): EstudoExterno {
+  return {
+    id: novoId(),
+    anexo,
+    fonte: "",
+    data: "",
+    sociodemografico: "",
+    demanda: "",
+    conclusao: "",
+    produtoIndicado: "",
+    lidoPorIA: false,
+    conferido: false,
+  };
+}
+
+export function produtoPensadoVazio(): ProdutoPensado {
+  return { id: novoId(), tipologia: "", area: null, precoM2: null, unidades: null };
 }
 
 export function recomendacaoVazia(): Recomendacao {
@@ -146,6 +244,8 @@ export function recomendacaoVazia(): Recomendacao {
 export function vazio(nome = ""): EstudoMercado {
   return {
     nome,
+    partida: { modo: "", terreno: "", padrao: "", projeto: "", descricao: "", produtos: [], anexos: [] },
+    externos: [],
     regiao: { cidade: "", bairro: "", raioKm: null, localizacao: "", infraestrutura: "", socioeconomico: "" },
     publico: { perfil: "", renda: "", uso: "", compra: "" },
     concorrentes: [],
@@ -171,6 +271,15 @@ const opcao = <T extends string>(x: unknown, opcoes: Record<T, string>): T | "" 
   typeof x === "string" && x in opcoes ? (x as T) : "";
 const mes = (x: unknown) => (typeof x === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(x) ? x : "");
 const dia = (x: unknown) => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : "");
+const caminhoValido = (x: unknown) => (typeof x === "string" && /^[0-9a-f-]{36}\/[\w.-]{1,160}$/i.test(x) ? x : "");
+
+function anexo(x: unknown): Anexo | null {
+  const a = ehObj(x) ? x : null;
+  const caminho = a ? caminhoValido(a.caminho) : "";
+  if (!a || !caminho) return null;
+  return { id: idValido(a.id), caminho, nome: texto(a.nome, 160), tipo: a.tipo === "imagem" ? "imagem" : "pdf" };
+}
+
 const idValido = (x: unknown) => (typeof x === "string" && /^[\w-]{1,40}$/.test(x) ? x : novoId());
 
 function pagamento(x: unknown): Pagamento {
@@ -189,6 +298,49 @@ export function normalizar(bruto: unknown): EstudoMercado {
   if (!ehObj(bruto)) return e;
   const o = bruto;
   e.nome = texto(o.nome);
+  const pa = ehObj(o.partida) ? o.partida : {};
+  e.partida = {
+    modo: opcao(pa.modo, MODOS),
+    terreno: opcao(pa.terreno, SITUACAO_TERRENO),
+    padrao: opcao(pa.padrao, PADROES),
+    projeto: opcao(pa.projeto, PROJETO),
+    descricao: texto(pa.descricao, 4000),
+    produtos: Array.isArray(pa.produtos)
+      ? pa.produtos.slice(0, MAX_PRODUTOS).map((x) => {
+          const r = ehObj(x) ? x : {};
+          return {
+            id: idValido(r.id),
+            tipologia: opcao(r.tipologia, TIPOLOGIAS_MERCADO),
+            area: num(r.area, 100000),
+            precoM2: num(r.precoM2, 1e7),
+            unidades: num(r.unidades, 100000),
+          };
+        })
+      : [],
+    anexos: Array.isArray(pa.anexos)
+      ? pa.anexos
+          .slice(0, MAX_ANEXOS)
+          .map(anexo)
+          .filter((a): a is Anexo => a !== null)
+      : [],
+  };
+  e.externos = Array.isArray(o.externos)
+    ? o.externos.slice(0, MAX_EXTERNOS).map((x) => {
+        const r = ehObj(x) ? x : {};
+        return {
+          id: idValido(r.id),
+          anexo: anexo(r.anexo),
+          fonte: texto(r.fonte, 200),
+          data: mes(r.data),
+          sociodemografico: texto(r.sociodemografico, 6000),
+          demanda: texto(r.demanda, 6000),
+          conclusao: texto(r.conclusao, 6000),
+          produtoIndicado: texto(r.produtoIndicado, 300),
+          lidoPorIA: r.lidoPorIA === true,
+          conferido: r.conferido === true,
+        };
+      })
+    : [];
   const r = ehObj(o.regiao) ? o.regiao : {};
   e.regiao = {
     cidade: texto(r.cidade, 120),
@@ -222,9 +374,11 @@ export function normalizar(bruto: unknown): EstudoMercado {
         lancamento: mes(c.lancamento),
         estagio: opcao(c.estagio, ESTAGIOS),
         pagamento: pagamento(c.pagamento),
-        fonte: texto(c.fonte, 200),
+        fonte: texto(c.fonte, 500),
         pesquisadoEm: dia(c.pesquisadoEm),
         obs: texto(c.obs, 1000),
+        sugeridoPorIA: c.sugeridoPorIA === true,
+        conferido: c.conferido === true,
       };
     });
   }

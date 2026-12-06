@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EditorMercado, type StatusMercado } from "@/components/mercado/editor-mercado";
+import { TIPOLOGIAS } from "@/lib/dossie/perguntas";
+import { iaConfigurada } from "@/lib/planejamento/ia";
 import { normalizar } from "@/lib/mercado/estudo";
 import { hojeEmBrasilia } from "@/lib/negocios/regras";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
 
 export const metadata: Metadata = { title: "Estudo de mercado" };
+// A leitura do estudo contratado e a busca de concorrentes pela IA rodam em segundo plano (after()).
+export const maxDuration = 300;
 
 const ID = /^[0-9a-f-]{36}$/i;
 
@@ -16,7 +20,7 @@ export default async function PaginaEstudoMercado({ params }: { params: Promise<
   if (!ID.test(id) || !ID.test(estudoId)) notFound();
 
   const supabase = await criarClienteServidor();
-  // O RLS só devolve o estudo a quem participa (etapa 2+) ou à equipe/admin.
+  // O RLS só devolve o estudo a quem participa (etapa 1+) ou à equipe/admin.
   const [{ data: estudo }, { data: emp }] = await Promise.all([
     supabase
       .from("estudos_mercado")
@@ -24,9 +28,11 @@ export default async function PaginaEstudoMercado({ params }: { params: Promise<
       .eq("id", estudoId)
       .eq("empreendimento_id", id)
       .maybeSingle(),
-    supabase.from("empreendimentos").select("nome").eq("id", id).maybeSingle(),
+    supabase.from("empreendimentos").select("nome, tipologias").eq("id", id).maybeSingle(),
   ]);
   if (!estudo || !emp) notFound();
+  const rotulos = new Map(TIPOLOGIAS.map((t) => [t.valor, t.rotulo]));
+  const cadastroTipologias = ((emp.tipologias ?? []) as string[]).map((t) => rotulos.get(t) ?? t);
 
   return (
     <EditorMercado
@@ -41,6 +47,8 @@ export default async function PaginaEstudoMercado({ params }: { params: Promise<
       decididoEm={estudo.decidido_em}
       ehAdmin={usuario.papel === "admin"}
       hoje={hojeEmBrasilia()}
+      cadastroTipologias={cadastroTipologias}
+      iaDisponivel={iaConfigurada()}
     />
   );
 }

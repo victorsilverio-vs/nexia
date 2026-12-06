@@ -103,3 +103,15 @@ export async function cancelarAssinaturaAsaas(id: string): Promise<void> {
   });
   if (!resposta.ok && resposta.status !== 404) throw await erroAsaas(resposta, "cancelar assinatura");
 }
+
+/** Muda o valor da assinatura mensal (desconto por indicação). Vale também para a cobrança já gerada e não paga. */
+export async function atualizarValorAssinaturaAsaas(id: string, valor: number): Promise<void> {
+  const { base, headers } = configAsaas();
+  const resposta = await fetch(`${base}/subscriptions/${encodeURIComponent(id)}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ value: valor, updatePendingPayments: true }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!resposta.ok) throw await erroAsaas(resposta, "atualizar valor da assinatura");
+}

@@ -2,8 +2,8 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { FalhaIA, MODELO_IA, iaConfigurada, traduzirErro } from "@/lib/planejamento/ia";
 import { brl, num, pc } from "@/lib/viabilidade/formato";
-import { estoque, pagamentoTipico, resumoDaOferta } from "./calculo";
-import { COMPRAS, USOS, type EstudoMercado } from "./estudo";
+import { estoque, pagamentoTipico, perguntas, resumoDaOferta } from "./calculo";
+import { COMPRAS, MODOS, PADROES, PROJETO, TIPOLOGIAS_MERCADO, USOS, type EstudoMercado } from "./estudo";
 import { rotuloProduto } from "./integracao";
 
 export { FalhaIA, iaConfigurada };
@@ -16,6 +16,9 @@ Regras:
 - NÚMEROS: use só os números que aparecem nos dados, exatamente como estão. Nunca calcule, estime ou invente preço, metragem, velocidade ou dado de mercado.
 - Onde a pesquisa for fraca (poucas amostras, sem fonte, sem velocidade), diga isso com clareza e o que falta pesquisar.
 - Compare o produto recomendado pelo membro com a mediana pesquisada e diga se o preço está justificado.
+- Se o membro quis VALIDAR um produto, diga se ele se sustenta. Se quis DESCOBRIR, diga que produto a pesquisa indica e por quê.
+- Responda às perguntas do roteiro que os dados permitem; aponte as que ficaram sem resposta.
+- Se houver estudo contratado, cite a fonte e diga onde a pesquisa da plataforma confirma ou diverge dele.
 - Nada de promessa: fale em "indica", "sugere", "a confirmar".
 - Responda só com o texto da conclusão, em parágrafos curtos ou tópicos com "- ". Sem título, sem negrito. No máximo 220 palavras.`;
 
@@ -34,8 +37,22 @@ export function montarPedidoConclusao(e: EstudoMercado, empreendimento: string, 
     .filter((p) => p.tipologia)
     .map((p) => `${rotuloProduto(p)} a ${brl(p.precoM2)}/m²${p.unidades ? `, ${num(p.unidades)} unidades` : ""}`);
   const cp = e.conclusao.pagamento;
+  const pa = e.partida;
+  const pensados = pa.produtos
+    .filter((p) => p.tipologia)
+    .map(
+      (p) =>
+        `${TIPOLOGIAS_MERCADO[p.tipologia as keyof typeof TIPOLOGIAS_MERCADO]} de ${num(p.area, 1)} m²${p.precoM2 ? ` a ${brl(p.precoM2)}/m²` : ""}`,
+    );
+  const roteiro = perguntas(e, hoje).map((q) => `${q.pergunta} ${q.resposta ?? "(sem resposta: " + q.falta + ")"}`);
   const usuario =
     `<empreendimento>\n${empreendimento}\n</empreendimento>\n\n` +
+    `<ponto_de_partida>\nObjetivo: ${pa.modo ? MODOS[pa.modo] : "não informado"}; padrão: ${pa.padrao ? PADROES[pa.padrao] : "não informado"}; ` +
+    `projeto: ${pa.projeto ? PROJETO[pa.projeto] : "não informado"}\n` +
+    (pensados.length ? `Produto a validar: ${pensados.join("; ")}\n` : "") +
+    `O que imagina: ${pa.descricao}\n</ponto_de_partida>\n\n` +
+    externosTexto(e) +
+    `<roteiro_calculado>\n${roteiro.join("\n")}\n</roteiro_calculado>\n\n` +
     `<regiao>\nCidade: ${e.regiao.cidade}; bairro: ${e.regiao.bairro}; raio: ${num(e.regiao.raioKm, 1)} km\n` +
     `Localização: ${e.regiao.localizacao}\nInfraestrutura: ${e.regiao.infraestrutura}\nSocioeconômico: ${e.regiao.socioeconomico}\n</regiao>\n\n` +
     `<publico>\n${e.publico.perfil}\nRenda: ${e.publico.renda}; uso: ${e.publico.uso ? USOS[e.publico.uso] : "—"}; ` +
@@ -54,6 +71,20 @@ export function montarPedidoConclusao(e: EstudoMercado, empreendimento: string, 
       ? `<conclusao_atual>\n${e.conclusao.texto.trim()}\n</conclusao_atual>\nMelhore a conclusão mantendo os fatos dela.`
       : "Ainda não há conclusão escrita.");
   return { sistema: DIRETRIZES, usuario };
+}
+
+/** Estudos contratados conferidos pelo membro (os não conferidos não entram). */
+function externosTexto(e: EstudoMercado): string {
+  const xs = e.externos.filter((x) => x.conferido);
+  if (!xs.length) return "";
+  const t = xs
+    .map(
+      (x) =>
+        `Fonte: ${x.fonte || "não informada"} (${x.data || "data não informada"})\nProduto indicado: ${x.produtoIndicado}\n` +
+        `Perfil da região: ${x.sociodemografico}\nDemanda: ${x.demanda}\nConclusão do estudo: ${x.conclusao}`,
+    )
+    .join("\n\n");
+  return `<estudo_contratado>\n${t}\n</estudo_contratado>\n\n`;
 }
 
 export async function sugerirConclusaoIA(e: EstudoMercado, empreendimento: string, hoje: string): Promise<string> {

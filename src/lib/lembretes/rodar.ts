@@ -11,8 +11,9 @@ import {
 } from "@/lib/email/modelos";
 import { criarClienteServico } from "@/lib/supabase/servico";
 import { DIAS_PARA_ATUALIZAR } from "@/lib/negocios/regras";
-import { buscarAssinaturaAsaas, criarAssinaturaAsaas } from "@/lib/asaas/api";
-import { MENSALIDADE, horaDaVirada, primeiroVencimento } from "@/lib/assinatura/virada";
+import { atualizarValorAssinaturaAsaas, buscarAssinaturaAsaas, criarAssinaturaAsaas } from "@/lib/asaas/api";
+import { MENSALIDADES_COM_DESCONTO_INDICADO, ajusteDaMensalidade, valorMensal } from "@/lib/indicacoes/desconto";
+import { horaDaVirada, primeiroVencimento } from "@/lib/assinatura/virada";
 import { agoraEmBrasilia, descreverData, janelaDoLembrete, lembretesDossieDevidos, proximaOcorrencia } from "./agenda";
 
 /** Resumos e lembrete de dossiê saem a partir desta hora (Brasília), uma vez por dia. */
@@ -176,7 +177,9 @@ async function virarLancamentos(db: SupabaseClient, agora: Date, r: Relatorio): 
   const limite = new Date(agora.getTime() + 11 * 86_400_000).toISOString();
   const { data: lista } = await db
     .from("assinaturas")
-    .select("id, membro_id, asaas_cliente_id, ciclo, status, vence_em, asaas_assinatura_id, virada_tentada_em")
+    .select(
+      "id, membro_id, asaas_cliente_id, ciclo, status, vence_em, asaas_assinatura_id, virada_tentada_em, desconto_amigo_restante",
+    )
     .eq("ciclo", "lancamento_3m")
     .in("status", ["ativa", "atrasada"])
     .is("asaas_assinatura_id", null)
@@ -200,22 +203,29 @@ async function virarLancamentos(db: SupabaseClient, agora: Date, r: Relatorio): 
     const vencimento = primeiroVencimento(a.vence_em!, agora);
     const referencia = `nexia-assinatura-${a.id}`;
     try {
+      const valor = valorMensal(await amigosDe(db, a.membro_id), a.desconto_amigo_restante ?? 0);
       const id =
         (await buscarAssinaturaAsaas(a.asaas_cliente_id, referencia)) ??
         (await criarAssinaturaAsaas({
           cliente: a.asaas_cliente_id,
-          valor: MENSALIDADE,
+          valor,
           primeiroVencimento: vencimento,
           descricao: parceiro ? "Contribuição de Parceria NEXIA (mensal)" : "Assinatura NEXIA (mensal)",
           referencia,
         }));
       await db
         .from("assinaturas")
-        .update({ asaas_assinatura_id: id, mensal_desde: vencimento, virada_erro: null })
+        .update({
+          asaas_assinatura_id: id,
+          mensal_desde: vencimento,
+          virada_erro: null,
+          valor_mensal: valor,
+          valor_atualizado_em: agora.toISOString(),
+        })
         .eq("id", a.id);
       if (p?.email) {
         const [ano, mes, dia] = vencimento.split("-");
-        const msg = emailViradaLancamento(p.nome ?? "", `${dia}/${mes}/${ano}`, parceiro, `${origemPublica()}/`);
+        const msg = emailViradaLancamento(p.nome ?? "", `${dia}/${mes}/${ano}`, parceiro, `${origemPublica()}/`, valor);
         await enviarUmaVez(db, r, { id: p.id, nome: p.nome ?? "", email: p.email }, "virada_lancamento", `virada:${a.id}`, msg);
       }
     } catch (e) {
@@ -223,6 +233,69 @@ async function virarLancamentos(db: SupabaseClient, agora: Date, r: Relatorio): 
       await db.from("assinaturas").update({ virada_erro: erro }).eq("id", a.id);
       r.falhas++;
       console.error("[virada] falha ao criar a assinatura mensal", { assinatura: a.id, erro });
+    }
+  }
+}
+
+/** Amigos indicados que estão pagando (contam para o desconto de quem indicou). */
+async function amigosDe(db: SupabaseClient, membroId: string): Promise<number> {
+  const { data } = await db.rpc("amigos_pagando");
+  return ((data ?? []) as { membro_id: string; amigos: number }[]).find((x) => x.membro_id === membroId)?.amigos ?? 0;
+}
+
+/** Quem entrou indicado ganha os 20% nas 3 mensalidades seguintes (uma vez só, marcada na assinatura). */
+async function concederDescontoIndicado(db: SupabaseClient, agora: Date): Promise<void> {
+  const { data: indicados } = await db.from("indicacoes_assinatura").select("indicado_id").limit(1000);
+  const ids = (indicados ?? []).map((i) => i.indicado_id as string);
+  if (!ids.length) return;
+  await db
+    .from("assinaturas")
+    .update({ desconto_amigo_restante: MENSALIDADES_COM_DESCONTO_INDICADO, desconto_amigo_concedido_em: agora.toISOString() })
+    .in("membro_id", ids)
+    .is("desconto_amigo_concedido_em", null)
+    .neq("status", "cancelada");
+}
+
+/**
+ * Ajusta o valor da assinatura mensal no Asaas conforme os descontos de indicação. Abaixo do mínimo do Asaas,
+ * não chama a API: marca a assinatura para a equipe pausar a cobrança à mão.
+ */
+async function ajustarDescontos(db: SupabaseClient, agora: Date, r: Relatorio): Promise<void> {
+  const { data: lista } = await db
+    .from("assinaturas")
+    .select("id, membro_id, asaas_assinatura_id, valor_mensal, desconto_amigo_restante, desconto_erro")
+    .not("asaas_assinatura_id", "is", null)
+    .neq("status", "cancelada")
+    .limit(1000);
+  if (!lista?.length) return;
+  const { data: amigos } = await db.rpc("amigos_pagando");
+  const porMembro = new Map(((amigos ?? []) as { membro_id: string; amigos: number }[]).map((x) => [x.membro_id, x.amigos]));
+  for (const a of lista) {
+    const atual = a.valor_mensal === null ? null : Number(a.valor_mensal);
+    const ajuste = ajusteDaMensalidade(atual, porMembro.get(a.membro_id) ?? 0, a.desconto_amigo_restante ?? 0);
+    if (ajuste.acao === "nada") continue;
+    if (ajuste.acao === "zerada") {
+      await db
+        .from("assinaturas")
+        .update({
+          valor_mensal: ajuste.valor,
+          valor_atualizado_em: agora.toISOString(),
+          desconto_erro: "Mensalidade zerada pelas indicações: pause a cobrança no Asaas.",
+        })
+        .eq("id", a.id);
+      continue;
+    }
+    try {
+      await atualizarValorAssinaturaAsaas(a.asaas_assinatura_id!, ajuste.valor);
+      await db
+        .from("assinaturas")
+        .update({ valor_mensal: ajuste.valor, valor_atualizado_em: agora.toISOString(), desconto_erro: null })
+        .eq("id", a.id);
+    } catch (e) {
+      const erro = (e instanceof Error ? e.message : "falha").slice(0, 300);
+      await db.from("assinaturas").update({ desconto_erro: erro }).eq("id", a.id);
+      r.falhas++;
+      console.error("[descontos] falha ao ajustar a mensalidade", { assinatura: a.id });
     }
   }
 }
@@ -265,7 +338,9 @@ export async function rodarLembretes(agora = new Date()): Promise<Relatorio> {
     etapas.push(
       ["dossiê", () => lembretesDeDossie(db, agora, r)],
       ["negócios", () => lembretesDeNegocios(db, agora, r)],
+      ["indicados", () => concederDescontoIndicado(db, agora)],
       ["virada", () => virarLancamentos(db, agora, r)],
+      ["descontos", () => ajustarDescontos(db, agora, r)],
       ["resumos", () => resumosDiarios(db, data, r)],
     );
   }
