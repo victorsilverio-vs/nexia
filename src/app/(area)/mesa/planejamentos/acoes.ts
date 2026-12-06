@@ -55,7 +55,10 @@ export async function gerarComIA(membroId: string): Promise<Resultado> {
   if (!iaConfigurada()) return { ok: false, erro: "A IA ainda não está configurada (falta a chave da Anthropic na Vercel)." };
   const servico = criarClienteServico();
   const id = await garantirPlanejamento(servico, membroId);
-  await servico.from("planejamentos").update({ ia_status: "gerando", ia_erro: null, ia_iniciada_em: new Date().toISOString() }).eq("id", id);
+  await servico
+    .from("planejamentos")
+    .update({ ia_status: "gerando", ia_erro: null, ia_iniciada_em: new Date().toISOString() })
+    .eq("id", id);
   after(() => gerarRascunho(membroId, { forcar: true }));
   revalidar(membroId);
   return { ok: true, mensagem: "A IA está preparando o rascunho. Leva de 1 a 3 minutos." };
@@ -119,7 +122,10 @@ export async function marcarExemplo(membroId: string, usar: boolean): Promise<Re
   if (!(await exigirAdmin())) return { ok: false, erro: "Só o admin." };
   if (!ID.test(membroId)) return { ok: false, erro: "Membro inválido." };
   const supabase = await criarClienteServidor();
-  const { error } = await supabase.from("planejamentos").update({ usar_como_exemplo: usar === true }).eq("membro_id", membroId);
+  const { error } = await supabase
+    .from("planejamentos")
+    .update({ usar_como_exemplo: usar === true })
+    .eq("membro_id", membroId);
   if (error) return { ok: false, erro: "Não conseguimos salvar." };
   revalidar(membroId);
   return { ok: true, mensagem: usar ? "A IA vai usar este plano como referência." : "Não é mais referência." };
@@ -130,11 +136,67 @@ export async function salvarOrientacoes(_anterior: Resultado | null, fd: FormDat
   if (!admin) return { ok: false, erro: "Só o admin." };
   const valor = String(fd.get("valor") ?? "").slice(0, 20000);
   const supabase = await criarClienteServidor();
-  const { data } = await supabase.from("configuracoes").update({ valor, atualizado_em: new Date().toISOString(), atualizado_por: admin.id }).eq("chave", CHAVE_ORIENTACOES).select("chave");
+  const { data } = await supabase
+    .from("configuracoes")
+    .update({ valor, atualizado_em: new Date().toISOString(), atualizado_por: admin.id })
+    .eq("chave", CHAVE_ORIENTACOES)
+    .select("chave");
   if (!data?.length) {
     const { error } = await supabase.from("configuracoes").insert({ chave: CHAVE_ORIENTACOES, valor, atualizado_por: admin.id });
     if (error) return { ok: false, erro: "Não conseguimos salvar." };
   }
   revalidatePath("/mesa/orientacoes");
   return { ok: true, mensagem: "Salvo. Vale a partir do próximo rascunho." };
+}
+
+const MAX_DICA = 8000;
+
+/**
+ * Guarda a dica do Victor sobre este membro e pede um rascunho novo à IA, que parte do rascunho atual e
+ * aplica a dica. O rascunho atual fica guardado para voltar. Dica vazia apaga a dica e não chama a IA.
+ */
+export async function refazerComDica(membroId: string, dicaBruta: string): Promise<Resultado> {
+  if (!(await exigirAdmin())) return { ok: false, erro: "Só o admin." };
+  if (!ID.test(membroId)) return { ok: false, erro: "Membro inválido." };
+  const dica = String(dicaBruta ?? "").trim();
+  if (dica.length > MAX_DICA) return { ok: false, erro: `A dica pode ter até ${MAX_DICA} caracteres.` };
+  const servico = criarClienteServico();
+  const id = await garantirPlanejamento(servico, membroId);
+  const { error } = await servico
+    .from("planejamentos")
+    .update({ dica: dica || null, dica_atualizada_em: new Date().toISOString() })
+    .eq("id", id);
+  if (error) return { ok: false, erro: "Não conseguimos salvar a dica." };
+  if (!dica) {
+    revalidar(membroId);
+    return { ok: true, mensagem: "Dica apagada. Os próximos rascunhos saem só do dossiê." };
+  }
+  if (!iaConfigurada()) return { ok: true, mensagem: "Dica salva, mas a IA está desligada: ajuste o rascunho à mão." };
+  await servico
+    .from("planejamentos")
+    .update({ ia_status: "gerando", ia_erro: null, ia_iniciada_em: new Date().toISOString() })
+    .eq("id", id);
+  after(() => gerarRascunho(membroId, { forcar: true }));
+  revalidar(membroId);
+  return { ok: true, mensagem: "A IA está refazendo o rascunho com a sua dica. Leva de 1 a 3 minutos." };
+}
+
+/** Troca o rascunho atual pelo anterior (e o atual vira o anterior: dá para desfazer). */
+export async function voltarRascunhoAnterior(membroId: string): Promise<Resultado> {
+  if (!(await exigirAdmin())) return { ok: false, erro: "Só o admin." };
+  if (!ID.test(membroId)) return { ok: false, erro: "Membro inválido." };
+  const servico = criarClienteServico();
+  const { data: p } = await servico
+    .from("planejamentos")
+    .select("id, conteudo, conteudo_anterior")
+    .eq("membro_id", membroId)
+    .maybeSingle();
+  if (!p?.conteudo_anterior) return { ok: false, erro: "Não há rascunho anterior guardado." };
+  const { error } = await servico
+    .from("planejamentos")
+    .update({ conteudo: p.conteudo_anterior, conteudo_anterior: p.conteudo })
+    .eq("id", p.id);
+  if (error) return { ok: false, erro: "Não conseguimos voltar." };
+  revalidar(membroId);
+  return { ok: true, mensagem: "Rascunho anterior de volta. Clique de novo para desfazer." };
 }

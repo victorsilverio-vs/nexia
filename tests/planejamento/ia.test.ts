@@ -7,7 +7,13 @@ const respostas = {
   pessoa: { cidade: "Goiânia", uf: "GO", profissao_area: "engenheiro", tem_empresa: true, empresa_cnpj: "12345678000190" },
   momento: { estagio: "ideia", objetivo_12m: "Lançar o primeiro", horas_semana: "5a10", custo_vida_ideal_mil: 100 },
   capital: { faixa: "ate100k" },
-  empreendimentos: [{ id: "item-0001", nome: "Gleba Norte", arquivos: [{ caminho: "x/a.pdf", nome: "matricula.pdf", tamanho: 1, tipo: "application/pdf" }] }],
+  empreendimentos: [
+    {
+      id: "item-0001",
+      nome: "Gleba Norte",
+      arquivos: [{ caminho: "x/a.pdf", nome: "matricula.pdf", tamanho: 1, tipo: "application/pdf" }],
+    },
+  ],
 };
 
 describe("pedido à IA", () => {
@@ -50,8 +56,36 @@ describe("pedido à IA", () => {
     expect(sistema).toContain("Não coloque prazos");
   });
 
+  it("dica do Victor entra na mensagem, prevalece e leva o rascunho anterior; sem dica, nada disso", () => {
+    const base = {
+      primeiroNome: "Ana",
+      dossie: "d",
+      empreendimentos: "",
+      trajetoria: "",
+      etapaAtual: 1,
+      orientacoes: "",
+      exemplos: [],
+    };
+    const { usuario } = montarPedido({ ...base, dica: "Quer loteamento, não prédio.", rascunhoAtual: '{"missao":"x"}' });
+    expect(usuario).toContain("<ajuste_do_victor>\nQuer loteamento, não prédio.\n</ajuste_do_victor>");
+    expect(usuario).toContain("prevalece sobre o dossiê");
+    expect(usuario).toContain('<rascunho_anterior>\n{"missao":"x"}');
+    expect(montarPedido({ ...base, dica: "Quer loteamento." }).usuario).not.toContain("rascunho_anterior");
+    const sem = montarPedido({ ...base, dica: "  ", rascunhoAtual: '{"missao":"x"}' }).usuario;
+    expect(sem).not.toContain("ajuste_do_victor");
+    expect(sem).not.toContain("rascunho_anterior");
+  });
+
   it("sem etapa definida, a IA deduz pelo dossiê", () => {
-    const { usuario } = montarPedido({ primeiroNome: "Ana", dossie: "", empreendimentos: "", trajetoria: "", etapaAtual: null, orientacoes: "", exemplos: [] });
+    const { usuario } = montarPedido({
+      primeiroNome: "Ana",
+      dossie: "",
+      empreendimentos: "",
+      trajetoria: "",
+      etapaAtual: null,
+      orientacoes: "",
+      exemplos: [],
+    });
     expect(usuario).toContain("Não definida pela equipe");
   });
 });

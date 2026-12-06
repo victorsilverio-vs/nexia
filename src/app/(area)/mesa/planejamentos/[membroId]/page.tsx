@@ -27,7 +27,9 @@ export default async function PaginaEditorPlanejamento({ params }: { params: Pro
     supabase.from("perfis").select("nome, email").eq("id", membroId).maybeSingle(),
     supabase
       .from("planejamentos")
-      .select("conteudo, premissas, ia_status, ia_erro, versao_publicada, usar_como_exemplo, ia_iniciada_em")
+      .select(
+        "conteudo, premissas, ia_status, ia_erro, versao_publicada, usar_como_exemplo, ia_iniciada_em, dica, conteudo_anterior",
+      )
       .eq("membro_id", membroId)
       .maybeSingle(),
     supabase.from("dossies").select("status").eq("membro_id", membroId).maybeSingle(),
@@ -59,6 +61,8 @@ export default async function PaginaEditorPlanejamento({ params }: { params: Pro
           versaoPublicada={p.versao_publicada}
           usarComoExemplo={p.usar_como_exemplo}
           assinatura={caminhoAssinatura()}
+          dica={p.dica ?? ""}
+          temAnterior={Boolean(p.conteudo_anterior)}
         />
       ) : (
         <BotaoCriar membroId={membroId} />
