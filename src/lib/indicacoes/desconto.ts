@@ -24,19 +24,6 @@ export function valorMensal(amigosPagando: number, restanteIndicado: number, che
   return centavos(cheia * (1 - percentualDesconto(amigosPagando, restanteIndicado)));
 }
 
-/** O Asaas não cobra menos que R$ 5: mensalidade zerada (ou quase) precisa ser pausada à mão. */
-export const zerada = (valor: number) => valor < VALOR_MINIMO_ASAAS;
-
-export type AjusteMensalidade = { acao: "nada" } | { acao: "atualizar"; valor: number } | { acao: "zerada"; valor: number };
-
-/** O que fazer com a assinatura mensal no Asaas, comparando o valor certo com o que está lá. */
-export function ajusteDaMensalidade(atual: number | null, amigosPagando: number, restanteIndicado: number): AjusteMensalidade {
-  const certo = valorMensal(amigosPagando, restanteIndicado);
-  const vigente = atual ?? MENSALIDADE;
-  if (zerada(certo)) return vigente === certo ? { acao: "nada" } : { acao: "zerada", valor: certo };
-  return Math.abs(certo - vigente) < 0.005 ? { acao: "nada" } : { acao: "atualizar", valor: certo };
-}
-
 /**
  * Cobrança paga conta como uma das 3 com desconto de indicado? Só cobrança da assinatura mensal, com valor
  * abaixo da mensalidade cheia, enquanto houver saldo, e uma vez por cobrança (o Asaas avisa mais de uma vez).

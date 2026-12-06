@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CartaoParceiro } from "@/components/parceiros/cartao";
+import { linksDasLogos } from "@/lib/parceiros/logos";
 import { exigirUsuario } from "@/lib/auth/sessao";
 import { formatarData } from "@/lib/dossie/carregar";
 import { formatarWhatsapp } from "@/lib/membros/validacao";
@@ -11,6 +12,9 @@ import { TERMO_PARCERIA, formatarDocumento } from "@/lib/termos/termo";
 import estilos from "../../../paginas.module.css";
 import estilosEquipe from "../../equipe.module.css";
 import { BotoesParceiro } from "./botoes";
+import { QuadroCondicoes } from "@/components/condicoes/quadro";
+import { carregarCondicoes } from "@/components/condicoes/servidor";
+import { mesDoProximoVencimento } from "@/lib/assinatura/condicoes";
 import { FormularioCondicao } from "../../membros/[id]/condicao";
 import { PainelAcordos } from "@/components/acordos/painel-equipe";
 import { PainelIndicacao } from "@/components/indicacoes/painel-equipe";
@@ -22,7 +26,7 @@ export const metadata: Metadata = { title: "Parceiro" };
 const STATUS: Record<string, string> = { ativa: "Em dia", atrasada: "Atrasada", cancelada: "Cancelada" };
 
 export default async function PaginaParceiro({ params }: { params: Promise<{ id: string }> }) {
-  await exigirUsuario(["admin", "equipe"]);
+  const usuario = await exigirUsuario(["admin", "equipe"]);
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
@@ -51,13 +55,15 @@ export default async function PaginaParceiro({ params }: { params: Promise<{ id:
       .maybeSingle(),
     supabase
       .from("assinaturas")
-      .select("origem, status, ultimo_pagamento_em")
+      .select("origem, status, ultimo_pagamento_em, ciclo, asaas_assinatura_id")
       .eq("membro_id", id)
       .order("iniciada_em", { ascending: false })
       .limit(1)
       .maybeSingle(),
     carregarAcordos(supabase, id),
   ]);
+  const condicoes = await carregarCondicoes(supabase, id);
+  const logoUrl = hub ? ((await linksDasLogos(supabase, [hub as LinhaParceiro])).get(id) ?? null) : null;
   const indicacao = await carregarIndicacao(supabase, id);
   const p = hub as LinhaParceiro | null;
 
@@ -136,10 +142,22 @@ export default async function PaginaParceiro({ params }: { params: Promise<{ id:
         <PainelIndicacao perfilId={id} dados={indicacao} />
       </section>
 
+      <section className="cartao" id="condicoes" style={{ marginTop: 16 }}>
+        <h2>Condições da Contribuição de Parceria</h2>
+        <QuadroCondicoes
+          perfilId={id}
+          condicoes={condicoes}
+          parceiro
+          admin={usuario.papel === "admin"}
+          primeiroMes={mesDoProximoVencimento()}
+          semMensalidade={!assinatura?.asaas_assinatura_id && assinatura?.ciclo !== "lancamento_3m"}
+        />
+      </section>
+
       {p ? (
         <>
           <h2 className={estilosEquipe.subtitulo}>Como os membros veem</h2>
-          <CartaoParceiro p={p} />
+          <CartaoParceiro p={p} logoUrl={logoUrl} />
         </>
       ) : null}
     </>

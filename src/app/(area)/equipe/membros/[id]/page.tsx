@@ -19,6 +19,9 @@ import estilosEquipe from "../../equipe.module.css";
 import { AcoesMembro } from "./acoes-membro";
 import { FormularioPerfil } from "./formulario-perfil";
 import { FormularioCondicao } from "./condicao";
+import { QuadroCondicoes } from "@/components/condicoes/quadro";
+import { carregarCondicoes } from "@/components/condicoes/servidor";
+import { mesDoProximoVencimento } from "@/lib/assinatura/condicoes";
 import { MarcarCupula } from "./cupula";
 import { PainelAcordos } from "@/components/acordos/painel-equipe";
 import { PainelIndicacao } from "@/components/indicacoes/painel-equipe";
@@ -62,6 +65,16 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
     supabase.from("membros_cupula").select("perfil_id").eq("perfil_id", perfil.id).maybeSingle(),
     carregarAcordos(supabase, perfil.id),
     carregarIndicacao(supabase, perfil.id),
+  ]);
+  const [condicoes, { data: assinatura }] = await Promise.all([
+    carregarCondicoes(supabase, perfil.id),
+    supabase
+      .from("assinaturas")
+      .select("ciclo, asaas_assinatura_id")
+      .eq("membro_id", perfil.id)
+      .order("iniciada_em", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
   const planoResumo = progressoPlano(itensPlano.map((i) => i.status));
   const empreendimentos = (participacoes ?? []).flatMap((p) => {
@@ -149,6 +162,20 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
             <section className="cartao" id="indicacao">
               <h2>Indicação</h2>
               <PainelIndicacao perfilId={perfil.id} dados={indicacao} />
+            </section>
+          ) : null}
+
+          {perfil.papel === "membro" ? (
+            <section className="cartao" id="condicoes">
+              <h2>Condições da mensalidade</h2>
+              <QuadroCondicoes
+                perfilId={perfil.id}
+                condicoes={condicoes}
+                parceiro={false}
+                admin={usuario.papel === "admin"}
+                primeiroMes={mesDoProximoVencimento()}
+                semMensalidade={!assinatura?.asaas_assinatura_id && assinatura?.ciclo !== "lancamento_3m"}
+              />
             </section>
           ) : null}
 

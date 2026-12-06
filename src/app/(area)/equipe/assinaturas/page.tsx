@@ -164,7 +164,7 @@ export default async function PaginaAssinaturas() {
                   </span>
                   {a.valor_mensal !== null && Number(a.valor_mensal) < 497 ? (
                     <span className={estilosEquipe.detalhe}>
-                      Mensalidade com desconto por indicação: {formatarMoeda(Number(a.valor_mensal))}
+                      Próxima mensalidade com desconto (indicação ou condição da ficha): {formatarMoeda(Number(a.valor_mensal))}
                       {a.desconto_amigo_restante > 0 ? ` (20% de indicado em mais ${a.desconto_amigo_restante})` : ""}
                     </span>
                   ) : null}

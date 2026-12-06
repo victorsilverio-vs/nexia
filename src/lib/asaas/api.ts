@@ -115,3 +115,40 @@ export async function atualizarValorAssinaturaAsaas(id: string, valor: number): 
   });
   if (!resposta.ok) throw await erroAsaas(resposta, "atualizar valor da assinatura");
 }
+
+export type CobrancaPendente = { id: string; vencimento: string; valor: number };
+
+/** Cobranças ainda não pagas (e não vencidas) da assinatura mensal. */
+export async function cobrancasPendentesAsaas(assinaturaId: string): Promise<CobrancaPendente[]> {
+  const { base, headers } = configAsaas();
+  const url = `${base}/subscriptions/${encodeURIComponent(assinaturaId)}/payments?status=PENDING&limit=20`;
+  const resposta = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) });
+  if (!resposta.ok) throw await erroAsaas(resposta, "listar cobranças da assinatura");
+  const corpo = (await resposta.json()) as { data?: { id?: string; dueDate?: string; value?: number; deleted?: boolean }[] };
+  return (corpo.data ?? [])
+    .filter((c) => c.id && c.dueDate && !c.deleted)
+    .map((c) => ({ id: c.id!, vencimento: c.dueDate!.slice(0, 10), valor: Number(c.value ?? 0) }));
+}
+
+/** Apaga uma cobrança não paga (mês isento ou zerado por desconto). */
+export async function apagarCobrancaAsaas(id: string): Promise<void> {
+  const { base, headers } = configAsaas();
+  const resposta = await fetch(`${base}/payments/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers,
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!resposta.ok && resposta.status !== 404) throw await erroAsaas(resposta, "apagar cobrança");
+}
+
+/** Muda o valor de uma cobrança não paga, mantendo o vencimento. */
+export async function atualizarValorCobrancaAsaas(c: CobrancaPendente, valor: number): Promise<void> {
+  const { base, headers } = configAsaas();
+  const resposta = await fetch(`${base}/payments/${encodeURIComponent(c.id)}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ value: valor, dueDate: c.vencimento }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!resposta.ok) throw await erroAsaas(resposta, "atualizar valor da cobrança");
+}
