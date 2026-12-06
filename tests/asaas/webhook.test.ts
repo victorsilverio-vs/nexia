@@ -215,3 +215,9 @@ describe("parceiro isento", () => {
     expect(faixaDeIsento("ise5", "")).toBeNull();
   });
 });
+
+describe("link do parceiro isento em produção", () => {
+  it("o link criado no Asaas entra como parceiro isento", () => {
+    expect(faixaDeIsento("5e0xxve9z3z3c6vc")).toMatchObject({ rotulo: "Parceiro isento", perfil: "parceiro", ciclo: "mensal" });
+  });
+});

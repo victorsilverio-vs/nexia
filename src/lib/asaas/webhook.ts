@@ -171,7 +171,7 @@ export function faixaDePermuta(linkId: string | null, config = process.env.ASAAS
 export const ROTULO_ISENTO = "Parceiro isento";
 
 /** Link do parceiro isento (valor simbólico, só para o Asaas guardar os dados). A variável ASAAS_LINK_ISENTO, se existir, substitui. */
-export const LINK_ISENTO = "";
+export const LINK_ISENTO = "https://www.asaas.com/000/c/5e0xxve9z3z3c6vc";
 
 /**
  * Parceiro isento da Contribuição de Parceria (paga só a Taxa de Negócio do Acordo Comercial): paga um valor
