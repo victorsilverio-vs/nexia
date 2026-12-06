@@ -338,3 +338,53 @@ export function emailEstudoMercadoDecidido(
     ),
   };
 }
+
+/** Condição da mensalidade lançada pelo admin (desconto, isenção ou início de cobrança). Vale como registro escrito. */
+export function emailCondicaoMensalidade(
+  nome: string,
+  descricao: string,
+  parceiro: boolean,
+  url: string,
+): { assunto: string; html: string } {
+  const n = primeiro(nome);
+  const o_que = parceiro ? "Contribuição de Parceria" : "mensalidade NEXIA";
+  return {
+    assunto: `Condição da sua ${o_que}`,
+    html: moldura(
+      n ? `${n}, registramos uma condição na sua ${o_que}` : `Registramos uma condição na sua ${o_que}`,
+      paragrafo(`<strong>${escapar(descricao)}</strong>`) +
+        paragrafo(
+          "A plataforma ajusta a cobrança no Asaas sozinha: você não precisa fazer nada. Fora do período acima, vale o que está no seu contrato.",
+        ),
+      { texto: "Abrir a NEXIA", url },
+      "Este e-mail registra o combinado. Dúvidas? Fale com a equipe NEXIA pelo WhatsApp.",
+    ),
+  };
+}
+
+/** Primeira mensalidade de quem estava sem cobrança (permuta, isento), criada no Asaas pela plataforma. */
+export function emailInicioCobranca(
+  nome: string,
+  vencimento: string,
+  parceiro: boolean,
+  url: string,
+  valor: number,
+): { assunto: string; html: string } {
+  const n = primeiro(nome);
+  const reais = valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const o_que = parceiro ? "a Contribuição de Parceria" : "a mensalidade NEXIA";
+  return {
+    assunto: parceiro ? "Sua Contribuição de Parceria começa agora" : "Sua mensalidade NEXIA começa agora",
+    html: moldura(
+      n ? `${n}, ${o_que} começa` : `${o_que.charAt(0).toUpperCase()}${o_que.slice(1)} começa`,
+      paragrafo(
+        `Como combinado, ${o_que} passa a ser cobrada: R$ ${reais} por mês, com o 1º vencimento em <strong>${escapar(vencimento)}</strong>.`,
+      ) +
+        paragrafo(
+          "A cobrança chega pelo Asaas, por e-mail, alguns dias antes de cada vencimento. Você escolhe na hora: Pix, boleto ou cartão.",
+        ),
+      { texto: "Abrir a NEXIA", url },
+      "Dúvidas? Fale com a equipe NEXIA pelo WhatsApp.",
+    ),
+  };
+}

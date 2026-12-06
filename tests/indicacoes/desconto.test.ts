@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  ajusteDaMensalidade,
-  consomeDescontoIndicado,
-  emailValido,
-  percentualDesconto,
-  valorMensal,
-} from "@/lib/indicacoes/desconto";
+import { consomeDescontoIndicado, emailValido, percentualDesconto, valorMensal } from "@/lib/indicacoes/desconto";
 
 describe("desconto por indicação", () => {
   it("10% por amigo pagando, somando sem teto até zerar", () => {
@@ -22,16 +16,6 @@ describe("desconto por indicação", () => {
     expect(valorMensal(2, 1)).toBe(298.2);
     expect(valorMensal(9, 1)).toBe(0);
     expect(valorMensal(0, 0)).toBe(497);
-  });
-
-  it("ajuste no Asaas: só quando muda; abaixo de R$ 5 a equipe pausa", () => {
-    expect(ajusteDaMensalidade(null, 0, 0)).toEqual({ acao: "nada" });
-    expect(ajusteDaMensalidade(497, 1, 0)).toEqual({ acao: "atualizar", valor: 447.3 });
-    expect(ajusteDaMensalidade(447.3, 1, 0)).toEqual({ acao: "nada" });
-    expect(ajusteDaMensalidade(447.3, 0, 0)).toEqual({ acao: "atualizar", valor: 497 });
-    expect(ajusteDaMensalidade(49.7, 10, 0)).toEqual({ acao: "zerada", valor: 0 });
-    expect(ajusteDaMensalidade(0, 10, 0)).toEqual({ acao: "nada" });
-    expect(ajusteDaMensalidade(0, 9, 0)).toEqual({ acao: "atualizar", valor: 49.7 });
   });
 
   it("consome uma das 3 mensalidades só na cobrança mensal com desconto, uma vez", () => {

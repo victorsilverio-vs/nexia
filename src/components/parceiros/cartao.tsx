@@ -5,12 +5,27 @@ import estilos from "./parceiros.module.css";
 
 /** Como o parceiro aparece no Hub (vitrine dos membros, prévia do parceiro e ficha da equipe). */
 /** `indicar`: na vitrine, mostra o atalho para registrar uma indicação a este parceiro. */
-export function CartaoParceiro({ p, indicar = false }: { p: LinhaParceiro; indicar?: boolean }) {
+/** `logoUrl`: link temporário da logomarca (quem chama gera). */
+export function CartaoParceiro({
+  p,
+  indicar = false,
+  logoUrl = null,
+}: {
+  p: LinhaParceiro;
+  indicar?: boolean;
+  logoUrl?: string | null;
+}) {
   const servicos = p.servicos.map((s) => (s === "outro" && p.servicos_outro ? p.servicos_outro : rotuloServico(s)));
   const whatsapp = p.contato_whatsapp ? `https://wa.me/${p.contato_whatsapp}` : null;
   return (
     <article className={`cartao ${estilos.cartaoParceiro}`}>
-      <h2>{p.nome_publico || "Sem nome"}</h2>
+      <div className={estilos.cabecalhoCartao}>
+        {logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- link assinado do Storage, temporário
+          <img src={logoUrl} alt={`Logo de ${p.nome_publico || "parceiro"}`} className={estilos.logo} />
+        ) : null}
+        <h2>{p.nome_publico || "Sem nome"}</h2>
+      </div>
       <ul className={estilos.servicos} aria-label="Serviços">
         {servicos.map((s) => (
           <li key={s}>{s}</li>

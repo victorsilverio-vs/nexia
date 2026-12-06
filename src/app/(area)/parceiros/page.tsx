@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CartaoParceiro } from "@/components/parceiros/cartao";
+import { linksDasLogos } from "@/lib/parceiros/logos";
 import estilosParceiros from "@/components/parceiros/parceiros.module.css";
 import { UFS } from "@/lib/dossie/perguntas";
 import { SERVICOS_PARCEIRO, filtrarVitrine, type LinhaParceiro } from "@/lib/parceiros/perfil";
@@ -21,6 +22,7 @@ export default async function PaginaParceiros({ searchParams }: { searchParams: 
   const { data } = await supabase.from("parceiros").select("*").eq("visivel", true).order("nome_publico");
   const todos = (data ?? []) as LinhaParceiro[];
   const lista = filtrarVitrine(todos, { servico: servicoValido, uf: ufValida });
+  const logos = await linksDasLogos(supabase, lista);
 
   return (
     <>
@@ -62,7 +64,7 @@ export default async function PaginaParceiros({ searchParams }: { searchParams: 
         <ul className={estilosParceiros.vitrine}>
           {lista.map((p) => (
             <li key={p.perfil_id}>
-              <CartaoParceiro p={p} indicar={!ehEquipe && p.perfil_id !== usuario.id} />
+              <CartaoParceiro p={p} indicar={!ehEquipe && p.perfil_id !== usuario.id} logoUrl={logos.get(p.perfil_id) ?? null} />
             </li>
           ))}
         </ul>

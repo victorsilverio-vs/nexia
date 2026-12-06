@@ -5,15 +5,34 @@ import {
   emailDossieIncompleto,
   emailNegocioParado,
   emailViradaLancamento,
+  emailInicioCobranca,
   emailLembreteEncontro,
   emailResumoEquipe,
   emailResumoMesa,
 } from "@/lib/email/modelos";
 import { criarClienteServico } from "@/lib/supabase/servico";
 import { DIAS_PARA_ATUALIZAR } from "@/lib/negocios/regras";
-import { atualizarValorAssinaturaAsaas, buscarAssinaturaAsaas, criarAssinaturaAsaas } from "@/lib/asaas/api";
-import { MENSALIDADES_COM_DESCONTO_INDICADO, ajusteDaMensalidade, valorMensal } from "@/lib/indicacoes/desconto";
-import { horaDaVirada, primeiroVencimento } from "@/lib/assinatura/virada";
+import {
+  apagarCobrancaAsaas,
+  atualizarValorAssinaturaAsaas,
+  atualizarValorCobrancaAsaas,
+  buscarAssinaturaAsaas,
+  cobrancasPendentesAsaas,
+  criarAssinaturaAsaas,
+} from "@/lib/asaas/api";
+import { MENSALIDADES_COM_DESCONTO_INDICADO } from "@/lib/indicacoes/desconto";
+import { MENSALIDADE, dataBrasilia, horaDaVirada, primeiroVencimento } from "@/lib/assinatura/virada";
+import {
+  ANTECEDENCIA_INICIO_DIAS,
+  horaDoInicio,
+  naoCobrar,
+  primeiroVencimentoCobrado,
+  proximoVencimento,
+  temCondicaoAtiva,
+  valorNoVencimento,
+  vencimentoDoInicio,
+  type Condicao,
+} from "@/lib/assinatura/condicoes";
 import { agoraEmBrasilia, descreverData, janelaDoLembrete, lembretesDossieDevidos, proximaOcorrencia } from "./agenda";
 
 /** Resumos e lembrete de dossiê saem a partir desta hora (Brasília), uma vez por dia. */
@@ -200,15 +219,18 @@ async function virarLancamentos(db: SupabaseClient, agora: Date, r: Relatorio): 
 
     const { data: p } = await db.from("perfis").select("id, nome, email, papel").eq("id", a.membro_id).maybeSingle();
     const parceiro = p?.papel === "parceiro";
-    const vencimento = primeiroVencimento(a.vence_em!, agora);
     const referencia = `nexia-assinatura-${a.id}`;
     try {
-      const valor = valorMensal(await amigosDe(db, a.membro_id), a.desconto_amigo_restante ?? 0);
+      const amigos = await amigosDe(db, a.membro_id);
+      const condicoes = (await condicoesPorPerfil(db, [a.membro_id])).get(a.membro_id) ?? [];
+      const { vencimento, valor } = primeiroVencimentoCobrado(primeiroVencimento(a.vence_em!, agora), (v) =>
+        valorNoVencimento({ amigosPagando: amigos, restanteIndicado: a.desconto_amigo_restante ?? 0, condicoes, vencimento: v }),
+      );
       const id =
         (await buscarAssinaturaAsaas(a.asaas_cliente_id, referencia)) ??
         (await criarAssinaturaAsaas({
           cliente: a.asaas_cliente_id,
-          valor,
+          valor: naoCobrar(valor) ? MENSALIDADE : valor,
           primeiroVencimento: vencimento,
           descricao: parceiro ? "Contribuição de Parceria NEXIA (mensal)" : "Assinatura NEXIA (mensal)",
           referencia,
@@ -256,41 +278,192 @@ async function concederDescontoIndicado(db: SupabaseClient, agora: Date): Promis
     .neq("status", "cancelada");
 }
 
+/** Condições da mensalidade vigentes (não canceladas), por pessoa. */
+async function condicoesPorPerfil(db: SupabaseClient, perfis?: string[]): Promise<Map<string, Condicao[]>> {
+  let q = db
+    .from("condicoes_mensalidade")
+    .select("id, perfil_id, tipo, percentual, valor, desde, ate, motivo, cancelada_em, aplicada_em")
+    .is("cancelada_em", null)
+    .limit(5000);
+  if (perfis) q = q.in("perfil_id", perfis);
+  const { data, error } = await q;
+  if (error) throw new Error(`falha ao ler condições (${error.code})`);
+  const mapa = new Map<string, Condicao[]>();
+  for (const c of data ?? []) {
+    const lista = mapa.get(c.perfil_id as string) ?? [];
+    lista.push({
+      ...(c as unknown as Condicao),
+      percentual: c.percentual === null ? null : Number(c.percentual),
+      valor: c.valor === null ? null : Number(c.valor),
+    });
+    mapa.set(c.perfil_id as string, lista);
+  }
+  return mapa;
+}
+
 /**
- * Ajusta o valor da assinatura mensal no Asaas conforme os descontos de indicação. Abaixo do mínimo do Asaas,
- * não chama a API: marca a assinatura para a equipe pausar a cobrança à mão.
+ * "Começar a cobrança": 10 dias antes do 1º vencimento combinado, cria no Asaas a mensalidade de quem estava sem
+ * (permuta, isento) e avisa a pessoa. Reserva a condição antes de chamar o Asaas e procura assinatura já criada
+ * (mesma referência da virada), para nunca duplicar. Erro fica na condição e a rotina tenta de novo na hora seguinte.
+ */
+async function iniciarCobrancas(db: SupabaseClient, agora: Date, r: Relatorio): Promise<void> {
+  if (!process.env.ASAAS_API_KEY) return;
+  const limite = dataBrasilia(new Date(agora.getTime() + ANTECEDENCIA_INICIO_DIAS * 86_400_000));
+  const { data: lista } = await db
+    .from("condicoes_mensalidade")
+    .select("id, perfil_id, tipo, percentual, valor, desde, ate, motivo, cancelada_em, aplicada_em, tentada_em")
+    .eq("tipo", "inicio_cobranca")
+    .is("cancelada_em", null)
+    .is("aplicada_em", null)
+    .lte("desde", limite)
+    .limit(100);
+  for (const bruta of lista ?? []) {
+    const c = { ...(bruta as unknown as Condicao), valor: Number(bruta.valor) };
+    if (!horaDoInicio(c, agora)) continue;
+    const umaHoraAtras = new Date(agora.getTime() - 3_600_000).toISOString();
+    const { data: reservada } = await db
+      .from("condicoes_mensalidade")
+      .update({ tentada_em: agora.toISOString() })
+      .eq("id", c.id)
+      .is("aplicada_em", null)
+      .is("cancelada_em", null)
+      .or(`tentada_em.is.null,tentada_em.lt.${umaHoraAtras}`)
+      .select("id");
+    if (!reservada?.length) continue;
+    const falhar = async (erro: string) => {
+      await db
+        .from("condicoes_mensalidade")
+        .update({ erro: erro.slice(0, 300) })
+        .eq("id", c.id);
+      r.falhas++;
+    };
+
+    const { data: a } = await db
+      .from("assinaturas")
+      .select("id, membro_id, asaas_cliente_id, ciclo, asaas_assinatura_id, desconto_amigo_restante")
+      .eq("membro_id", bruta.perfil_id)
+      .neq("status", "cancelada")
+      .order("iniciada_em", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!a) {
+      await falhar("Sem cadastro no Asaas: a pessoa precisa ter pago um link (permuta, isento ou outro) antes.");
+      continue;
+    }
+    if (a.asaas_assinatura_id) {
+      await falhar("Já tem mensalidade no Asaas: use desconto ou isenção em vez de começar a cobrança.");
+      continue;
+    }
+    if (a.ciclo === "lancamento_3m") {
+      await falhar("Está no lançamento: a mensalidade é criada sozinha 10 dias antes do fim dos 3 meses.");
+      continue;
+    }
+
+    const { data: p } = await db.from("perfis").select("id, nome, email, papel").eq("id", a.membro_id).maybeSingle();
+    const parceiro = p?.papel === "parceiro";
+    const referencia = `nexia-assinatura-${a.id}`;
+    try {
+      const amigos = await amigosDe(db, a.membro_id);
+      const condicoes = (await condicoesPorPerfil(db, [a.membro_id])).get(a.membro_id) ?? [];
+      const { vencimento, valor } = primeiroVencimentoCobrado(vencimentoDoInicio(c, agora), (v) =>
+        valorNoVencimento({
+          cheia: c.valor,
+          amigosPagando: amigos,
+          restanteIndicado: a.desconto_amigo_restante ?? 0,
+          condicoes,
+          vencimento: v,
+        }),
+      );
+      const id =
+        (await buscarAssinaturaAsaas(a.asaas_cliente_id, referencia)) ??
+        (await criarAssinaturaAsaas({
+          cliente: a.asaas_cliente_id,
+          valor: naoCobrar(valor) ? c.valor! : valor,
+          primeiroVencimento: vencimento,
+          descricao: parceiro ? "Contribuição de Parceria NEXIA (mensal)" : "Assinatura NEXIA (mensal)",
+          referencia,
+        }));
+      const { error } = await db
+        .from("assinaturas")
+        .update({
+          asaas_assinatura_id: id,
+          mensal_desde: vencimento,
+          mensal_cheia: c.valor,
+          valor_mensal: valor,
+          valor_atualizado_em: agora.toISOString(),
+          virada_erro: null,
+        })
+        .eq("id", a.id);
+      if (error) throw new Error(`mensalidade criada no Asaas, mas não registrada aqui (${error.code})`);
+      await db.from("condicoes_mensalidade").update({ aplicada_em: agora.toISOString(), erro: null }).eq("id", c.id);
+      if (p?.email) {
+        const msg = emailInicioCobranca(
+          p.nome ?? "",
+          vencimento.split("-").reverse().join("/"),
+          parceiro,
+          `${origemPublica()}/`,
+          valor,
+        );
+        await enviarUmaVez(
+          db,
+          r,
+          { id: p.id, nome: p.nome ?? "", email: p.email },
+          "inicio_cobranca",
+          `inicio_cobranca:${c.id}`,
+          msg,
+        );
+      }
+    } catch (e) {
+      await falhar(e instanceof Error ? e.message : "falha");
+      console.error("[condições] falha ao começar a cobrança", { condicao: c.id });
+    }
+  }
+}
+
+/**
+ * Ajusta a mensalidade no Asaas conforme indicações e condições (desconto, isenção). O valor da assinatura segue
+ * o próximo vencimento; quem tem condição ou está zerado tem cada cobrança pendente conferida pelo seu vencimento:
+ * mês isento ou abaixo do mínimo do Asaas tem a cobrança apagada; mês com desconto, o valor corrigido.
  */
 async function ajustarDescontos(db: SupabaseClient, agora: Date, r: Relatorio): Promise<void> {
   const { data: lista } = await db
     .from("assinaturas")
-    .select("id, membro_id, asaas_assinatura_id, valor_mensal, desconto_amigo_restante, desconto_erro")
+    .select(
+      "id, membro_id, asaas_assinatura_id, valor_mensal, mensal_cheia, mensal_desde, desconto_amigo_restante, desconto_erro",
+    )
     .not("asaas_assinatura_id", "is", null)
     .neq("status", "cancelada")
     .limit(1000);
   if (!lista?.length) return;
-  const { data: amigos } = await db.rpc("amigos_pagando");
+  const [{ data: amigos }, porPerfil] = await Promise.all([db.rpc("amigos_pagando"), condicoesPorPerfil(db)]);
   const porMembro = new Map(((amigos ?? []) as { membro_id: string; amigos: number }[]).map((x) => [x.membro_id, x.amigos]));
   for (const a of lista) {
-    const atual = a.valor_mensal === null ? null : Number(a.valor_mensal);
-    const ajuste = ajusteDaMensalidade(atual, porMembro.get(a.membro_id) ?? 0, a.desconto_amigo_restante ?? 0);
-    if (ajuste.acao === "nada") continue;
-    if (ajuste.acao === "zerada") {
-      await db
-        .from("assinaturas")
-        .update({
-          valor_mensal: ajuste.valor,
-          valor_atualizado_em: agora.toISOString(),
-          desconto_erro: "Mensalidade zerada pelas indicações: pause a cobrança no Asaas.",
-        })
-        .eq("id", a.id);
-      continue;
-    }
+    const condicoes = porPerfil.get(a.membro_id) ?? [];
+    const cheia = a.mensal_cheia === null ? MENSALIDADE : Number(a.mensal_cheia);
+    const valorEm = (vencimento: string) =>
+      valorNoVencimento({
+        cheia,
+        amigosPagando: porMembro.get(a.membro_id) ?? 0,
+        restanteIndicado: a.desconto_amigo_restante ?? 0,
+        condicoes,
+        vencimento,
+      });
+    const alvo = valorEm(proximoVencimento(agora, a.mensal_desde));
+    const atual = a.valor_mensal === null ? cheia : Number(a.valor_mensal);
     try {
-      await atualizarValorAssinaturaAsaas(a.asaas_assinatura_id!, ajuste.valor);
-      await db
-        .from("assinaturas")
-        .update({ valor_mensal: ajuste.valor, valor_atualizado_em: agora.toISOString(), desconto_erro: null })
-        .eq("id", a.id);
+      if (Math.abs(alvo - atual) >= 0.005) {
+        // Mês sem cobrança: a assinatura no Asaas fica como está; a cobrança do mês é apagada logo abaixo.
+        if (!naoCobrar(alvo)) await atualizarValorAssinaturaAsaas(a.asaas_assinatura_id!, alvo);
+        await db.from("assinaturas").update({ valor_mensal: alvo, valor_atualizado_em: agora.toISOString() }).eq("id", a.id);
+      }
+      if (naoCobrar(alvo) || temCondicaoAtiva(condicoes, agora)) {
+        for (const cobranca of await cobrancasPendentesAsaas(a.asaas_assinatura_id!)) {
+          const certo = valorEm(cobranca.vencimento);
+          if (naoCobrar(certo)) await apagarCobrancaAsaas(cobranca.id);
+          else if (Math.abs(certo - cobranca.valor) >= 0.005) await atualizarValorCobrancaAsaas(cobranca, certo);
+        }
+      }
+      if (a.desconto_erro) await db.from("assinaturas").update({ desconto_erro: null }).eq("id", a.id);
     } catch (e) {
       const erro = (e instanceof Error ? e.message : "falha").slice(0, 300);
       await db.from("assinaturas").update({ desconto_erro: erro }).eq("id", a.id);
@@ -340,6 +513,7 @@ export async function rodarLembretes(agora = new Date()): Promise<Relatorio> {
       ["negócios", () => lembretesDeNegocios(db, agora, r)],
       ["indicados", () => concederDescontoIndicado(db, agora)],
       ["virada", () => virarLancamentos(db, agora, r)],
+      ["início de cobrança", () => iniciarCobrancas(db, agora, r)],
       ["descontos", () => ajustarDescontos(db, agora, r)],
       ["resumos", () => resumosDiarios(db, data, r)],
     );
