@@ -65,6 +65,8 @@ export type LinhaParceiro = {
   contato_email: string | null;
   visivel: boolean;
   atualizado_em: string;
+  /** Caminho da logomarca no bucket "parceiros-logo". */
+  logo?: string | null;
 };
 
 export const PERFIL_VAZIO: PerfilParceiro = {
@@ -147,7 +149,10 @@ export function limparSite(valor: string): string | "invalido" {
 export function limparInstagram(valor: string): string | "invalido" {
   let v = valor.trim();
   if (!v) return "";
-  v = v.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/[/?#].*$/, "").replace(/^@/, "");
+  v = v
+    .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+    .replace(/[/?#].*$/, "")
+    .replace(/^@/, "");
   return /^[A-Za-z0-9._]{1,30}$/.test(v) ? `@${v}` : "invalido";
 }
 
@@ -155,7 +160,10 @@ export type ResultadoValidacao = { ok: true; perfil: PerfilParceiro } | { ok: fa
 
 /** Lê e valida o formulário do perfil. */
 export function validarPerfilParceiro(fd: FormData): ResultadoValidacao {
-  const txt = (c: string, max: number) => String(fd.get(c) ?? "").trim().slice(0, max);
+  const txt = (c: string, max: number) =>
+    String(fd.get(c) ?? "")
+      .trim()
+      .slice(0, max);
   const erros: Record<string, string> = {};
 
   const servicos = fd.getAll("servicos").filter(ehServico);
@@ -193,7 +201,8 @@ export function validarPerfilParceiro(fd: FormData): ResultadoValidacao {
   if (instagram === "invalido") erros.instagram = "Confira o @ do Instagram.";
   if (whatsapp === "invalido") erros.contato_whatsapp = "WhatsApp com DDD, ex.: (62) 99999-0000.";
   if (email && !EMAIL.test(email)) erros.contato_email = "Confira o e-mail.";
-  if (!perfil.contatoWhatsapp && !perfil.contatoEmail) erros.contato_whatsapp = "Informe pelo menos um contato: WhatsApp ou e-mail.";
+  if (!perfil.contatoWhatsapp && !perfil.contatoEmail)
+    erros.contato_whatsapp = "Informe pelo menos um contato: WhatsApp ou e-mail.";
 
   return Object.keys(erros).length ? { ok: false, erros } : { ok: true, perfil };
 }
@@ -222,7 +231,24 @@ export function filtrarVitrine<T extends Pick<LinhaParceiro, "servicos" | "ufs" 
 ): T[] {
   return lista.filter(
     (p) =>
-      (!filtro.servico || p.servicos.includes(filtro.servico)) &&
-      (!filtro.uf || p.atuacao_nacional || p.ufs.includes(filtro.uf)),
+      (!filtro.servico || p.servicos.includes(filtro.servico)) && (!filtro.uf || p.atuacao_nacional || p.ufs.includes(filtro.uf)),
   );
+}
+
+/** Bucket privado das logomarcas dos parceiros (pasta = perfil do parceiro). */
+export const BUCKET_LOGO = "parceiros-logo";
+export const TIPOS_LOGO = ["image/png", "image/jpeg", "image/webp"];
+export const TAMANHO_MAX_LOGO = 2 * 1024 * 1024;
+
+/** Confere o arquivo da logo antes de enviar. Devolve a mensagem de erro, ou null se está certo. */
+export function problemaNaLogo(arquivo: { type: string; size: number }): string | null {
+  if (!TIPOS_LOGO.includes(arquivo.type)) return "Envie a logo em PNG, JPG ou WEBP.";
+  if (arquivo.size > TAMANHO_MAX_LOGO) return "A logo pode ter até 2 MB.";
+  return null;
+}
+
+/** Caminho novo para a logo: sempre na pasta do parceiro, com nome único (troca não reaproveita cache). */
+export function caminhoLogo(perfilId: string, tipo: string, id: string): string {
+  const ext = tipo === "image/png" ? "png" : tipo === "image/webp" ? "webp" : "jpg";
+  return `${perfilId}/logo-${id}.${ext}`;
 }
