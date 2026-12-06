@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EditorBusinessPlan, type EstudoOpcao } from "@/components/business-plan/editor-bp";
 import { BUCKET_BP, normalizar } from "@/lib/business-plan/conteudo";
+import { normalizar as normalizarMercado } from "@/lib/mercado/estudo";
+import { resumoParaBusinessPlan } from "@/lib/mercado/integracao";
+import { hojeEmBrasilia } from "@/lib/negocios/regras";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
 
@@ -15,7 +18,7 @@ export default async function PaginaBusinessPlan({ params }: { params: Promise<{
   if (!ID.test(id) || !ID.test(bpId)) notFound();
 
   const supabase = await criarClienteServidor();
-  const [{ data: bp }, { data: emp }, { data: estudos }] = await Promise.all([
+  const [{ data: bp }, { data: emp }, { data: estudos }, { data: aprovados }] = await Promise.all([
     supabase
       .from("business_plans")
       .select("id, estudo_id, dados, sem_marca_dagua")
@@ -24,7 +27,18 @@ export default async function PaginaBusinessPlan({ params }: { params: Promise<{
       .maybeSingle(),
     supabase.from("empreendimentos").select("nome").eq("id", id).maybeSingle(),
     supabase.from("estudos_viabilidade").select("id, nome, tipo, dados").eq("empreendimento_id", id).order("criado_em"),
+    supabase
+      .from("estudos_mercado")
+      .select("nome, dados, decidido_em")
+      .eq("empreendimento_id", id)
+      .eq("status", "aprovado")
+      .order("decidido_em", { ascending: false }),
   ]);
+  const hoje = hojeEmBrasilia();
+  const mercado = (aprovados ?? []).map((x) => ({
+    nome: `${x.nome} (aprovado em ${new Date(x.decidido_em ?? "").toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })})`,
+    texto: resumoParaBusinessPlan(normalizarMercado(x.dados), x.decidido_em ?? "", hoje),
+  }));
   if (!bp || !emp) notFound();
   const dados = normalizar(bp.dados, bp.id);
   const caminhos = [dados.identidade.logo, dados.identidade.referencia].filter((x): x is string => Boolean(x));
@@ -45,6 +59,7 @@ export default async function PaginaBusinessPlan({ params }: { params: Promise<{
       podeEditar={usuario.papel === "admin" || usuario.papel === "membro"}
       ehAdmin={usuario.papel === "admin"}
       urls={{ logo: url(dados.identidade.logo), referencia: url(dados.identidade.referencia) }}
+      mercado={mercado}
     />
   );
 }

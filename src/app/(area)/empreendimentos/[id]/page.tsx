@@ -14,6 +14,7 @@ import estilosE from "../empreendimentos.module.css";
 import { CartaoConselho } from "../../conselho/cartao-empreendimento";
 import { ListaBusinessPlans } from "@/components/business-plan/lista-bp";
 import { ListaEstudos } from "@/components/viabilidade/lista-estudos";
+import { ListaMercado, type ItemMercado } from "@/components/mercado/lista-mercado";
 import { faltando, normalizar as normalizarBP } from "@/lib/business-plan/conteudo";
 import { numerosDoEstudo } from "@/lib/business-plan/numeros";
 import { COLUNAS_ESTUDO, type LinhaEstudo } from "@/lib/viabilidade/estudos";
@@ -41,19 +42,35 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
   const equipeOuAdmin = podeCadastrarMembros(usuario.papel);
   // Membro: cada ferramenta aparece na sua etapa (o RLS garante o mesmo no banco).
   const membro = !equipeOuAdmin;
+  const verMercado = !membro || membroPodeUsar("mercado", emp.etapa_atual, emp.business_plan_liberado);
   const verViabilidade = !membro || membroPodeUsar("viabilidade", emp.etapa_atual, emp.business_plan_liberado);
   const verBP = !membro || membroPodeUsar("business_plan", emp.etapa_atual, emp.business_plan_liberado);
-  const [{ data: participantes }, pendencias, equipe, { data: estudos }, { data: planosBP }] = await Promise.all([
-    supabase.rpc("participantes_do_empreendimento", { p_empreendimento: id }),
-    carregarPendencias(supabase, { abertas: true, empreendimentoId: id }),
-    usuario.papel === "admin" ? carregarEquipe(supabase) : Promise.resolve([]),
-    supabase.from("estudos_viabilidade").select(COLUNAS_ESTUDO).eq("empreendimento_id", id).order("criado_em"),
-    supabase
-      .from("business_plans")
-      .select("id, nome, estudo_id, dados, atualizado_em")
-      .eq("empreendimento_id", id)
-      .order("criado_em"),
-  ]);
+  const [{ data: participantes }, pendencias, equipe, { data: estudos }, { data: planosBP }, { data: mercado }] =
+    await Promise.all([
+      supabase.rpc("participantes_do_empreendimento", { p_empreendimento: id }),
+      carregarPendencias(supabase, { abertas: true, empreendimentoId: id }),
+      usuario.papel === "admin" ? carregarEquipe(supabase) : Promise.resolve([]),
+      supabase.from("estudos_viabilidade").select(COLUNAS_ESTUDO).eq("empreendimento_id", id).order("criado_em"),
+      supabase
+        .from("business_plans")
+        .select("id, nome, estudo_id, dados, atualizado_em")
+        .eq("empreendimento_id", id)
+        .order("criado_em"),
+      verMercado
+        ? supabase
+            .from("estudos_mercado")
+            .select("id, nome, status, atualizado_em, concorrentes:dados->concorrentes")
+            .eq("empreendimento_id", id)
+            .order("criado_em")
+        : Promise.resolve({ data: [] }),
+    ]);
+  const listaMercado: ItemMercado[] = (mercado ?? []).map((x) => ({
+    id: x.id,
+    nome: x.nome,
+    status: x.status,
+    atualizado_em: x.atualizado_em,
+    concorrentes: Array.isArray(x.concorrentes) ? x.concorrentes.length : 0,
+  }));
   const listaBP = (planosBP ?? []).map((p) => {
     const est = (estudos ?? []).find((x) => x.id === p.estudo_id) as LinhaEstudo | undefined;
     const n = est ? numerosDoEstudo(est.tipo, est.dados) : null;
@@ -131,6 +148,16 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
         </dl>
       </section>
 
+      {verMercado ? (
+        <section className={estilosE.secao} id="mercado">
+          <h2>Estudo de mercado</h2>
+          {!membro && !membroPodeUsar("mercado", emp.etapa_atual, true) ? (
+            <p className={estilosE.aviso}>O membro vê esta ferramenta a partir da etapa {ETAPA_MINIMA.mercado}.</p>
+          ) : null}
+          <ListaMercado empreendimentoId={id} estudos={listaMercado} />
+        </section>
+      ) : null}
+
       {verViabilidade ? (
         <section className={estilosE.secao} id="viabilidade">
           <h2>Estudos de viabilidade</h2>
@@ -158,8 +185,9 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
         <section className={estilosE.secao}>
           <h2>Ferramentas</h2>
           <p>
-            Um passo de cada vez: o estudo de viabilidade abre na etapa {ETAPA_MINIMA.viabilidade}, e o business plan depois que a
-            viabilidade estiver acertada com a equipe.
+            Um passo de cada vez: {verMercado ? "" : `o estudo de mercado abre na etapa ${ETAPA_MINIMA.mercado}, `}o estudo de
+            viabilidade na etapa {ETAPA_MINIMA.viabilidade}, e o business plan depois que a viabilidade estiver acertada com a
+            equipe.
           </p>
         </section>
       ) : null}

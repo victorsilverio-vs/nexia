@@ -44,6 +44,8 @@ type Props = {
   podeEditar: boolean;
   ehAdmin: boolean;
   urls: { logo: string | null; referencia: string | null };
+  /** Resumos dos estudos de mercado aprovados (números calculados, com fonte e data). */
+  mercado?: { nome: string; texto: string }[];
 };
 
 const TIPOS_IMAGEM = ["image/png", "image/jpeg", "image/webp"];
@@ -269,7 +271,15 @@ export function EditorBusinessPlan(props: Props) {
             />
           ) : null}
           {temTexto ? (
-            <BlocoTexto chave={atual.texto} bp={bp} mudar={mudar} desab={desab} bpId={bpId} estudoId={estudoId} />
+            <BlocoTexto
+              chave={atual.texto}
+              bp={bp}
+              mudar={mudar}
+              desab={desab}
+              bpId={bpId}
+              estudoId={estudoId}
+              mercado={atual.texto === "mercado" ? (props.mercado ?? []) : []}
+            />
           ) : null}
           {bloco === "proposta" ? <Proposta bp={bp} mudar={mudar} desab={desab} /> : null}
           {bloco === "cronograma" ? <Cronograma bp={bp} mudar={mudar} desab={desab} /> : null}
@@ -692,7 +702,8 @@ function BlocoTexto({
   desab,
   bpId,
   estudoId,
-}: PB & { chave: ChaveTexto; bpId: string; estudoId: string | null }) {
+  mercado,
+}: PB & { chave: ChaveTexto; bpId: string; estudoId: string | null; mercado: { nome: string; texto: string }[] }) {
   const [sug, setSug] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [pensando, iniciar] = useTransition();
@@ -730,6 +741,19 @@ function BlocoTexto({
             {pensando ? "Escrevendo sugestão…" : valor.trim() ? "Pedir sugestão para melhorar" : "Pedir sugestão de texto"}
           </button>
           <small>A sugestão usa o que você já escreveu e os números do estudo. Nada muda até você escolher usar.</small>
+          {mercado.map((m, i) => (
+            <button
+              key={i}
+              type="button"
+              className="botao"
+              onClick={() => {
+                setErro(null);
+                setSug(m.texto);
+              }}
+            >
+              Trazer do estudo de mercado aprovado{mercado.length > 1 ? `: ${m.nome}` : ""}
+            </button>
+          ))}
         </div>
       ) : null}
       {erro ? (

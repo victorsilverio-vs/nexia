@@ -10,7 +10,13 @@ import e from "./viabilidade.module.css";
 export type Salvamento = { pendente: boolean; salvando: boolean; erro: string | null; salvoEm: string | null };
 
 /** Salvamento automático, em fila (um de cada vez, sempre a versão mais nova). Travado não salva. */
-export function useSalvamento<T>(estudoId: string, S: T, inicial: T, travado: boolean): Salvamento {
+export function useSalvamento<T>(
+  estudoId: string,
+  S: T,
+  inicial: T,
+  travado: boolean,
+  salvar: (id: string, dados: T) => Promise<{ ok: true; salvoEm: string } | { ok: false; erro: string }> = salvarEstudo,
+): Salvamento {
   const [salvo, setSalvo] = useState<{ dados: T; em: string | null }>({ dados: inicial, em: null });
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -24,7 +30,7 @@ export function useSalvamento<T>(estudoId: string, S: T, inicial: T, travado: bo
       fila.current = fila.current.then(async () => {
         if (ultimo.current !== S) return; // uma mudança mais nova já agendou outro salvamento
         setSalvando(true);
-        const res = await salvarEstudo(estudoId, S).catch(() => ({
+        const res = await salvar(estudoId, S).catch(() => ({
           ok: false as const,
           erro: "Sem conexão. Vamos tentar de novo na próxima alteração.",
         }));
@@ -36,7 +42,7 @@ export function useSalvamento<T>(estudoId: string, S: T, inicial: T, travado: bo
       });
     }, 900);
     return () => clearTimeout(timer);
-  }, [S, estudoId, travado, salvo.dados]);
+  }, [S, estudoId, travado, salvo.dados, salvar]);
 
   useEffect(() => {
     const aviso = (ev: BeforeUnloadEvent) => {

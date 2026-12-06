@@ -1,0 +1,46 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { EditorMercado, type StatusMercado } from "@/components/mercado/editor-mercado";
+import { normalizar } from "@/lib/mercado/estudo";
+import { hojeEmBrasilia } from "@/lib/negocios/regras";
+import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
+
+export const metadata: Metadata = { title: "Estudo de mercado" };
+
+const ID = /^[0-9a-f-]{36}$/i;
+
+export default async function PaginaEstudoMercado({ params }: { params: Promise<{ id: string; estudoId: string }> }) {
+  const usuario = await exigirUsuarioComTermo(PAPEIS_DE_MEMBRO);
+  const { id, estudoId } = await params;
+  if (!ID.test(id) || !ID.test(estudoId)) notFound();
+
+  const supabase = await criarClienteServidor();
+  // O RLS só devolve o estudo a quem participa (etapa 2+) ou à equipe/admin.
+  const [{ data: estudo }, { data: emp }] = await Promise.all([
+    supabase
+      .from("estudos_mercado")
+      .select("id, dados, status, parecer, enviado_em, decidido_em")
+      .eq("id", estudoId)
+      .eq("empreendimento_id", id)
+      .maybeSingle(),
+    supabase.from("empreendimentos").select("nome").eq("id", id).maybeSingle(),
+  ]);
+  if (!estudo || !emp) notFound();
+
+  return (
+    <EditorMercado
+      key={`${estudo.id}-${estudo.status}`}
+      estudoId={estudo.id}
+      empreendimentoId={id}
+      empreendimentoNome={emp.nome}
+      inicial={normalizar(estudo.dados)}
+      status={estudo.status as StatusMercado}
+      parecer={estudo.parecer}
+      enviadoEm={estudo.enviado_em}
+      decididoEm={estudo.decidido_em}
+      ehAdmin={usuario.papel === "admin"}
+      hoje={hojeEmBrasilia()}
+    />
+  );
+}

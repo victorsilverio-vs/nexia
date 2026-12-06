@@ -310,3 +310,28 @@ export function emailViradaLancamento(
     ),
   };
 }
+
+/** Estudo de mercado aprovado ou devolvido pelo Victor. O parecer vai escapado e encurtado. */
+export function emailEstudoMercadoDecidido(
+  nome: string,
+  estudo: string,
+  aprovado: boolean,
+  parecer: string,
+  url: string,
+): { assunto: string; html: string } {
+  const p = primeiro(nome);
+  const trecho = parecer.trim() ? paragrafo(`Parecer do Victor: “${escapar(parecer.trim().slice(0, 800))}”`) : "";
+  return {
+    assunto: aprovado ? "Seu estudo de mercado foi aprovado" : "Seu estudo de mercado voltou com ajustes",
+    html: moldura(
+      aprovado ? (p ? `${p}, estudo de mercado aprovado` : "Estudo de mercado aprovado") : "Estudo de mercado com ajustes",
+      (aprovado
+        ? paragrafo(
+            `O Victor aprovou o estudo “${escapar(estudo)}”. Agora o preço e a forma de pagamento dele podem ser levados para a viabilidade e para o business plan, com um clique.`,
+          )
+        : paragrafo(`O Victor devolveu o estudo “${escapar(estudo)}” para ajustes. Corrija e envie de novo.`)) + trecho,
+      { texto: "Abrir o estudo", url },
+      "Dúvidas? Leve para o próximo encontro ou fale com a equipe NEXIA.",
+    ),
+  };
+}
