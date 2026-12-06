@@ -87,8 +87,8 @@ function Destino({ d, negocioId, prestadorId, hoje }: { d: DestinoPix; negocioId
       ) : (
         <p className={n.alerta}>
           {d.destino === "vs"
-            ? "A chave Pix da VS ainda não foi cadastrada. A equipe NEXIA já foi avisada; aguarde para pagar."
-            : "Quem indicou ainda não cadastrou a chave Pix. A equipe NEXIA avisa a pessoa; aguarde para pagar esta parte."}
+            ? "A chave Pix da VS ainda não está cadastrada. Fale com a equipe NEXIA antes de pagar esta parte."
+            : "Quem indicou ainda não cadastrou a chave Pix. Fale com a equipe NEXIA antes de pagar esta parte."}
         </p>
       )}
       {d.falta <= 0 ? (

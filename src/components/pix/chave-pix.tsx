@@ -14,6 +14,10 @@ export function CartaoChavePix({ atual, admin = false }: { atual: ChavePix | nul
     return r;
   }, null);
   const [apagando, iniciar] = useTransition();
+  // Campos controlados: o formulário não perde o que foi digitado quando volta com erro.
+  const [tipo, setTipo] = useState<string>(atual?.tipo ?? "");
+  const [valorChave, setValorChave] = useState(atual ? exibirChave(atual.tipo, atual.chave) : "");
+  const [titular, setTitular] = useState(atual?.titular ?? "");
   const erros = estado && !estado.ok ? (estado.erros ?? {}) : {};
   const erro = (c: string) => (erros[c] ? <span className={n.erro}>{erros[c]}</span> : null);
 
@@ -51,7 +55,7 @@ export function CartaoChavePix({ atual, admin = false }: { atual: ChavePix | nul
         <form action={enviar}>
           <label className={n.campo}>
             Tipo da chave
-            <select name="tipo" defaultValue={atual?.tipo ?? ""}>
+            <select name="tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
               <option value="">Escolha…</option>
               {Object.entries(TIPOS_PIX).map(([v, r]) => (
                 <option key={v} value={v}>
@@ -65,7 +69,8 @@ export function CartaoChavePix({ atual, admin = false }: { atual: ChavePix | nul
             Chave
             <input
               name="chave"
-              defaultValue={atual ? exibirChave(atual.tipo, atual.chave) : ""}
+              value={valorChave}
+              onChange={(e) => setValorChave(e.target.value)}
               maxLength={140}
               autoComplete="off"
             />
@@ -73,7 +78,7 @@ export function CartaoChavePix({ atual, admin = false }: { atual: ChavePix | nul
           </label>
           <label className={n.campo}>
             Nome do titular da conta
-            <input name="titular" defaultValue={atual?.titular ?? ""} maxLength={120} />
+            <input name="titular" value={titular} onChange={(e) => setTitular(e.target.value)} maxLength={120} />
             {erro("titular")}
           </label>
           {estado && !estado.ok && !estado.erros ? (
