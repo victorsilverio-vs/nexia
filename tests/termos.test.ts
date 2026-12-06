@@ -131,6 +131,16 @@ describe("preenchimento do termo", () => {
     );
   });
 
+  it("parceiro isento: o contrato diz que não paga a contribuição; a condição escrita pela equipe prevalece", () => {
+    const isento = { ciclo: "mensal" as const, origem: "Parceiro isento", valorTotal: 5 };
+    expect(textoCondicaoPromocional(isento, null, "parceria_hub")).toMatch(
+      /isenção da Contribuição de Parceria.*Acordo Comercial/,
+    );
+    expect(textoCondicaoPromocional(isento, "Isento enquanto a taxa for de 10%", "parceria_hub")).toBe(
+      "Isento enquanto a taxa for de 10%.",
+    );
+  });
+
   it("hash muda com qualquer alteração e o registro cita o hash", () => {
     const a = hashTexto("texto");
     expect(a).toHaveLength(64);

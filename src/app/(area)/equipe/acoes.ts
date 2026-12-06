@@ -77,7 +77,13 @@ export async function cadastrarMembro(_anterior: EstadoCadastro, formData: FormD
 
   if (error || !data.user) {
     const jaExiste = error?.code === "email_exists" || /already|registered|exists/i.test(error?.message ?? "");
-    if (jaExiste) return { tipo: "erro", mensagem: "Já existe alguém cadastrado com esse e-mail.", erros: { email: "E-mail já cadastrado." }, valores };
+    if (jaExiste)
+      return {
+        tipo: "erro",
+        mensagem: "Já existe alguém cadastrado com esse e-mail.",
+        erros: { email: "E-mail já cadastrado." },
+        valores,
+      };
     console.error("[cadastro] falha ao criar usuário", { status: error?.status, codigo: error?.code });
     return { tipo: "erro", mensagem: "Não conseguimos cadastrar agora. Tente de novo em instantes.", valores };
   }
@@ -140,7 +146,11 @@ export async function reenviarConvite(membroId: string): Promise<ResultadoSimple
     : { ok: false, erro: `O e-mail não saiu (envio de e-mails ainda não configurado). Mande este link ao membro: ${linkEntrar}` };
 }
 
-export async function atualizarPerfil(membroId: string, _anterior: ResultadoSimples | null, formData: FormData): Promise<ResultadoSimples> {
+export async function atualizarPerfil(
+  membroId: string,
+  _anterior: ResultadoSimples | null,
+  formData: FormData,
+): Promise<ResultadoSimples> {
   const usuario = await exigirEquipe();
   if (!usuario) return { ok: false, erro: SEM_PERMISSAO };
 
@@ -184,7 +194,10 @@ export async function salvarCondicaoPromocional(
 ): Promise<ResultadoSimples> {
   const usuario = await exigirEquipe();
   if (!usuario) return { ok: false, erro: SEM_PERMISSAO };
-  const condicao = String(formData.get("condicao") ?? "").trim().slice(0, 500) || null;
+  const condicao =
+    String(formData.get("condicao") ?? "")
+      .trim()
+      .slice(0, 500) || null;
 
   const supabase = await criarClienteServidor();
   const { data: atualizados, error: erroUpdate } = await supabase
@@ -197,5 +210,6 @@ export async function salvarCondicaoPromocional(
     : await supabase.from("dados_contratuais").insert({ perfil_id: membroId, condicao_promocional: condicao });
   if (error) return { ok: false, erro: "Não conseguimos salvar a condição." };
   revalidatePath(`/equipe/membros/${membroId}`);
-  return { ok: true, mensagem: condicao ? "Condição salva. Entra na cláusula 3.2 quando o membro aceitar o termo." : "Condição removida." };
+  revalidatePath(`/equipe/parceiros/${membroId}`);
+  return { ok: true, mensagem: condicao ? "Condição salva. Entra no termo quando a pessoa aceitar." : "Condição removida." };
 }

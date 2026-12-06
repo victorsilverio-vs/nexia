@@ -72,6 +72,7 @@ export function decidir(aviso: AvisoAsaas): Decisao {
     faixaDeParceiroFundador(aviso.linkPagamento) ??
     faixaDeParceiro(aviso.linkPagamento) ??
     faixaDePermuta(aviso.linkPagamento) ??
+    faixaDeIsento(aviso.linkPagamento) ??
     faixaDeTeste(aviso.linkPagamento);
   if (!faixa || !faixa.ciclo) {
     return { acao: "ignorar", motivo: "pagamento não veio de um link da NEXIA" };
@@ -160,6 +161,29 @@ export function faixaDePermuta(linkId: string | null, config = process.env.ASAAS
     inicio: "2000-01-01T00:00:00-03:00",
     destino: "",
     rotulo: ROTULO_PERMUTA,
+    ciclo: "mensal",
+    parcelas: 1,
+    perfil: "parceiro",
+  };
+}
+
+/** Rótulo de quem entra pelo link de parceiro isento (cláusula 6.7.1 do Termo de Parceria). */
+export const ROTULO_ISENTO = "Parceiro isento";
+
+/** Link do parceiro isento (valor simbólico, só para o Asaas guardar os dados). A variável ASAAS_LINK_ISENTO, se existir, substitui. */
+export const LINK_ISENTO = "https://www.asaas.com/000/c/5e0xxve9z3z3c6vc";
+
+/**
+ * Parceiro isento da Contribuição de Parceria (paga só a Taxa de Negócio do Acordo Comercial): paga um valor
+ * simbólico único para o Asaas guardar os dados dele. Entra como parceiro, sem cobrança mensal.
+ */
+export function faixaDeIsento(linkId: string | null, config = process.env.ASAAS_LINK_ISENTO || LINK_ISENTO): Faixa | null {
+  const id = config?.trim() ? (idLinkAsaas(config.trim()) ?? config.trim()) : null;
+  if (!linkId || !id || linkId !== id) return null;
+  return {
+    inicio: "2000-01-01T00:00:00-03:00",
+    destino: "",
+    rotulo: ROTULO_ISENTO,
     ciclo: "mensal",
     parcelas: 1,
     perfil: "parceiro",

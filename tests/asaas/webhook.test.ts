@@ -5,6 +5,7 @@ import {
   faixaDeParceiroFundador,
   faixaDeParceiro,
   faixaDePermuta,
+  faixaDeIsento,
   faixaDeTeste,
   lerAviso,
   tokenValido,
@@ -201,5 +202,22 @@ describe("parceiro fundador", () => {
       vencimento: null,
     });
     expect(d.acao === "processar" && d.faixa.perfil).toBe("parceiro");
+  });
+});
+
+describe("parceiro isento", () => {
+  it("link próprio: entra como parceiro, sem mensalidade; sem link configurado, não vale", () => {
+    expect(faixaDeIsento("ise5", "https://www.asaas.com/c/ise5")).toMatchObject({
+      rotulo: "Parceiro isento",
+      perfil: "parceiro",
+    });
+    expect(faixaDeIsento("outro", "ise5")).toBeNull();
+    expect(faixaDeIsento("ise5", "")).toBeNull();
+  });
+});
+
+describe("link do parceiro isento em produção", () => {
+  it("o link criado no Asaas entra como parceiro isento", () => {
+    expect(faixaDeIsento("5e0xxve9z3z3c6vc")).toMatchObject({ rotulo: "Parceiro isento", perfil: "parceiro", ciclo: "mensal" });
   });
 });

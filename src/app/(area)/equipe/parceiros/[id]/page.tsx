@@ -11,6 +11,7 @@ import { TERMO_PARCERIA, formatarDocumento } from "@/lib/termos/termo";
 import estilos from "../../../paginas.module.css";
 import estilosEquipe from "../../equipe.module.css";
 import { BotoesParceiro } from "./botoes";
+import { FormularioCondicao } from "../../membros/[id]/condicao";
 import { PainelAcordos } from "@/components/acordos/painel-equipe";
 import { PainelIndicacao } from "@/components/indicacoes/painel-equipe";
 import { carregarIndicacao } from "@/components/indicacoes/servidor";
@@ -43,7 +44,11 @@ export default async function PaginaParceiro({ params }: { params: Promise<{ id:
       .order("aceito_em", { ascending: false })
       .limit(1)
       .maybeSingle(),
-    supabase.from("dados_contratuais").select("tipo_pessoa, nome, documento").eq("perfil_id", id).maybeSingle(),
+    supabase
+      .from("dados_contratuais")
+      .select("tipo_pessoa, nome, documento, condicao_promocional")
+      .eq("perfil_id", id)
+      .maybeSingle(),
     supabase
       .from("assinaturas")
       .select("origem, status, ultimo_pagamento_em")
@@ -99,6 +104,13 @@ export default async function PaginaParceiro({ params }: { params: Promise<{ id:
               : "sem pagamento registrado pelo Asaas (cadastro manual ou permuta)"}
           </p>
           {!aceite && perfil.convidado_em ? <p>Convidado em {formatarData(perfil.convidado_em).slice(0, 10)}.</p> : null}
+          <FormularioCondicao
+            membroId={perfil.id}
+            condicao={contrato?.condicao_promocional ?? ""}
+            bloqueado={Boolean(aceite)}
+            rotulo="Condição da Contribuição de Parceria (cláusula 6.7.1)"
+            exemplo="Ex.: isenção da Contribuição de Parceria da Cláusula 6.7 enquanto vigorar o Acordo Comercial com Taxa de Negócio de 10% (dez por cento) sobre os Negócios Originados"
+          />
         </section>
 
         <section className="cartao">

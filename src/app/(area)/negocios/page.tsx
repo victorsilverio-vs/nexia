@@ -4,6 +4,8 @@ import { ROTULO_STATUS_NEGOCIO, STATUS_ABERTOS, dataBR, moeda, parado } from "@/
 import { listarNegocios, nomesDePessoas, type Negocio } from "@/lib/negocios/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
+import { CartaoChavePix } from "@/components/pix/chave-pix";
+import type { ChavePix } from "@/lib/pagamentos/pix";
 import estilos from "../paginas.module.css";
 import n from "./negocios.module.css";
 
@@ -77,6 +79,12 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
   const lista = await listarNegocios(supabase);
   const nomes = await nomesDePessoas(lista.flatMap((x) => [x.prestador_id, x.indicador_id]));
   const agora = new Date();
+  const { data: minhaChave } = await supabase
+    .from("chaves_pix")
+    .select("tipo, chave, titular")
+    .eq("perfil_id", usuario.id)
+    .maybeSingle();
+  const chave = (minhaChave as ChavePix | null) ?? null;
 
   if (equipe) {
     const { f } = await searchParams;
@@ -86,14 +94,15 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
       <>
         <h1 className={estilos.titulo}>Negócios</h1>
         <p className={n.intro}>
-          Todas as indicações e negócios registrados. Confira os fechamentos: ao conferir, a Taxa de Negócio congela e o negócio
-          fica pronto para cobrança.
+          Todas as indicações e negócios registrados. Confira os fechamentos: ao conferir, a Taxa de Negócio congela e o negócio o
+          prestador passa a ver as chaves Pix e paga cada parte direto.
         </p>
         <div className={n.acoes}>
           <Link className="botao botao-primario" href="/negocios/novo?tipo=equipe">
             Registrar indicação
           </Link>
         </div>
+        {usuario.papel === "admin" ? <CartaoChavePix atual={chave} admin /> : null}
         <nav className={n.filtros} aria-label="Filtros">
           {FILTROS.map((x) => (
             <Link key={x.valor} href={`/negocios?f=${x.valor}`} aria-current={x.valor === filtro ? "page" : undefined}>
@@ -133,6 +142,7 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
           Registrar cliente que recebi
         </Link>
       </div>
+      <CartaoChavePix atual={chave} />
       {parados ? (
         <p className={estilos.aviso}>
           {parados === 1 ? "1 negociação está" : `${parados} negociações estão`} há mais de 15 dias sem atualização. O contrato

@@ -168,3 +168,39 @@
     margin-bottom: 6px;
   }
 }
+
+.pixDestino {
+  border-top: 1px solid var(--linha);
+  padding-top: 12px;
+  margin-top: 8px;
+}
+.pixDestino h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+.pixDestino p {
+  overflow-wrap: anywhere;
+}
+.pixForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: flex-end;
+}
+.pixForm .campo {
+  flex: 1 1 160px;
+}
+.pixLista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pixLista li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+}
