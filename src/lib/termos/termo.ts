@@ -138,6 +138,12 @@ export function textoCondicaoPromocional(
       "Termo Complementar entre as Partes; enquanto a permuta vigorar, não há cobrança mensal."
     );
   }
+  if (termo === "parceria_hub" && assinatura?.origem === "Parceiro isento") {
+    return (
+      "isenção da Contribuição de Parceria da Cláusula 6.7, nas condições do Acordo Comercial entre as Partes; " +
+      "enquanto a isenção vigorar, não há cobrança mensal."
+    );
+  }
   if (assinatura?.ciclo === "lancamento_3m" && assinatura.valorTotal) {
     const referente = termo === "parceria_hub" ? "de Contribuição de Parceria" : "de assinatura";
     return (
