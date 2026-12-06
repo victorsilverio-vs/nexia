@@ -16,7 +16,8 @@ const GERACAO_TRAVADA_MS = 6 * 60 * 1000;
 export function premissasDoDossie(respostas: Respostas): Premissas {
   const momento = (respostas?.momento as Record<string, unknown> | undefined) ?? {};
   // Novo campo em milhares; o antigo (em reais) vale para quem respondeu antes da troca.
-  const custo = Number(momento.custo_vida_ideal_mil) > 0 ? Number(momento.custo_vida_ideal_mil) * 1000 : Number(momento.custo_vida_ideal);
+  const custo =
+    Number(momento.custo_vida_ideal_mil) > 0 ? Number(momento.custo_vida_ideal_mil) * 1000 : Number(momento.custo_vida_ideal);
   return normalizarPremissas({ ...PREMISSAS_PADRAO, ...(custo > 0 ? { custoVidaMensal: custo } : {}) });
 }
 
@@ -54,7 +55,10 @@ export function trajetoriaEmTexto(p: Premissas): string {
 
 function semNomes(texto: string, nome: string): string {
   const partes = nome.split(/\s+/).filter((p) => p.length > 2);
-  return partes.reduce((t, p) => t.replace(new RegExp(`\\b${p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), "o membro"), texto);
+  return partes.reduce(
+    (t, p) => t.replace(new RegExp(`\\b${p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), "o membro"),
+    texto,
+  );
 }
 
 async function exemplosAprovados(servico: SupabaseClient, membroId: string): Promise<string[]> {
@@ -69,7 +73,13 @@ async function exemplosAprovados(servico: SupabaseClient, membroId: string): Pro
   const exemplos: string[] = [];
   for (const m of marcados ?? []) {
     const [{ data: versao }, { data: perfil }] = await Promise.all([
-      servico.from("planejamentos_versoes").select("conteudo").eq("planejamento_id", m.id).order("versao", { ascending: false }).limit(1).maybeSingle(),
+      servico
+        .from("planejamentos_versoes")
+        .select("conteudo")
+        .eq("planejamento_id", m.id)
+        .order("versao", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
       servico.from("perfis").select("nome").eq("id", m.membro_id).maybeSingle(),
     ]);
     if (versao) exemplos.push(semNomes(JSON.stringify(normalizarConteudo(versao.conteudo), null, 1), perfil?.nome ?? ""));
@@ -94,9 +104,15 @@ export async function gerarRascunho(membroId: string, opcoes: { forcar?: boolean
     return;
   }
 
-  const { data: atual } = await servico.from("planejamentos").select("ia_status, ia_iniciada_em, premissas").eq("id", planejamentoId).single();
+  const { data: atual } = await servico
+    .from("planejamentos")
+    .select("ia_status, ia_iniciada_em, premissas, conteudo, dica")
+    .eq("id", planejamentoId)
+    .single();
   const emAndamento =
-    atual?.ia_status === "gerando" && atual.ia_iniciada_em && Date.now() - new Date(atual.ia_iniciada_em).getTime() < GERACAO_TRAVADA_MS;
+    atual?.ia_status === "gerando" &&
+    atual.ia_iniciada_em &&
+    Date.now() - new Date(atual.ia_iniciada_em).getTime() < GERACAO_TRAVADA_MS;
   if (emAndamento && !opcoes.forcar) return;
   await servico
     .from("planejamentos")
@@ -107,13 +123,22 @@ export async function gerarRascunho(membroId: string, opcoes: { forcar?: boolean
     const [{ data: perfil }, { data: dossie }, { data: parts }, { data: orient }, exemplos] = await Promise.all([
       servico.from("perfis").select("nome").eq("id", membroId).single(),
       servico.from("dossies").select("respostas").eq("membro_id", membroId).maybeSingle(),
-      servico.from("participacoes").select("papel, empreendimentos(nome, cidade, uf, etapa_atual, situacao_terreno)").eq("membro_id", membroId),
+      servico
+        .from("participacoes")
+        .select("papel, empreendimentos(nome, cidade, uf, etapa_atual, situacao_terreno)")
+        .eq("membro_id", membroId),
       servico.from("configuracoes").select("valor").eq("chave", CHAVE_ORIENTACOES).maybeSingle(),
       exemplosAprovados(servico, membroId),
     ]);
     const empreendimentos = (parts ?? [])
       .map((p) => {
-        const e = p.empreendimentos as unknown as { nome: string; cidade: string | null; uf: string | null; etapa_atual: number | null; situacao_terreno: string | null } | null;
+        const e = p.empreendimentos as unknown as {
+          nome: string;
+          cidade: string | null;
+          uf: string | null;
+          etapa_atual: number | null;
+          situacao_terreno: string | null;
+        } | null;
         if (!e) return null;
         return `- ${e.nome} (${[e.cidade, e.uf].filter(Boolean).join("/") || "local a definir"}), papel: ${p.papel}, etapa: ${
           e.etapa_atual ? `${e.etapa_atual}. ${ETAPAS[e.etapa_atual - 1]}` : "a definir"
@@ -124,7 +149,10 @@ export async function gerarRascunho(membroId: string, opcoes: { forcar?: boolean
 
     // Etapa atual: a do empreendimento em que o membro é titular (a primeira definida), senão a de qualquer outro.
     const etapas = (parts ?? [])
-      .map((p) => ({ papel: p.papel, etapa: (p.empreendimentos as unknown as { etapa_atual: number | null } | null)?.etapa_atual ?? null }))
+      .map((p) => ({
+        papel: p.papel,
+        etapa: (p.empreendimentos as unknown as { etapa_atual: number | null } | null)?.etapa_atual ?? null,
+      }))
       .filter((x) => x.etapa);
     const etapaAtual = (etapas.find((x) => x.papel === "titular") ?? etapas[0])?.etapa ?? null;
 
@@ -136,11 +164,19 @@ export async function gerarRascunho(membroId: string, opcoes: { forcar?: boolean
       etapaAtual,
       orientacoes: orient?.valor ?? "",
       exemplos,
+      dica: atual?.dica ?? "",
+      rascunhoAtual: temConteudo(atual?.conteudo) ? JSON.stringify(atual!.conteudo) : "",
     });
 
     await servico
       .from("planejamentos")
-      .update({ conteudo: resultado.conteudo, ia_status: "pronto", ia_erro: null })
+      .update({
+        conteudo: resultado.conteudo,
+        // Guarda o rascunho que existia, para o admin poder voltar a ele.
+        ...(temConteudo(atual?.conteudo) ? { conteudo_anterior: atual!.conteudo } : {}),
+        ia_status: "pronto",
+        ia_erro: null,
+      })
       .eq("id", planejamentoId);
     await servico.from("aprovacoes").insert({
       objeto_tipo: "planejamento",
@@ -152,4 +188,12 @@ export async function gerarRascunho(membroId: string, opcoes: { forcar?: boolean
     console.error(`[planejamento] rascunho da IA falhou: ${mensagem}`);
     await servico.from("planejamentos").update({ ia_status: "erro", ia_erro: mensagem }).eq("id", planejamentoId);
   }
+}
+
+/** O rascunho tem algum texto ou ação? (Planejamento recém-criado vem vazio.) */
+export function temConteudo(conteudo: unknown): boolean {
+  if (!conteudo || typeof conteudo !== "object") return false;
+  return Object.values(conteudo as Record<string, unknown>).some((v) =>
+    Array.isArray(v) ? v.length > 0 : typeof v === "string" ? v.trim().length > 0 : Boolean(v),
+  );
 }

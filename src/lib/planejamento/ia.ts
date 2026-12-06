@@ -19,6 +19,10 @@ export type EntradaIA = {
   etapaAtual: number | null;
   orientacoes: string;
   exemplos: string[];
+  /** Dica do Victor sobre este membro (o que ele sabe da pessoa ou anotou na reunião). */
+  dica?: string;
+  /** Rascunho atual, em texto, para a IA partir dele quando houver dica. */
+  rascunhoAtual?: string;
 };
 
 export class FalhaIA extends Error {}
@@ -27,9 +31,7 @@ export class FalhaIA extends Error {}
 export function montarPedido(e: EntradaIA) {
   const sistema =
     DIRETRIZES +
-    (e.orientacoes.trim()
-      ? `\n\nOrientações do Victor (prevalecem sobre o que estiver acima):\n${e.orientacoes.trim()}`
-      : "") +
+    (e.orientacoes.trim() ? `\n\nOrientações do Victor (prevalecem sobre o que estiver acima):\n${e.orientacoes.trim()}` : "") +
     (e.exemplos.length
       ? `\n\nPlanejamentos já aprovados pelo Victor, para referência de estilo e profundidade (são de outras pessoas: não copie fatos deles):\n${e.exemplos
           .map((x, i) => `<exemplo_${i + 1}>\n${x}\n</exemplo_${i + 1}>`)
@@ -44,7 +46,14 @@ export function montarPedido(e: EntradaIA) {
       e.etapaAtual && e.etapaAtual >= 1 && e.etapaAtual <= 7
         ? `${e.etapaAtual}. ${ETAPAS[e.etapaAtual - 1]}`
         : "Não definida pela equipe. Deduza do dossiê (quem ainda não tem terreno negociado está na etapa 1) e use essa etapa em todo o plano de ação."
-    }\n</etapa_atual>`;
+    }\n</etapa_atual>` +
+    (e.dica?.trim()
+      ? `\n\n<ajuste_do_victor>\n${e.dica.trim()}\n</ajuste_do_victor>\n\n` +
+        "O Victor conhece este membro ou conversou com ele. O ajuste acima prevalece sobre o dossiê e sobre o rascunho anterior sempre que divergirem: reescreva o que for preciso, mesmo que o plano mude bastante. Continue sem inventar números." +
+        (e.rascunhoAtual?.trim()
+          ? `\n\n<rascunho_anterior>\n${e.rascunhoAtual.trim()}\n</rascunho_anterior>\nAproveite do rascunho anterior só o que continuar valendo depois do ajuste.`
+          : "")
+      : "");
   return { sistema, usuario };
 }
 
@@ -91,8 +100,15 @@ export function traduzirErro(erro: unknown): string {
   const status = typeof e.status === "number" ? e.status : undefined;
   const nome = typeof e.name === "string" ? e.name : "";
   const bruta = typeof e.message === "string" ? e.message : String(erro);
-  const causa = e.cause && typeof (e.cause as { message?: unknown }).message === "string" ? ` (${(e.cause as { message: string }).message})` : "";
-  const detalhe = (bruta + causa).replace(/sk-ant-[\w-]+/g, "[chave]").replace(/\s+/g, " ").trim().slice(0, 300);
+  const causa =
+    e.cause && typeof (e.cause as { message?: unknown }).message === "string"
+      ? ` (${(e.cause as { message: string }).message})`
+      : "";
+  const detalhe = (bruta + causa)
+    .replace(/sk-ant-[\w-]+/g, "[chave]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 300);
 
   if (status === 401 || nome === "AuthenticationError") return "Chave da Anthropic inválida.";
   if (status === 403 || nome === "PermissionDeniedError") return `A chave não tem permissão para usar a IA. ${detalhe}`;

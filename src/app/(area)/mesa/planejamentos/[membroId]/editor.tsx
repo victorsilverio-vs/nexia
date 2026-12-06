@@ -7,7 +7,15 @@ import { BotaoImprimir } from "@/components/planejamento/botao-imprimir";
 import { ETAPAS } from "@/lib/empreendimentos/do-dossie";
 import { linhas, novoIdItem, type Conteudo, type ItemAcao } from "@/lib/planejamento/conteudo";
 import { calcularTrajetoria, formatarReais, type Premissas } from "@/lib/planejamento/trajetoria";
-import { gerarComIA, marcarExemplo, publicarPlanejamento, salvarPlanejamento, type Resultado } from "../acoes";
+import {
+  gerarComIA,
+  marcarExemplo,
+  publicarPlanejamento,
+  refazerComDica,
+  salvarPlanejamento,
+  voltarRascunhoAnterior,
+  type Resultado,
+} from "../acoes";
 import estilos from "../planejamentos.module.css";
 
 type Props = {
@@ -21,6 +29,8 @@ type Props = {
   versaoPublicada: number;
   usarComoExemplo: boolean;
   assinatura: string | null;
+  dica: string;
+  temAnterior: boolean;
 };
 
 const CAMPOS_PREMISSAS: { chave: keyof Premissas; rotulo: string; sufixo?: string; reais?: boolean }[] = [
@@ -38,7 +48,11 @@ const CAMPOS_PREMISSAS: { chave: keyof Premissas; rotulo: string; sufixo?: strin
   { chave: "patrimonioInicial", rotulo: "Patrimônio de partida", reais: true },
 ];
 
-const TEXTOS: { chave: "quemE" | "padraoVida" | "missao" | "visao" | "posicionamento" | "leituraMeta"; rotulo: string; linhas: number }[] = [
+const TEXTOS: {
+  chave: "quemE" | "padraoVida" | "missao" | "visao" | "posicionamento" | "leituraMeta";
+  rotulo: string;
+  linhas: number;
+}[] = [
   { chave: "quemE", rotulo: "Quem é (diagnóstico)", linhas: 4 },
   { chave: "padraoVida", rotulo: "Padrão de vida ideal: complemento (opcional)", linhas: 2 },
   { chave: "missao", rotulo: "Missão", linhas: 2 },
@@ -47,7 +61,10 @@ const TEXTOS: { chave: "quemE" | "padraoVida" | "missao" | "visao" | "posicionam
   { chave: "leituraMeta", rotulo: "Estratégia para a meta (aparece acima das premissas)", linhas: 3 },
 ];
 
-const LISTAS: { chave: "terrenos" | "forcas" | "fraquezas" | "oportunidades" | "ameacas" | "kpis" | "monitoramento"; rotulo: string }[] = [
+const LISTAS: {
+  chave: "terrenos" | "forcas" | "fraquezas" | "oportunidades" | "ameacas" | "kpis" | "monitoramento";
+  rotulo: string;
+}[] = [
   { chave: "terrenos", rotulo: "Terrenos em prospecção" },
   { chave: "forcas", rotulo: "Forças" },
   { chave: "fraquezas", rotulo: "Fraquezas" },
@@ -58,10 +75,15 @@ const LISTAS: { chave: "terrenos" | "forcas" | "fraquezas" | "oportunidades" | "
 ];
 
 export function EditorPlanejamento(props: Props) {
+  const [dica, setDica] = useState(props.dica);
   const router = useRouter();
   const [c, setC] = useState<Conteudo>(props.conteudoInicial);
-  const [listasTexto, setListasTexto] = useState(() =>
-    Object.fromEntries(LISTAS.map((l) => [l.chave, props.conteudoInicial[l.chave].join("\n")])) as Record<(typeof LISTAS)[number]["chave"], string>,
+  const [listasTexto, setListasTexto] = useState(
+    () =>
+      Object.fromEntries(LISTAS.map((l) => [l.chave, props.conteudoInicial[l.chave].join("\n")])) as Record<
+        (typeof LISTAS)[number]["chave"],
+        string
+      >,
   );
   const [p, setP] = useState<Premissas>(props.premissasIniciais);
   const [aba, setAba] = useState<"editar" | "previa">("editar");
@@ -121,7 +143,8 @@ export function EditorPlanejamento(props: Props) {
       setResultado(r);
     });
   const publicar = () => {
-    if (!confirm(`Publicar a versão ${props.versaoPublicada + 1}? ${props.nome.split(" ")[0]} passa a ver e recebe um e-mail.`)) return;
+    if (!confirm(`Publicar a versão ${props.versaoPublicada + 1}? ${props.nome.split(" ")[0]} passa a ver e recebe um e-mail.`))
+      return;
     iniciar(async () => {
       const s = await salvarPlanejamento(props.membroId, conteudo, p);
       if (!s.ok) return setResultado(s);
@@ -136,6 +159,29 @@ export function EditorPlanejamento(props: Props) {
       if (alterado) await salvarPlanejamento(props.membroId, conteudo, p);
       setAlterado(false);
       setResultado(await gerarComIA(props.membroId));
+      router.refresh();
+    });
+  };
+
+  const refazer = () => {
+    if (
+      dica.trim() &&
+      !confirm("A IA vai refazer o rascunho com a sua dica. O rascunho atual fica guardado para voltar. Continuar?")
+    )
+      return;
+    iniciar(async () => {
+      // Salva antes: a IA parte do rascunho e das premissas como estão na tela.
+      if (alterado) await salvarPlanejamento(props.membroId, conteudo, p);
+      setAlterado(false);
+      setResultado(await refazerComDica(props.membroId, dica));
+      router.refresh();
+    });
+  };
+  const voltar = () => {
+    if (alterado && !confirm("Há mudanças não salvas neste rascunho. Elas se perdem ao voltar. Continuar?")) return;
+    iniciar(async () => {
+      setAlterado(false);
+      setResultado(await voltarRascunhoAnterior(props.membroId));
       router.refresh();
     });
   };
@@ -165,7 +211,9 @@ export function EditorPlanejamento(props: Props) {
         {gerando ? (
           <p className={estilos.gerando}>A IA está escrevendo o rascunho. Esta tela atualiza sozinha.</p>
         ) : props.iaStatus === "erro" ? (
-          <p className={estilos.erro}>O rascunho da IA falhou: {props.iaErro?.replace(/\.$/, "")}. Você pode montar à mão ou tentar de novo.</p>
+          <p className={estilos.erro}>
+            O rascunho da IA falhou: {props.iaErro?.replace(/\.$/, "")}. Você pode montar à mão ou tentar de novo.
+          </p>
         ) : null}
         <p>
           {props.versaoPublicada ? `Publicado: versão ${props.versaoPublicada}. ` : "Ainda não publicado: o membro não vê. "}
@@ -190,15 +238,58 @@ export function EditorPlanejamento(props: Props) {
             Usar este planejamento como referência para a IA
           </label>
         ) : null}
-        {resultado ? <p className={resultado.ok ? estilos.ok : estilos.erro}>{resultado.ok ? resultado.mensagem : resultado.erro}</p> : null}
+        {resultado ? (
+          <p className={resultado.ok ? estilos.ok : estilos.erro}>{resultado.ok ? resultado.mensagem : resultado.erro}</p>
+        ) : null}
       </div>
+
+      <section className={estilos.bloco}>
+        <h2>Dica para a IA ajustar o plano</h2>
+        <label>
+          O que você sabe de {props.nome.split(" ")[0]} que o dossiê não mostra, ou o que anotou na reunião. Vale mais que o
+          dossiê e fica guardado para os próximos rascunhos. O membro não vê.
+          <textarea
+            rows={5}
+            maxLength={8000}
+            value={dica}
+            disabled={pendente || gerando}
+            onChange={(e) => setDica(e.target.value)}
+            placeholder="Ex.: Já entregou 2 obras como construtor. Quer loteamento, não prédio. Tem sócio investidor em Goiânia. O custo de vida real é bem menor que o do dossiê."
+          />
+        </label>
+        <p className={estilos.dicaNota}>
+          Números (custo de vida, prazo, VGV) mudam nas premissas abaixo, não na dica: a IA não inventa números. Ajuste as
+          premissas antes de refazer.
+        </p>
+        <p className={estilos.dicaBotoes}>
+          <button
+            type="button"
+            className="botao"
+            disabled={pendente || gerando || (!dica.trim() && !props.dica) || (!props.iaDisponivel && Boolean(dica.trim()))}
+            onClick={refazer}
+          >
+            {dica.trim() ? "Refazer o rascunho com esta dica" : "Apagar a dica"}
+          </button>
+          {props.temAnterior ? (
+            <button type="button" className={estilos.link} disabled={pendente || gerando} onClick={voltar}>
+              Voltar ao rascunho anterior
+            </button>
+          ) : null}
+        </p>
+      </section>
 
       {aba === "previa" ? (
         <>
           <p>
             <BotaoImprimir rotulo="Imprimir / PDF da prévia" />
           </p>
-          <DocumentoPlanejamento nome={props.nome} conteudo={conteudo} premissas={p} rodape="Prévia (não publicada)" assinatura={props.assinatura} />
+          <DocumentoPlanejamento
+            nome={props.nome}
+            conteudo={conteudo}
+            premissas={p}
+            rodape="Prévia (não publicada)"
+            assinatura={props.assinatura}
+          />
         </>
       ) : (
         <fieldset className={estilos.campos} disabled={gerando}>
@@ -281,13 +372,29 @@ export function EditorPlanejamento(props: Props) {
                       </option>
                     ))}
                   </select>
-                  <textarea aria-label="Atividade" rows={2} value={a.acao} placeholder="Atividade" onChange={(e) => setItem(a.id, "acao", e.target.value)} />
-                  <input aria-label="Responsável" value={a.responsavel} placeholder="Responsável" onChange={(e) => setItem(a.id, "responsavel", e.target.value)} />
+                  <textarea
+                    aria-label="Atividade"
+                    rows={2}
+                    value={a.acao}
+                    placeholder="Atividade"
+                    onChange={(e) => setItem(a.id, "acao", e.target.value)}
+                  />
+                  <input
+                    aria-label="Responsável"
+                    value={a.responsavel}
+                    placeholder="Responsável"
+                    onChange={(e) => setItem(a.id, "responsavel", e.target.value)}
+                  />
                   <span className={estilos.mover}>
                     <button type="button" aria-label="Subir" disabled={i === 0} onClick={() => mover(a.id, -1)}>
                       ↑
                     </button>
-                    <button type="button" aria-label="Descer" disabled={i === c.planoAcao.length - 1} onClick={() => mover(a.id, 1)}>
+                    <button
+                      type="button"
+                      aria-label="Descer"
+                      disabled={i === c.planoAcao.length - 1}
+                      onClick={() => mover(a.id, 1)}
+                    >
                       ↓
                     </button>
                     <button
@@ -308,7 +415,13 @@ export function EditorPlanejamento(props: Props) {
               type="button"
               className="botao"
               onClick={() => {
-                setC((x) => ({ ...x, planoAcao: [...x.planoAcao, { id: novoIdItem(), etapa: x.planoAcao.at(-1)?.etapa ?? 1, acao: "", responsavel: "Assessor" }] }));
+                setC((x) => ({
+                  ...x,
+                  planoAcao: [
+                    ...x.planoAcao,
+                    { id: novoIdItem(), etapa: x.planoAcao.at(-1)?.etapa ?? 1, acao: "", responsavel: "Assessor" },
+                  ],
+                }));
                 mudar();
               }}
             >
