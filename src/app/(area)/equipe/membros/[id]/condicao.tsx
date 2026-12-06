@@ -4,7 +4,19 @@ import { useActionState } from "react";
 import { salvarCondicaoPromocional, type ResultadoSimples } from "../../acoes";
 import estilos from "../../equipe.module.css";
 
-export function FormularioCondicao({ membroId, condicao, bloqueado }: { membroId: string; condicao: string; bloqueado: boolean }) {
+export function FormularioCondicao({
+  membroId,
+  condicao,
+  bloqueado,
+  rotulo = "Condição especial (cláusula 3.2)",
+  exemplo = "Ex.: Membro fundador: R$ 497,00 pelos 4 primeiros meses",
+}: {
+  membroId: string;
+  condicao: string;
+  bloqueado: boolean;
+  rotulo?: string;
+  exemplo?: string;
+}) {
   const [estado, acao, salvando] = useActionState<ResultadoSimples | null, FormData>(
     salvarCondicaoPromocional.bind(null, membroId),
     null,
@@ -12,15 +24,8 @@ export function FormularioCondicao({ membroId, condicao, bloqueado }: { membroId
   return (
     <form action={acao} className={estilos.formulario}>
       <label>
-        Condição especial (cláusula 3.2)
-        <textarea
-          name="condicao"
-          rows={2}
-          defaultValue={condicao}
-          maxLength={500}
-          disabled={bloqueado}
-          placeholder="Ex.: Membro fundador: R$ 497,00 pelos 4 primeiros meses"
-        />
+        {rotulo}
+        <textarea name="condicao" rows={2} defaultValue={condicao} maxLength={500} disabled={bloqueado} placeholder={exemplo} />
       </label>
       {bloqueado ? (
         <p className={estilos.detalhe}>O termo já foi aceito com a condição acima. Mudanças agora valem como acordo à parte.</p>
