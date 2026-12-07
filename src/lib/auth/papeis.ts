@@ -39,6 +39,8 @@ const AREAS_RESTRITAS: { prefixo: string; papeis: readonly Papel[] }[] = [
   { prefixo: "/planejamento", papeis: ["admin", "equipe", "membro"] },
   { prefixo: "/empreendimentos", papeis: ["admin", "equipe", "membro"] },
   { prefixo: "/conselho", papeis: ["admin", "equipe", "membro"] },
+  // Biblioteca de modelos: membros (por etapa), equipe e admin.
+  { prefixo: "/biblioteca", papeis: ["admin", "equipe", "membro"] },
   // Perfil do Hub de Parceiros: só o próprio parceiro edita.
   { prefixo: "/perfil", papeis: ["parceiro"] },
   // Acordos comerciais da própria pessoa (a equipe usa /equipe/acordos).
@@ -87,6 +89,7 @@ const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean; soComAc
   { href: "/dossie", rotulo: "Dossiê", soPara: ["membro"] },
   { href: "/planejamento", rotulo: "Planejamento", soPara: ["membro"] },
   { href: "/empreendimentos", rotulo: "Empreendimentos" },
+  { href: "/biblioteca", rotulo: "Biblioteca" },
   { href: "/perfil", rotulo: "Meu perfil", soPara: ["parceiro"] },
   { href: "/conselho", rotulo: "Conselho", soCupula: true },
   { href: "/parceiros", rotulo: "Parceiros", soPara: ["membro", "parceiro"] },
