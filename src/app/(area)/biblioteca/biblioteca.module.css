@@ -1,0 +1,70 @@
+.aviso {
+  border-left: 3px solid var(--amarelo);
+  padding: 8px 12px;
+  margin: 0 0 24px;
+  background: rgba(231, 188, 33, 0.08);
+}
+
+.categoria {
+  margin: 32px 0 12px;
+}
+
+.lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.modelo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.texto {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.texto h3 {
+  margin: 0 0 4px;
+}
+
+.detalhe {
+  color: var(--cinza-700);
+  font-size: 0.9rem;
+  margin: 4px 0 0;
+}
+
+.formulario {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+
+.formulario label {
+  display: grid;
+  gap: 4px;
+}
+
+.linhaCampos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.marcar {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
