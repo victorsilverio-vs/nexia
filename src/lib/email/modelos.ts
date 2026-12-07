@@ -404,3 +404,58 @@ export function emailCasoLive(nome: string, titulo: string, decisao: string, res
     ),
   };
 }
+
+/** Decisão do Victor sobre a oportunidade (aprovada, ajuste pedido ou recusada). */
+export function emailOportunidadeDecidida(nome: string, titulo: string, decisao: string, nota: string | null, url: string) {
+  const n = primeiro(nome);
+  return {
+    assunto: "Sua oportunidade na NEXIA",
+    html: moldura(
+      n ? `${n}, sobre a sua oportunidade` : "Sobre a sua oportunidade",
+      paragrafo(`<strong>${escapar(titulo)}</strong>`) + paragrafo(escapar(decisao)) + (nota ? paragrafo(escapar(nota)) : ""),
+      { texto: "Ver a oportunidade", url },
+      "Oportunidades ficam 90 dias na vitrine e podem ser renovadas.",
+    ),
+  };
+}
+
+/** Alguém demonstrou interesse na oportunidade (sem identificar quem: o autor vê na plataforma). */
+export function emailNovoInteresse(nome: string, titulo: string, url: string) {
+  const n = primeiro(nome);
+  return {
+    assunto: "Alguém se interessou pela sua oportunidade",
+    html: moldura(
+      n ? `${n}, tem interesse na sua oportunidade` : "Tem interesse na sua oportunidade",
+      paragrafo(`Uma pessoa da NEXIA quer conversar sobre <strong>${escapar(titulo)}</strong>.`) +
+        paragrafo("Veja a mensagem na plataforma e aceite ou recuse. Aceito, os dois recebem o contato um do outro."),
+      { texto: "Ver o interesse", url },
+      "Os contatos só são trocados depois que você aceitar.",
+    ),
+  };
+}
+
+/** Interesse aceito: cada lado recebe o contato do outro. */
+export function emailContatoOportunidade(
+  nome: string,
+  titulo: string,
+  outro: { nome: string; email: string; whatsapp: string | null },
+  url: string,
+) {
+  const n = primeiro(nome);
+  const contato = [escapar(outro.nome || "Contato"), escapar(outro.email), outro.whatsapp ? escapar(outro.whatsapp) : null]
+    .filter(Boolean)
+    .join("<br>");
+  return {
+    assunto: "Contato para a oportunidade",
+    html: moldura(
+      n ? `${n}, vocês já podem conversar` : "Vocês já podem conversar",
+      paragrafo(`O interesse em <strong>${escapar(titulo)}</strong> foi aceito. Este é o contato:`) +
+        paragrafo(contato) +
+        paragrafo(
+          "Quem conhece uma oportunidade pela NEXIA não negocia por fora dela (cláusula 7.4 do termo). Se fechar, registre em Negócios.",
+        ),
+      { texto: "Ver a oportunidade", url },
+      "A VS acompanha as oportunidades para proteger quem trouxe o negócio.",
+    ),
+  };
+}

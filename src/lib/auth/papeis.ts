@@ -96,6 +96,7 @@ const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean; soComAc
   { href: "/perfil", rotulo: "Meu perfil", soPara: ["parceiro"] },
   { href: "/conselho", rotulo: "Conselho", soCupula: true },
   { href: "/parceiros", rotulo: "Parceiros", soPara: ["membro", "parceiro"] },
+  { href: "/oportunidades", rotulo: "Oportunidades" },
   { href: "/acordos", rotulo: "Acordos", soComAcordo: true },
   { href: "/negocios", rotulo: "Negócios" },
   { href: "/indicar", rotulo: "Indique e ganhe", soPara: ["membro", "parceiro"] },
