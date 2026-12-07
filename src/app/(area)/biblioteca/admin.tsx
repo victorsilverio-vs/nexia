@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ETAPAS } from "@/lib/empreendimentos/do-dossie";
 import { BUCKET_BIBLIOTECA, TIPOS_MODELO, caminhoModelo, problemaNoModelo, type Modelo } from "@/lib/biblioteca/modelos";
+import type { TipoContrato } from "@/lib/biblioteca/tipos";
 import { criarClienteNavegador } from "@/lib/supabase/navegador";
 import { apagarModelo, criarModelo, editarModelo, type ResultadoBiblioteca } from "./acoes";
 import b from "./biblioteca.module.css";
@@ -83,9 +84,23 @@ function Mensagem({ r }: { r: ResultadoBiblioteca | null }) {
 const VAZIO: Campos = { titulo: "", descricao: "", categoria: "Contratos", etapa: "1", publicado: true };
 
 /** Admin: envia um modelo novo (o arquivo vai direto do navegador para o Storage). */
-export function NovoModelo({ categorias }: { categorias: string[] }) {
-  const [aberto, setAberto] = useState(false);
-  const [campos, setCampos] = useState<Campos>(VAZIO);
+export function NovoModelo({
+  categorias,
+  tipo,
+  aoFechar,
+}: {
+  categorias: string[];
+  /** Contrato da lista padrão que este modelo vai ocupar (abre o formulário já preenchido). */
+  tipo?: TipoContrato;
+  aoFechar?: () => void;
+}) {
+  const inicial: Campos = tipo ? { ...VAZIO, titulo: tipo.titulo, etapa: String(tipo.etapa) } : VAZIO;
+  const [aberto, setAbertoBruto] = useState(Boolean(tipo));
+  const setAberto = (v: boolean) => {
+    setAbertoBruto(v);
+    if (!v) aoFechar?.();
+  };
+  const [campos, setCampos] = useState<Campos>(inicial);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [resultado, setResultado] = useState<ResultadoBiblioteca | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -115,11 +130,11 @@ export function NovoModelo({ categorias }: { categorias: string[] }) {
       setEnviando(false);
       return setResultado({ ok: false, erro: "Não conseguimos enviar o arquivo. Tente de novo." });
     }
-    const r = await criarModelo(caminho, arquivo.name, campos);
+    const r = await criarModelo(caminho, arquivo.name, { ...campos, tipo: tipo?.chave ?? null });
     setEnviando(false);
     setResultado(r);
     if (r.ok) {
-      setCampos(VAZIO);
+      setCampos(inicial);
       setArquivo(null);
       setAberto(false);
       router.refresh();
@@ -128,7 +143,7 @@ export function NovoModelo({ categorias }: { categorias: string[] }) {
 
   return (
     <form className={`cartao ${b.formulario}`} onSubmit={enviar} style={{ marginBottom: 24 }}>
-      <h2 style={{ margin: 0 }}>Novo modelo</h2>
+      <h2 style={{ margin: 0 }}>{tipo ? `Modelo: ${tipo.titulo}` : "Novo modelo"}</h2>
       <label>
         Arquivo (PDF ou Word, até 20 MB)
         <input
@@ -241,5 +256,42 @@ export function EditarModelo({ modelo, categorias }: { modelo: Modelo; categoria
       )}
       <Mensagem r={resultado} />
     </div>
+  );
+}
+
+/** Admin: contratos da lista padrão que ainda não têm modelo, por etapa, com o botão de enviar. */
+export function ModelosQueFaltam({ faltam, categorias }: { faltam: TipoContrato[]; categorias: string[] }) {
+  const [escolhido, setEscolhido] = useState<TipoContrato | null>(null);
+  if (!faltam.length) return null;
+  const etapas = [...new Set(faltam.map((t) => t.etapa))];
+  return (
+    <section className="cartao" style={{ marginBottom: 24 }}>
+      <h2 style={{ marginTop: 0 }}>Falta o modelo ({faltam.length})</h2>
+      <p className={b.detalhe} style={{ marginTop: 0 }}>
+        Só você vê esta lista. O membro vê o contrato depois que ele tem arquivo.
+      </p>
+      {escolhido ? (
+        <NovoModelo key={escolhido.chave} categorias={categorias} tipo={escolhido} aoFechar={() => setEscolhido(null)} />
+      ) : null}
+      {etapas.map((etapa) => (
+        <div key={etapa}>
+          <h3 className={b.etapa}>
+            Etapa {etapa}. {ETAPAS[etapa - 1]}
+          </h3>
+          <ul className={b.faltam}>
+            {faltam
+              .filter((t) => t.etapa === etapa)
+              .map((t) => (
+                <li key={t.chave}>
+                  <span>{t.titulo}</span>
+                  <button type="button" className="botao" onClick={() => setEscolhido(t)} disabled={Boolean(escolhido)}>
+                    Enviar modelo
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </div>
+      ))}
+    </section>
   );
 }
