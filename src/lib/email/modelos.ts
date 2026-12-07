@@ -388,3 +388,19 @@ export function emailInicioCobranca(
     ),
   };
 }
+
+/** Decisão do Victor sobre o caso que o membro candidatou para a Live. */
+export function emailCasoLive(nome: string, titulo: string, decisao: string, resposta: string | null, url: string) {
+  const n = primeiro(nome);
+  return {
+    assunto: "Seu caso para a Live",
+    html: moldura(
+      n ? `${n}, sobre o seu caso` : "Sobre o seu caso",
+      paragrafo(`<strong>${escapar(titulo)}</strong>`) +
+        paragrafo(escapar(decisao)) +
+        (resposta ? paragrafo(escapar(resposta)) : ""),
+      { texto: "Ver na plataforma", url },
+      "Você pode candidatar outro caso quando este for decidido.",
+    ),
+  };
+}

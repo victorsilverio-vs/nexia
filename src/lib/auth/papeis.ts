@@ -39,6 +39,8 @@ const AREAS_RESTRITAS: { prefixo: string; papeis: readonly Papel[] }[] = [
   { prefixo: "/planejamento", papeis: ["admin", "equipe", "membro"] },
   { prefixo: "/empreendimentos", papeis: ["admin", "equipe", "membro"] },
   { prefixo: "/conselho", papeis: ["admin", "equipe", "membro"] },
+  // Encontros: próxima Live e Board, e candidatar caso para a Live.
+  { prefixo: "/encontros", papeis: ["membro"] },
   // Biblioteca de modelos: membros (por etapa), equipe e admin.
   { prefixo: "/biblioteca", papeis: ["admin", "equipe", "membro"] },
   // Perfil do Hub de Parceiros: só o próprio parceiro edita.
@@ -89,6 +91,7 @@ const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean; soComAc
   { href: "/dossie", rotulo: "Dossiê", soPara: ["membro"] },
   { href: "/planejamento", rotulo: "Planejamento", soPara: ["membro"] },
   { href: "/empreendimentos", rotulo: "Empreendimentos" },
+  { href: "/encontros", rotulo: "Encontros", soPara: ["membro"] },
   { href: "/biblioteca", rotulo: "Biblioteca" },
   { href: "/perfil", rotulo: "Meu perfil", soPara: ["parceiro"] },
   { href: "/conselho", rotulo: "Conselho", soCupula: true },
@@ -105,6 +108,7 @@ const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean; soComAc
   { href: "/mesa", rotulo: "Mesa do Victor" },
   { href: "/mesa/planejamentos", rotulo: "Planejamentos" },
   { href: "/mesa/board", rotulo: "Board" },
+  { href: "/mesa/casos", rotulo: "Casos da Live" },
   { href: "/mesa/encontros", rotulo: "Encontros" },
 ];
 

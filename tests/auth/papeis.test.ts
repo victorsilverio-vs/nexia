@@ -26,7 +26,7 @@ describe("acesso a rotas por papel", () => {
   });
 
   it("parceiro não abre áreas de membro; só ele abre o próprio perfil do Hub", () => {
-    for (const rota of ["/dossie", "/planejamento", "/empreendimentos/1", "/conselho", "/biblioteca", "/equipe/parceiros"]) {
+    for (const rota of ["/dossie", "/planejamento", "/empreendimentos/1", "/conselho", "/biblioteca", "/encontros", "/equipe/parceiros"]) {
       expect(podeAcessarRota("parceiro", rota)).toBe(false);
     }
     expect(podeAcessarRota("parceiro", "/perfil")).toBe(true);
@@ -86,13 +86,13 @@ describe("ações por papel", () => {
 
 describe("menu", () => {
   it("cada papel vê só o que pode abrir", () => {
-    expect(menuPara("membro").map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/biblioteca", "/parceiros", "/negocios", "/indicar"]);
-    expect(menuPara("membro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/biblioteca", "/conselho", "/parceiros", "/negocios", "/indicar"]);
+    expect(menuPara("membro").map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/encontros", "/biblioteca", "/parceiros", "/negocios", "/indicar"]);
+    expect(menuPara("membro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/dossie", "/planejamento", "/empreendimentos", "/encontros", "/biblioteca", "/conselho", "/parceiros", "/negocios", "/indicar"]);
     expect(menuPara("parceiro", { cupula: true }).map((i) => i.href)).toEqual(["/", "/perfil", "/parceiros", "/negocios", "/indicar"]);
     expect(menuPara("parceiro", { acordos: true }).map((i) => i.href)).toEqual(["/", "/perfil", "/parceiros", "/acordos", "/negocios", "/indicar"]);
     expect(menuPara("membro", { acordos: true }).map((i) => i.href)).toContain("/acordos");
     expect(menuPara("equipe").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/biblioteca", "/conselho", "/negocios", "/equipe/pendencias", "/equipe", "/equipe/parceiros", "/equipe/acordos", "/equipe/assinaturas", "/equipe/execucao"]);
-    expect(menuPara("admin").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/biblioteca", "/conselho", "/negocios", "/equipe", "/equipe/parceiros", "/equipe/acordos", "/equipe/assinaturas", "/equipe/execucao", "/mesa", "/mesa/planejamentos", "/mesa/board", "/mesa/encontros"]);
+    expect(menuPara("admin").map((i) => i.href)).toEqual(["/", "/empreendimentos", "/biblioteca", "/conselho", "/negocios", "/equipe", "/equipe/parceiros", "/equipe/acordos", "/equipe/assinaturas", "/equipe/execucao", "/mesa", "/mesa/planejamentos", "/mesa/board", "/mesa/casos", "/mesa/encontros"]);
   });
 });
 
