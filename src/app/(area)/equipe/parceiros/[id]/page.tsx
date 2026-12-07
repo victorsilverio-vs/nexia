@@ -128,7 +128,7 @@ export default async function PaginaParceiro({ params }: { params: Promise<{ id:
                 ? "Completo, ainda não publicado. Revise abaixo e publique."
                 : "O parceiro ainda não completou o perfil."}
           </p>
-          <BotoesParceiro perfilId={id} visivel={Boolean(p?.visivel)} temPerfil={Boolean(p)} />
+          <BotoesParceiro perfilId={id} visivel={Boolean(p?.visivel)} temPerfil={Boolean(p)} admin={usuario.papel === "admin"} />
         </section>
       </div>
 

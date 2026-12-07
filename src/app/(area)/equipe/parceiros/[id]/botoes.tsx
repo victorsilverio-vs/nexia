@@ -1,13 +1,25 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { reenviarConvite } from "../../acoes";
-import { definirVisivel } from "../acoes";
+import { definirVisivel, tornarMembro } from "../acoes";
 import estilos from "../../equipe.module.css";
 
 type Resultado = { ok: true; mensagem?: string } | { ok: false; erro: string };
 
-export function BotoesParceiro({ perfilId, visivel, temPerfil }: { perfilId: string; visivel: boolean; temPerfil: boolean }) {
+export function BotoesParceiro({
+  perfilId,
+  visivel,
+  temPerfil,
+  admin = false,
+}: {
+  perfilId: string;
+  visivel: boolean;
+  temPerfil: boolean;
+  admin?: boolean;
+}) {
+  const router = useRouter();
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [pendente, iniciar] = useTransition();
   const executar = (acao: () => Promise<Resultado>) => iniciar(async () => setResultado(await acao()));
@@ -28,6 +40,24 @@ export function BotoesParceiro({ perfilId, visivel, temPerfil }: { perfilId: str
         <button type="button" className="botao" disabled={pendente} onClick={() => executar(() => reenviarConvite(perfilId))}>
           Reenviar convite
         </button>
+        {admin ? (
+          <button
+            type="button"
+            className="botao"
+            disabled={pendente}
+            onClick={() => {
+              if (!window.confirm("Mudar esta pessoa de parceiro para membro? O perfil do Hub (não publicado) é apagado."))
+                return;
+              iniciar(async () => {
+                const r = await tornarMembro(perfilId);
+                setResultado(r);
+                if (r.ok) router.push(`/equipe/membros/${perfilId}`);
+              });
+            }}
+          >
+            Mudar para membro
+          </button>
+        ) : null}
       </div>
       {resultado ? (
         <p className={resultado.ok ? estilos.mensagemOk : estilos.mensagemErro} role="status" style={{ marginTop: 12 }}>
