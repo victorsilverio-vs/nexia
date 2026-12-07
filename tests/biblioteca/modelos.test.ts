@@ -36,7 +36,10 @@ describe("biblioteca de modelos", () => {
       categoria: "Contratos",
       etapa_minima: 1,
       publicado: true,
+      tipo: null,
     });
+    expect(lerModelo({ ...base, tipo: "nda" })).toMatchObject({ ok: true, tipo: "nda" });
+    expect(lerModelo({ ...base, tipo: "inventado" }).ok).toBe(false);
     expect(lerModelo({ ...base, titulo: "ab" }).ok).toBe(false);
     expect(lerModelo({ ...base, etapa: "8" }).ok).toBe(false);
     expect(lerModelo({ ...base, etapa: "0" }).ok).toBe(false);
@@ -53,5 +56,16 @@ describe("biblioteca de modelos", () => {
       ["Checklists", ["Due diligence"]],
       ["Contratos", ["Compra e venda", "Permuta"]],
     ]);
+  });
+});
+
+describe("lista de contratos", () => {
+  it("mostra só os tipos sem modelo, na ordem das etapas, com chaves únicas", async () => {
+    const { TIPOS_CONTRATO, tiposSemModelo } = await import("@/lib/biblioteca/tipos");
+    expect(new Set(TIPOS_CONTRATO.map((t) => t.chave)).size).toBe(TIPOS_CONTRATO.length);
+    const faltam = tiposSemModelo([{ tipo: "nda" }, { tipo: null }]);
+    expect(faltam).toHaveLength(TIPOS_CONTRATO.length - 1);
+    expect(faltam.map((t) => t.chave)).not.toContain("nda");
+    expect(faltam.map((t) => t.etapa)).toEqual([...faltam.map((t) => t.etapa)].sort((a, b) => a - b));
   });
 });

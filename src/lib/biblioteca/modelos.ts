@@ -3,6 +3,8 @@
  * Só o admin publica; o membro vê o modelo a partir da etapa escolhida (quem garante é o RLS).
  */
 
+import { tipoContrato } from "./tipos";
+
 export const BUCKET_BIBLIOTECA = "biblioteca";
 export const MAX_BYTES_MODELO = 20 * 1024 * 1024;
 
@@ -23,6 +25,7 @@ export type Modelo = {
   arquivo: string;
   nome_arquivo: string;
   publicado: boolean;
+  tipo: string | null;
   atualizado_em: string;
 };
 
@@ -45,7 +48,15 @@ export function caminhoValido(caminho: string): boolean {
 }
 
 export type DadosModelo =
-  | { ok: true; titulo: string; descricao: string | null; categoria: string; etapa_minima: number; publicado: boolean }
+  | {
+      ok: true;
+      titulo: string;
+      descricao: string | null;
+      categoria: string;
+      etapa_minima: number;
+      publicado: boolean;
+      tipo: string | null;
+    }
   | { ok: false; erro: string };
 
 /** Lê e confere os campos do formulário do modelo. */
@@ -55,6 +66,7 @@ export function lerModelo(c: {
   categoria: string;
   etapa: string;
   publicado: boolean;
+  tipo?: string | null;
 }): DadosModelo {
   const titulo = c.titulo.trim();
   if (titulo.length < 3 || titulo.length > 150) return { ok: false, erro: "Título entre 3 e 150 caracteres." };
@@ -64,7 +76,17 @@ export function lerModelo(c: {
   if (categoria.length < 2 || categoria.length > 60) return { ok: false, erro: "Categoria entre 2 e 60 caracteres." };
   const etapa = Number(c.etapa);
   if (!Number.isInteger(etapa) || etapa < 1 || etapa > 7) return { ok: false, erro: "Escolha a etapa (1 a 7)." };
-  return { ok: true, titulo, descricao: descricao || null, categoria, etapa_minima: etapa, publicado: c.publicado };
+  const tipo = c.tipo ? tipoContrato(c.tipo)?.chave : null;
+  if (c.tipo && !tipo) return { ok: false, erro: "Tipo de contrato inválido." };
+  return {
+    ok: true,
+    titulo,
+    descricao: descricao || null,
+    categoria,
+    etapa_minima: etapa,
+    publicado: c.publicado,
+    tipo: tipo ?? null,
+  };
 }
 
 /** Nome do arquivo para salvar no computador de quem baixa ("Contrato de permuta.docx"). */

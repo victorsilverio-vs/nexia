@@ -7,7 +7,7 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 export type ResultadoBiblioteca = { ok: true; mensagem: string } | { ok: false; erro: string };
 
-type Campos = { titulo: string; descricao: string; categoria: string; etapa: string; publicado: boolean };
+type Campos = { titulo: string; descricao: string; categoria: string; etapa: string; publicado: boolean; tipo?: string | null };
 
 async function exigirAdmin() {
   const u = await obterUsuarioAtual();
@@ -32,6 +32,7 @@ export async function criarModelo(arquivo: string, nomeArquivo: string, campos: 
   if (error) {
     await supabase.storage.from(BUCKET_BIBLIOTECA).remove([arquivo]);
     console.error("[biblioteca] falha ao criar modelo", { codigo: error.code });
+    if (error.code === "23505") return { ok: false, erro: "Este tipo de contrato já tem modelo. Edite ou apague o atual." };
     return { ok: false, erro: "Não conseguimos salvar o modelo. Tente de novo." };
   }
   revalidatePath("/biblioteca");
@@ -40,9 +41,10 @@ export async function criarModelo(arquivo: string, nomeArquivo: string, campos: 
 
 export async function editarModelo(id: number, campos: Campos): Promise<ResultadoBiblioteca> {
   if (!(await exigirAdmin())) return { ok: false, erro: "Só o admin edita a biblioteca." };
-  const dados = lerModelo(campos);
+  const dados = lerModelo({ ...campos, tipo: null });
   if (!dados.ok) return dados;
-  const { ok: _ok, ...linha } = dados;
+  const { ok: _ok, tipo: _tipo, ...linha } = dados;
+  void _tipo;
   void _ok;
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase

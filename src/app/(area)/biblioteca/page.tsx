@@ -5,7 +5,8 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import estilos from "../paginas.module.css";
 import b from "./biblioteca.module.css";
-import { EditarModelo, NovoModelo } from "./admin";
+import { tiposSemModelo } from "@/lib/biblioteca/tipos";
+import { EditarModelo, ModelosQueFaltam, NovoModelo } from "./admin";
 
 export const metadata: Metadata = { title: "Biblioteca" };
 
@@ -16,7 +17,7 @@ export default async function PaginaBiblioteca() {
   // O RLS devolve ao membro só os modelos publicados da etapa dele; à equipe e ao admin, todos.
   const { data } = await supabase
     .from("biblioteca_modelos")
-    .select("id, titulo, descricao, categoria, etapa_minima, arquivo, nome_arquivo, publicado, atualizado_em");
+    .select("id, titulo, descricao, categoria, etapa_minima, arquivo, nome_arquivo, publicado, tipo, atualizado_em");
   const modelos = (data ?? []) as Modelo[];
 
   const links = new Map<number, string>();
@@ -36,7 +37,12 @@ export default async function PaginaBiblioteca() {
       <p>Modelos de contrato e documentos para usar no seu empreendimento.</p>
       <p className={b.aviso}>{AVISO_MODELO}</p>
 
-      {admin ? <NovoModelo categorias={categorias} /> : null}
+      {admin ? (
+        <>
+          <ModelosQueFaltam faltam={tiposSemModelo(modelos)} categorias={categorias} />
+          <NovoModelo categorias={categorias} />
+        </>
+      ) : null}
 
       {modelos.length === 0 ? (
         <p className={estilos.vazio}>
