@@ -126,11 +126,14 @@ export function faixaDeFundador(linkId: string | null, config = process.env.ASAA
 /** Valor da Contribuição de Parceria (cláusula 6.7 do Termo de Parceria). */
 export const CONTRIBUICAO_PARCERIA = 497;
 
+/** Link de assinatura dos parceiros do Hub criado no Asaas (não é segredo). A variável ASAAS_LINK_PARCEIRO, se existir, substitui. */
+export const LINK_PARCEIRO = "https://www.asaas.com/000/c/hqbbnz8qoranb1m2";
+
 /**
- * Link de assinatura dos parceiros do Hub (R$ 497/mês), configurado na variável ASAAS_LINK_PARCEIRO
- * com o endereço do link (https://www.asaas.com/c/...) ou só o id. Quem paga por ele vira parceiro.
+ * Link de assinatura dos parceiros do Hub (R$ 497/mês), com o endereço do link (https://www.asaas.com/c/...)
+ * ou só o id. Quem paga por ele vira parceiro.
  */
-export function faixaDeParceiro(linkId: string | null, config = process.env.ASAAS_LINK_PARCEIRO): Faixa | null {
+export function faixaDeParceiro(linkId: string | null, config = process.env.ASAAS_LINK_PARCEIRO || LINK_PARCEIRO): Faixa | null {
   const id = config?.trim() ? (idLinkAsaas(config.trim()) ?? config.trim()) : null;
   if (!linkId || !id || linkId !== id) return null;
   return {

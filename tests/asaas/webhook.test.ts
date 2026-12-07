@@ -110,6 +110,7 @@ describe("link dos parceiros", () => {
     expect(faixaDeParceiro("outro", "parc123")).toBeNull();
     expect(faixaDeParceiro("parc123", undefined)).toBeNull();
     expect(faixaDeParceiro(null, "parc123")).toBeNull();
+    expect(faixaDeParceiro("hqbbnz8qoranb1m2")?.perfil).toBe("parceiro");
   });
 });
 
