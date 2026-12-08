@@ -37,7 +37,7 @@ export type Premissas = {
 
 export const PREMISSAS_PADRAO: Premissas = {
   custoVidaMensal: 50_000,
-  rendaMensalPct: 1,
+  rendaMensalPct: 0.75,
   reinvestimentoPct: 50,
   prazoAnos: 10,
   anosPorCiclo: 2,
