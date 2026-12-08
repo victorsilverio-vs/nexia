@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { reaisDeMil } from "@/lib/dossie/perguntas";
 import { dossieEmTexto } from "@/lib/dossie/texto";
 import type { Respostas } from "@/lib/dossie/validacao";
 import { ETAPAS } from "@/lib/empreendimentos/do-dossie";
@@ -17,7 +18,9 @@ export function premissasDoDossie(respostas: Respostas): Premissas {
   const momento = (respostas?.momento as Record<string, unknown> | undefined) ?? {};
   // Novo campo em milhares; o antigo (em reais) vale para quem respondeu antes da troca.
   const custo =
-    Number(momento.custo_vida_ideal_mil) > 0 ? Number(momento.custo_vida_ideal_mil) * 1000 : Number(momento.custo_vida_ideal);
+    Number(momento.custo_vida_ideal_mil) > 0
+      ? reaisDeMil(Number(momento.custo_vida_ideal_mil))
+      : Number(momento.custo_vida_ideal);
   return normalizarPremissas({ ...PREMISSAS_PADRAO, ...(custo > 0 ? { custoVidaMensal: custo } : {}) });
 }
 
