@@ -111,7 +111,13 @@ export function CartaoPendencia({
   return (
     <article className={`${estilos.cartao} ${p.status !== "aberta" ? estilos.concluida : ""}`}>
       <header className={estilos.topo}>
-        <span className={estilos.tipo}>{p.detalhes.tipo === "cancelamento" ? "Cancelamento" : ROTULO_TIPO[p.tipo]}</span>
+        <span className={estilos.tipo}>
+          {p.detalhes.tipo === "cancelamento"
+            ? "Cancelamento"
+            : p.detalhes.tipo === "oportunidade"
+              ? "Oportunidade"
+              : ROTULO_TIPO[p.tipo]}
+        </span>
         <span className={estilos.data}>{data}</span>
       </header>
       <h3>{p.titulo}</h3>
@@ -128,6 +134,12 @@ export function CartaoPendencia({
           <>
             {" · "}
             <Link href={mercado}>Abrir estudo de mercado</Link>
+          </>
+        ) : null}
+        {typeof p.detalhes.oportunidade_id === "string" && /^[0-9a-f-]{36}$/i.test(p.detalhes.oportunidade_id) ? (
+          <>
+            {" · "}
+            <Link href={`/oportunidades/${p.detalhes.oportunidade_id}`}>Abrir oportunidade</Link>
           </>
         ) : null}
         {podeDelegar && p.tipo === "dossie_enviado" && p.membro ? (

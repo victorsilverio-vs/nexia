@@ -1,0 +1,79 @@
+.formulario {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+
+.formulario label {
+  display: grid;
+  gap: 4px;
+}
+
+.opcoes {
+  border: 1px solid var(--cinza-200);
+  border-radius: 4px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.opcoes label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.ok {
+  color: var(--sucesso);
+  margin: 0;
+}
+
+.erro {
+  color: var(--erro);
+  margin: 0;
+}
+
+.casos {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.casos h3 {
+  margin: 0 0 4px;
+}
+
+.detalhe {
+  color: var(--cinza-700);
+  font-size: 0.9rem;
+  margin: 4px 0;
+}
+
+.status {
+  font-weight: 700;
+}
+
+.texto {
+  white-space: pre-wrap;
+  margin: 4px 0;
+}
+
+.decisao {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  max-width: 640px;
+}
+
+.decisao label {
+  display: grid;
+  gap: 4px;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+}

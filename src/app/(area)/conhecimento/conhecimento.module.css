@@ -1,0 +1,47 @@
+.aviso {
+  border-left: 3px solid var(--amarelo);
+  padding: 8px 12px;
+  margin: 0 0 24px;
+  background: rgba(231, 188, 33, 0.08);
+}
+
+.etapas {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.etapas > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.etapa {
+  min-width: 0;
+}
+
+.numero {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
+}
+
+.nome {
+  margin: 4px 0 0;
+  font-size: 1.15rem;
+}
+
+.selo {
+  font-size: 0.85rem;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  opacity: 0.7;
+  white-space: nowrap;
+}

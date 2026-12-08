@@ -1,0 +1,166 @@
+.abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.abas a {
+  padding: 6px 12px;
+  border: 1px solid var(--cinza-200);
+  border-radius: 4px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.abas a[aria-current="page"] {
+  background: var(--preto);
+  color: var(--branco);
+  border-color: var(--preto);
+}
+
+.lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.cartao {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.cartao h3 {
+  margin: 0;
+}
+
+.cartao a {
+  color: inherit;
+}
+
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.etiqueta {
+  font-size: 0.8rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--cinza-100);
+}
+
+.selo {
+  font-size: 0.8rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--amarelo);
+  font-weight: 700;
+}
+
+.detalhe {
+  color: var(--cinza-700);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.formulario {
+  display: grid;
+  gap: 14px;
+  max-width: 720px;
+}
+
+.formulario label {
+  display: grid;
+  gap: 4px;
+}
+
+.formulario fieldset {
+  border: 1px solid var(--cinza-200);
+  border-radius: 4px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.marcar {
+  display: flex !important;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.ajuda {
+  color: var(--cinza-700);
+  font-size: 0.85rem;
+}
+
+.ok {
+  color: var(--sucesso);
+  margin: 0;
+}
+
+.erro {
+  color: var(--erro);
+  margin: 0;
+}
+
+.dados {
+  display: grid;
+  grid-template-columns: minmax(160px, max-content) 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.dados dt {
+  color: var(--cinza-700);
+}
+
+.dados dd {
+  margin: 0;
+}
+
+.texto {
+  white-space: pre-wrap;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.aviso {
+  border-left: 3px solid var(--amarelo);
+  padding: 8px 12px;
+  background: rgba(231, 188, 33, 0.08);
+  margin: 0;
+}
+
+.interesses {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+@media (max-width: 520px) {
+  .dados {
+    grid-template-columns: 1fr;
+  }
+  .dados dd {
+    margin-bottom: 8px;
+  }
+}
