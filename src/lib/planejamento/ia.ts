@@ -23,6 +23,8 @@ export type EntradaIA = {
   dica?: string;
   /** Rascunho atual, em texto, para a IA partir dele quando houver dica. */
   rascunhoAtual?: string;
+  /** Encontros da NEXIA com dia e horário, como o admin configurou ("Board NEXIA: Segundas, das 15h..."). */
+  encontros?: string;
 };
 
 export class FalhaIA extends Error {}
@@ -42,6 +44,7 @@ export function montarPedido(e: EntradaIA) {
     `<dossie>\n${e.dossie}\n</dossie>\n\n` +
     `<empreendimentos>\n${e.empreendimentos || "(nenhum cadastrado)"}\n</empreendimentos>\n\n` +
     `<trajetoria_calculada>\n${e.trajetoria}\n</trajetoria_calculada>\n\n` +
+    (e.encontros?.trim() ? `<encontros>\n${e.encontros.trim()}\n</encontros>\n\n` : "") +
     `<etapa_atual>\n${
       e.etapaAtual && e.etapaAtual >= 1 && e.etapaAtual <= 7
         ? `${e.etapaAtual}. ${ETAPAS[e.etapaAtual - 1]}`

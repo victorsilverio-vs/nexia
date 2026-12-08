@@ -79,6 +79,23 @@ describe("pedido à IA", () => {
     expect(sem).not.toContain("rascunho_anterior");
   });
 
+  it("encontros configurados vão para a mensagem; o monitoramento põe o Board antes da Live", () => {
+    const base = {
+      primeiroNome: "Ana",
+      dossie: "d",
+      empreendimentos: "",
+      trajetoria: "",
+      etapaAtual: 1,
+      orientacoes: "",
+      exemplos: [],
+    };
+    const { sistema, usuario } = montarPedido({ ...base, encontros: "- Board NEXIA: Segundas, das 15h às 18h, a cada 15 dias." });
+    expect(usuario).toContain("<encontros>\n- Board NEXIA: Segundas, das 15h às 18h");
+    expect(sistema.indexOf("participação no Board NEXIA")).toBeLessThan(sistema.indexOf("participação na Live NEXIA"));
+    expect(sistema).toContain("candidatá-lo como estudo de caso");
+    expect(montarPedido(base).usuario).not.toContain("<encontros>");
+  });
+
   it("sem etapa definida, a IA deduz pelo dossiê", () => {
     const { usuario } = montarPedido({
       primeiroNome: "Ana",

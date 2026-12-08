@@ -42,7 +42,14 @@ export const CAMPOS_LISTA = ["terrenos", "forcas", "fraquezas", "oportunidades",
 
 const texto = (v: unknown, max = 4000) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const lista = (v: unknown) =>
-  Array.isArray(v) ? v.map((x) => texto(x, 600)).filter(Boolean).slice(0, 30) : typeof v === "string" ? linhas(v) : [];
+  Array.isArray(v)
+    ? v
+        .map((x) => texto(x, 600))
+        .filter(Boolean)
+        .slice(0, 30)
+    : typeof v === "string"
+      ? linhas(v)
+      : [];
 
 /** Uma linha por item (para os campos de lista no editor). */
 export function linhas(v: string): string[] {

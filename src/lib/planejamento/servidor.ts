@@ -159,6 +159,10 @@ export async function gerarRascunho(membroId: string, opcoes: { forcar?: boolean
       .filter((x) => x.etapa);
     const etapaAtual = (etapas.find((x) => x.papel === "titular") ?? etapas[0])?.etapa ?? null;
 
+    // Dia e horário dos encontros, como o admin configurou, para o monitoramento citar certo.
+    const { data: salas } = await servico.from("salas_encontro").select("nome, quando").in("tipo", ["board", "live"]);
+    const encontros = (salas ?? []).map((x) => `- ${x.nome}: ${x.quando}`).join("\n");
+
     const resultado = await gerarRascunhoIA({
       primeiroNome: (perfil?.nome ?? "").split(" ")[0] || "o membro",
       dossie: dossieEmTexto((dossie?.respostas as Respostas) ?? {}),
@@ -166,6 +170,7 @@ export async function gerarRascunho(membroId: string, opcoes: { forcar?: boolean
       trajetoria: trajetoriaEmTexto(normalizarPremissas(atual?.premissas)),
       etapaAtual,
       orientacoes: orient?.valor ?? "",
+      encontros,
       exemplos,
       dica: atual?.dica ?? "",
       rascunhoAtual: temConteudo(atual?.conteudo) ? JSON.stringify(atual!.conteudo) : "",
