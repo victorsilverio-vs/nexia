@@ -17,7 +17,16 @@ import estilos from "./acordos.module.css";
 const data = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "");
 
 /** Seção "Acordos comerciais" da ficha (membro ou parceiro), para equipe e admin. */
-export function PainelAcordos({ perfilId, acordos }: { perfilId: string; acordos: Acordo[] }) {
+export function PainelAcordos({
+  perfilId,
+  acordos,
+  comModelos = false,
+}: {
+  perfilId: string;
+  acordos: Acordo[];
+  /** Mostra os acordos-modelo de parceiro (corretor, crédito) no editor. */
+  comModelos?: boolean;
+}) {
   const router = useRouter();
   const [editando, setEditando] = useState<string | "novo" | null>(null);
   const [estado, setEstado] = useState<EstadoAcordo>(null);
@@ -58,6 +67,7 @@ export function PainelAcordos({ perfilId, acordos }: { perfilId: string; acordos
           </header>
           {editando === a.id ? (
             <EditorAcordo
+              comModelos={comModelos}
               perfilId={perfilId}
               acordoId={a.id}
               linhas={a.linhas}
@@ -143,6 +153,7 @@ export function PainelAcordos({ perfilId, acordos }: { perfilId: string; acordos
             <strong>{vigente ? `Nova versão (substitui a versão ${vigente.versao} quando aceita)` : "Novo acordo"}</strong>
           </header>
           <EditorAcordo
+            comModelos={comModelos}
             perfilId={perfilId}
             acordoId={null}
             linhas={vigente?.linhas ?? []}

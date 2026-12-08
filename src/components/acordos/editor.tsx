@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { LinhaAcordo } from "@/lib/acordos/acordo";
+import { MODELOS_ACORDO } from "@/lib/acordos/modelos";
 import { salvarRascunho, type EstadoAcordo } from "@/app/(area)/equipe/acordos/acoes";
 import estilos from "./acordos.module.css";
 
@@ -16,12 +17,14 @@ export function EditorAcordo({
   linhas,
   condicoes,
   aoFechar,
+  comModelos = false,
 }: {
   perfilId: string;
   acordoId: string | null;
   linhas: LinhaAcordo[];
   condicoes: string;
   aoFechar?: () => void;
+  comModelos?: boolean;
 }) {
   const [itens, setItens] = useState<LinhaForm[]>(() =>
     linhas.length
@@ -34,12 +37,30 @@ export function EditorAcordo({
         }))
       : [nova(0)],
   );
+  const [textoCondicoes, setTextoCondicoes] = useState(condicoes);
   const [estado, setEstado] = useState<EstadoAcordo>(null);
   const [pendente, iniciar] = useTransition();
   const erros = estado && !estado.ok ? (estado.erros ?? {}) : {};
 
   const mudar = (chave: number, campo: keyof Omit<LinhaForm, "chave">, valor: string) =>
     setItens((l) => l.map((i) => (i.chave === chave ? { ...i, [campo]: valor } : i)));
+
+  const usarModelo = (id: string) => {
+    const m = MODELOS_ACORDO.find((x) => x.id === id);
+    if (!m) return;
+    const preenchido = itens.some((l) => l.servico || l.percentual || l.base) || textoCondicoes.trim();
+    if (preenchido && !window.confirm("Trocar as linhas e condições atuais pelo modelo?")) return;
+    setItens(
+      m.linhas.map((l, i) => ({
+        chave: i,
+        servico: l.servico,
+        percentual: String(l.percentual).replace(".", ","),
+        base: l.base,
+        observacao: l.observacao,
+      })),
+    );
+    setTextoCondicoes(m.condicoes);
+  };
 
   const enviar = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -53,6 +74,19 @@ export function EditorAcordo({
 
   return (
     <form onSubmit={enviar} className={estilos.editor}>
+      {comModelos ? (
+        <label>
+          Começar de um modelo
+          <select value="" onChange={(e) => usarModelo(e.target.value)}>
+            <option value="">Escolha para preencher as linhas</option>
+            {MODELOS_ACORDO.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <p className={estilos.ajuda}>
         Exemplos: “Crédito para incorporação · 1,5% · valor do crédito liberado”; “Repasse ao NEXIA · 50% · comissão recebida pelo
         parceiro”; “Venda de unidades · 2% · VGV vendido”.
@@ -124,7 +158,8 @@ export function EditorAcordo({
         Condições adicionais (opcional)
         <textarea
           name="condicoes"
-          defaultValue={condicoes}
+          value={textoCondicoes}
+          onChange={(e) => setTextoCondicoes(e.target.value)}
           rows={3}
           maxLength={4000}
           placeholder="Ex.: divisão com quem indicou, prazo de repasse, permuta da contribuição..."

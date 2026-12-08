@@ -1,3 +1,4 @@
+import { MODELOS_CONDICAO_PARCEIRO } from "@/lib/acordos/modelos";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -115,6 +116,7 @@ export default async function PaginaParceiro({ params }: { params: Promise<{ id:
             condicao={contrato?.condicao_promocional ?? ""}
             bloqueado={Boolean(aceite)}
             rotulo="Condição da Contribuição de Parceria (cláusula 6.7.1)"
+            modelos={MODELOS_CONDICAO_PARCEIRO}
             exemplo="Ex.: isenção da Contribuição de Parceria da Cláusula 6.7 enquanto vigorar o Acordo Comercial com Taxa de Negócio de 10% (dez por cento) sobre os Negócios Originados"
           />
         </section>
@@ -134,7 +136,7 @@ export default async function PaginaParceiro({ params }: { params: Promise<{ id:
 
       <section className="cartao" id="acordos" style={{ marginTop: 16 }}>
         <h2>Acordos comerciais (Matriz Comercial)</h2>
-        <PainelAcordos perfilId={id} acordos={acordos} />
+        <PainelAcordos perfilId={id} acordos={acordos} comModelos />
       </section>
 
       <section className="cartao" id="indicacao" style={{ marginTop: 16 }}>
