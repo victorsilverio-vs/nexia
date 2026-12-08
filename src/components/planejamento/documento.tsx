@@ -64,9 +64,22 @@ export function DocumentoPlanejamento({
         ) : null}
         <h3>Padrão de vida ideal</h3>
         <p>
-          {primeiro} projetou um custo de vida mensal ideal de aproximadamente {formatarReais(p.custoVidaMensal)}. Considerando um rendimento
-          de {pct(p.rendaMensalPct)} ao mês sobre o patrimônio, esse padrão de vida aponta para uma <strong>Meta de Patrimônio Ideal de{" "}
-          {formatarReais(t.metaPatrimonio)}</strong>. Esta meta patrimonial é o norte deste planejamento.
+          {primeiro} projetou um custo de vida mensal ideal de aproximadamente {formatarReais(p.custoVidaMensal)}. Considerando um
+          rendimento de {pct(p.rendaMensalPct)} ao mês, esse padrão de vida pede {formatarReais(t.metaPadraoVida)} aplicados.
+          {t.metaReinvestimento > 0 ? (
+            <>
+              {" "}
+              Somando {formatarReais(t.metaReinvestimento)} para continuar reinvestindo em novos empreendimentos (
+              {pct(p.reinvestimentoPct)} do total), a{" "}
+              <strong>Meta de Patrimônio Ideal é de {formatarReais(t.metaPatrimonio)}</strong>.
+            </>
+          ) : (
+            <>
+              {" "}
+              A <strong>Meta de Patrimônio Ideal é de {formatarReais(t.metaPatrimonio)}</strong>.
+            </>
+          )}{" "}
+          Esta meta patrimonial é o norte deste planejamento.
         </p>
         {c.padraoVida ? <p>{c.padraoVida}</p> : null}
         {c.missao ? (
@@ -131,8 +144,8 @@ export function DocumentoPlanejamento({
           {p.patrimonioInicial ? <li>Patrimônio de partida: {formatarReais(p.patrimonioInicial)}.</li> : null}
         </ul>
         <p className={estilos.nota}>
-          Nem todo empreendimento terá o mesmo VGV: o cenário é ilustrativo e é recalibrado a cada operação real. O princípio (participação
-          crescente e reinvestimento dos lucros) é o que sustenta a aceleração.
+          Nem todo empreendimento terá o mesmo VGV: o cenário é ilustrativo e é recalibrado a cada operação real. O princípio
+          (participação crescente e reinvestimento dos lucros) é o que sustenta a aceleração.
         </p>
         <div className={estilos.tabelaRolagem}>
           <table className={estilos.tabela}>
@@ -179,13 +192,14 @@ export function DocumentoPlanejamento({
           {ETAPAS.map((e, i) => (
             <li key={e} className={etapaMarcada === i + 1 ? estilos.etapaAtual : undefined}>
               <strong>{e}</strong>
-              {etapaMarcada === i + 1 ? " (etapa atual)" : ""}: {SUBETAPAS[i].map((x, j) => (j ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join("; ")}.
+              {etapaMarcada === i + 1 ? " (etapa atual)" : ""}:{" "}
+              {SUBETAPAS[i].map((x, j) => (j ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join("; ")}.
             </li>
           ))}
         </ol>
         <p>
-          O plano de ação trabalha uma etapa de cada vez: a etapa em que você está, desdobrada nas atividades que fazem sentido para o
-          seu momento. As próximas etapas entram no plano quando chegar a vez delas.
+          O plano de ação trabalha uma etapa de cada vez: a etapa em que você está, desdobrada nas atividades que fazem sentido
+          para o seu momento. As próximas etapas entram no plano quando chegar a vez delas.
         </p>
       </section>
 

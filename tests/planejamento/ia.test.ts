@@ -28,7 +28,9 @@ describe("pedido à IA", () => {
   it("premissas partem do custo de vida do dossiê; a trajetória vai calculada", () => {
     const p = premissasDoDossie(respostas);
     expect(p.custoVidaMensal).toBe(100000);
-    expect(trajetoriaEmTexto(p)).toContain("Meta de patrimônio: R$ 10.000.000");
+    // Plano novo nasce com 50% de reserva para reinvestir: R$ 10 milhões para o padrão de vida + R$ 10 milhões.
+    expect(trajetoriaEmTexto(p)).toContain("Meta de patrimônio: R$ 20.000.000");
+    expect(trajetoriaEmTexto(p)).toContain("R$ 10.000.000 aplicados para pagar o padrão de vida");
   });
 
   it("respostas antigas do padrão de vida (em reais) continuam valendo", () => {

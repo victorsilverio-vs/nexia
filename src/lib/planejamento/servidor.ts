@@ -49,7 +49,10 @@ export function trajetoriaEmTexto(p: Premissas): string {
       `- Ciclo ${l.ciclo} (anos ${l.anoInicio}–${l.anoFim}): participação ${l.participacaoPct}% do lado do originador, lucro líquido do membro ${formatarReais(l.lucroMembro)}, acumulado ${formatarReais(l.acumulado)}`,
   );
   return [
-    `Custo de vida ideal: ${formatarReais(p.custoVidaMensal)}/mês. Meta de patrimônio: ${formatarReais(t.metaPatrimonio)} em ${p.prazoAnos} anos.`,
+    `Custo de vida ideal: ${formatarReais(p.custoVidaMensal)}/mês. Meta de patrimônio: ${formatarReais(t.metaPatrimonio)} em ${p.prazoAnos} anos` +
+      (t.metaReinvestimento > 0
+        ? ` (${formatarReais(t.metaPadraoVida)} aplicados para pagar o padrão de vida e ${formatarReais(t.metaReinvestimento)} para seguir reinvestindo em novos empreendimentos).`
+        : "."),
     `Empreendimento de referência: VGV ${formatarReais(p.vgv)}, lucro estimado ${formatarReais(p.lucro)}, ${p.investidoresPct}% do lucro para investidores.`,
     ...linhas,
     t.cicloMeta ? `A meta é alcançada no ciclo ${t.cicloMeta}.` : "Com estas premissas a meta não é alcançada no prazo.",
