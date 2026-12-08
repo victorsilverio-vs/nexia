@@ -6,6 +6,7 @@ const dalmo = {
   ...PREMISSAS_PADRAO,
   custoVidaMensal: 100_000,
   rendaMensalPct: 1,
+  reinvestimentoPct: 0, // aprovado antes da reserva para reinvestir
   prazoAnos: 10,
   anosPorCiclo: 2,
   vgv: 60_000_000,
@@ -26,6 +27,22 @@ describe("trajetória de crescimento", () => {
     expect(t.linhas.map((l) => `${l.anoInicio}–${l.anoFim}`)).toEqual(["1–2", "3–4", "5–6", "7–8", "9–10"]);
     expect(t.cicloMeta).toBe(5);
     expect(t.anoMeta).toBe(10);
+  });
+
+  it("reserva para reinvestir: metade paga o padrão de vida, metade segue em novos empreendimentos", () => {
+    const t = calcularTrajetoria({ ...dalmo, custoVidaMensal: 50_000, reinvestimentoPct: 50 });
+    expect(t.metaPadraoVida).toBe(5_000_000);
+    expect(t.metaReinvestimento).toBe(5_000_000);
+    expect(t.metaPatrimonio).toBe(10_000_000);
+    expect(t.anoMeta).toBe(10);
+    // Sem a reserva, a mesma pessoa "chegaria" no 3º ciclo.
+    expect(calcularTrajetoria({ ...dalmo, custoVidaMensal: 50_000, reinvestimentoPct: 0 }).anoMeta).toBe(6);
+  });
+
+  it("planejamento salvo antes da reserva mantém a meta aprovada; um novo nasce com 50%", () => {
+    expect(normalizarPremissas({ custoVidaMensal: 100_000 }).reinvestimentoPct).toBe(0);
+    expect(normalizarPremissas(PREMISSAS_PADRAO).reinvestimentoPct).toBe(50);
+    expect(normalizarPremissas({ reinvestimentoPct: 99 }).reinvestimentoPct).toBe(90);
   });
 
   it("patrimônio inicial e crescimento do VGV entram no cálculo", () => {

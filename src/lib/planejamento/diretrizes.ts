@@ -24,7 +24,11 @@ ${etapasEmTexto()}
    Não coloque prazos nem datas: o ritmo varia muito de um caso para outro e é combinado com o Victor.
 6. SWOT: de 2 a 4 itens em cada quadrante, curtos e verdadeiros para este membro.
 7. KPIs: de 3 a 5 indicadores verificáveis ligados ao plano de ação da etapa atual ("Due diligence do terreno concluída"), sem prazos.
-8. Monitoramento: de 2 a 4 itens (ritmo de acompanhamento, revisões da trajetória). Os encontros da NEXIA são: Live NEXIA (quarta, 18h, semanal) e Board NEXIA (quinzenal).
+8. Monitoramento: de 2 a 4 itens, nesta ordem:
+   a) Primeiro, a participação no Board NEXIA: é a prioridade do acompanhamento, onde o plano é revisto e cobrado. Diga o que este membro leva para o Board (o andamento de quê).
+   b) Depois, a participação na Live NEXIA para tirar dúvidas pontuais, sugerindo escolher um dos projetos dele e candidatá-lo como estudo de caso na Live (na aba Encontros da plataforma).
+   c) Se couber, revisões da trajetória ou do plano ligadas a um marco concreto do caso.
+   Use o dia e o horário dos encontros que vierem em <encontros>; se não vierem, não cite dia nem horário.
 9. Terrenos: um item por terreno ou oportunidade citada no dossiê, com o que falta detalhar. Se não houver, deixe a lista vazia.
 10. Campos de texto: quemE (diagnóstico de quem é, 1 parágrafo), missao (1 frase), visao (1 frase, horizonte do prazo da meta), posicionamento (1 parágrafo: de onde parte e o que tem a seu favor), leituraMeta (1 parágrafo qualitativo explicando a estratégia de crescimento: papel do membro nos empreendimentos, participação crescente, reinvestimento; sem números).
 

@@ -28,7 +28,11 @@ describe("pedido à IA", () => {
   it("premissas partem do custo de vida do dossiê; a trajetória vai calculada", () => {
     const p = premissasDoDossie(respostas);
     expect(p.custoVidaMensal).toBe(100000);
-    expect(trajetoriaEmTexto(p)).toContain("Meta de patrimônio: R$ 10.000.000");
+    // Plano novo nasce com rendimento de 0,75% a.m. e 50% de reserva para reinvestir:
+    // R$ 100 mil ÷ 0,75% = R$ 13,3 milhões para o padrão de vida, e o mesmo para reinvestir.
+    expect(p.rendaMensalPct).toBe(0.75);
+    expect(trajetoriaEmTexto(p)).toContain("Meta de patrimônio: R$ 26.666.667");
+    expect(trajetoriaEmTexto(p)).toContain("R$ 13.333.333 aplicados para pagar o padrão de vida");
   });
 
   it("respostas antigas do padrão de vida (em reais) continuam valendo", () => {
@@ -77,6 +81,23 @@ describe("pedido à IA", () => {
     const sem = montarPedido({ ...base, dica: "  ", rascunhoAtual: '{"missao":"x"}' }).usuario;
     expect(sem).not.toContain("ajuste_do_victor");
     expect(sem).not.toContain("rascunho_anterior");
+  });
+
+  it("encontros configurados vão para a mensagem; o monitoramento põe o Board antes da Live", () => {
+    const base = {
+      primeiroNome: "Ana",
+      dossie: "d",
+      empreendimentos: "",
+      trajetoria: "",
+      etapaAtual: 1,
+      orientacoes: "",
+      exemplos: [],
+    };
+    const { sistema, usuario } = montarPedido({ ...base, encontros: "- Board NEXIA: Segundas, das 15h às 18h, a cada 15 dias." });
+    expect(usuario).toContain("<encontros>\n- Board NEXIA: Segundas, das 15h às 18h");
+    expect(sistema.indexOf("participação no Board NEXIA")).toBeLessThan(sistema.indexOf("participação na Live NEXIA"));
+    expect(sistema).toContain("candidatá-lo como estudo de caso");
+    expect(montarPedido(base).usuario).not.toContain("<encontros>");
   });
 
   it("sem etapa definida, a IA deduz pelo dossiê", () => {

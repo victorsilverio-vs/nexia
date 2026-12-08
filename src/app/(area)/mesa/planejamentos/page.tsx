@@ -48,7 +48,9 @@ export default async function PaginaPlanejamentos() {
             <tbody>
               {lista.map((m) => {
                 const p = porMembro.get(m.id);
-                const rotulo = p?.versao_publicada ? `Publicado (versão ${p.versao_publicada})` : SITUACAO[(p ? p.ia_status : "sem") as keyof typeof SITUACAO];
+                const rotulo = p?.versao_publicada
+                  ? `Publicado (versão ${p.versao_publicada})`
+                  : SITUACAO[(p ? p.ia_status : "sem") as keyof typeof SITUACAO];
                 return (
                   <tr key={m.id}>
                     <td>

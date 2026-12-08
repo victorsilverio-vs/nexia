@@ -6,8 +6,13 @@
 export type Premissas = {
   /** Custo de vida mensal do padrão de vida ideal (R$). */
   custoVidaMensal: number;
-  /** Renda mensal que o patrimônio rende, em % ao mês (1 = 1% a.m.). Meta = custo ÷ taxa. */
+  /** Renda mensal que o patrimônio rende, em % ao mês (1 = 1% a.m.). Patrimônio para o padrão de vida = custo ÷ taxa. */
   rendaMensalPct: number;
+  /**
+   * Parte da meta de patrimônio reservada para seguir reinvestindo em novos empreendimentos (%).
+   * O resto fica aplicado para sustentar o padrão de vida. 50 = metade e metade; 0 = só o padrão de vida.
+   */
+  reinvestimentoPct: number;
   /** Prazo para atingir a meta, em anos. */
   prazoAnos: number;
   /** Duração de cada ciclo (um empreendimento), em anos. */
@@ -32,7 +37,8 @@ export type Premissas = {
 
 export const PREMISSAS_PADRAO: Premissas = {
   custoVidaMensal: 50_000,
-  rendaMensalPct: 1,
+  rendaMensalPct: 0.75,
+  reinvestimentoPct: 50,
   prazoAnos: 10,
   anosPorCiclo: 2,
   vgv: 60_000_000,
@@ -48,6 +54,7 @@ export const PREMISSAS_PADRAO: Premissas = {
 export const LIMITES: Record<keyof Premissas, [number, number]> = {
   custoVidaMensal: [0, 10_000_000],
   rendaMensalPct: [0.1, 5],
+  reinvestimentoPct: [0, 90],
   prazoAnos: [1, 40],
   anosPorCiclo: [0.5, 10],
   vgv: [0, 10_000_000_000],
@@ -71,6 +78,9 @@ export function normalizarPremissas(entrada: unknown): Premissas {
       p[chave] = Math.min(max, Math.max(min, v));
     }
   }
+  // Planejamentos salvos antes da reserva para reinvestir não tinham o campo: continuam com a meta só do padrão de vida,
+  // para não mudar um número já aprovado. O admin aplica a reserva ao editar as premissas.
+  if (e.reinvestimentoPct === undefined || e.reinvestimentoPct === null || e.reinvestimentoPct === "") p.reinvestimentoPct = 0;
   return p;
 }
 
@@ -86,7 +96,12 @@ export type LinhaTrajetoria = {
 };
 
 export type Trajetoria = {
+  /** Meta total: o patrimônio para o padrão de vida mais a reserva para reinvestir. */
   metaPatrimonio: number;
+  /** Patrimônio aplicado que paga o padrão de vida (custo ÷ rendimento). */
+  metaPadraoVida: number;
+  /** Patrimônio reservado para seguir reinvestindo em novos empreendimentos. */
+  metaReinvestimento: number;
   linhas: LinhaTrajetoria[];
   /** Ciclo em que o acumulado alcança a meta (null se não alcança no prazo). */
   cicloMeta: number | null;
@@ -103,7 +118,9 @@ export function margem(p: Premissas): number {
 
 export function calcularTrajetoria(premissas: Premissas): Trajetoria {
   const p = normalizarPremissas(premissas);
-  const metaPatrimonio = centavos(p.custoVidaMensal / (p.rendaMensalPct / 100));
+  const metaPadraoVida = centavos(p.custoVidaMensal / (p.rendaMensalPct / 100));
+  const metaPatrimonio = centavos(metaPadraoVida / (1 - p.reinvestimentoPct / 100));
+  const metaReinvestimento = centavos(metaPatrimonio - metaPadraoVida);
   const ciclos = Math.max(1, Math.ceil(p.prazoAnos / p.anosPorCiclo - 1e-9));
   const linhas: LinhaTrajetoria[] = [];
   let acumulado = p.patrimonioInicial;
@@ -122,7 +139,7 @@ export function calcularTrajetoria(premissas: Premissas): Trajetoria {
   }
 
   const anoMeta = cicloMeta === null ? null : cicloMeta === 0 ? 0 : linhas[cicloMeta - 1].anoFim;
-  return { metaPatrimonio, linhas, cicloMeta, anoMeta };
+  return { metaPatrimonio, metaPadraoVida, metaReinvestimento, linhas, cicloMeta, anoMeta };
 }
 
 export function formatarReais(n: number): string {

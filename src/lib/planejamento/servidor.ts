@@ -49,7 +49,10 @@ export function trajetoriaEmTexto(p: Premissas): string {
       `- Ciclo ${l.ciclo} (anos ${l.anoInicio}–${l.anoFim}): participação ${l.participacaoPct}% do lado do originador, lucro líquido do membro ${formatarReais(l.lucroMembro)}, acumulado ${formatarReais(l.acumulado)}`,
   );
   return [
-    `Custo de vida ideal: ${formatarReais(p.custoVidaMensal)}/mês. Meta de patrimônio: ${formatarReais(t.metaPatrimonio)} em ${p.prazoAnos} anos.`,
+    `Custo de vida ideal: ${formatarReais(p.custoVidaMensal)}/mês. Meta de patrimônio: ${formatarReais(t.metaPatrimonio)} em ${p.prazoAnos} anos` +
+      (t.metaReinvestimento > 0
+        ? ` (${formatarReais(t.metaPadraoVida)} aplicados para pagar o padrão de vida e ${formatarReais(t.metaReinvestimento)} para seguir reinvestindo em novos empreendimentos).`
+        : "."),
     `Empreendimento de referência: VGV ${formatarReais(p.vgv)}, lucro estimado ${formatarReais(p.lucro)}, ${p.investidoresPct}% do lucro para investidores.`,
     ...linhas,
     t.cicloMeta ? `A meta é alcançada no ciclo ${t.cicloMeta}.` : "Com estas premissas a meta não é alcançada no prazo.",
@@ -159,6 +162,10 @@ export async function gerarRascunho(membroId: string, opcoes: { forcar?: boolean
       .filter((x) => x.etapa);
     const etapaAtual = (etapas.find((x) => x.papel === "titular") ?? etapas[0])?.etapa ?? null;
 
+    // Dia e horário dos encontros, como o admin configurou, para o monitoramento citar certo.
+    const { data: salas } = await servico.from("salas_encontro").select("nome, quando").in("tipo", ["board", "live"]);
+    const encontros = (salas ?? []).map((x) => `- ${x.nome}: ${x.quando}`).join("\n");
+
     const resultado = await gerarRascunhoIA({
       primeiroNome: (perfil?.nome ?? "").split(" ")[0] || "o membro",
       dossie: dossieEmTexto((dossie?.respostas as Respostas) ?? {}),
@@ -166,6 +173,7 @@ export async function gerarRascunho(membroId: string, opcoes: { forcar?: boolean
       trajetoria: trajetoriaEmTexto(normalizarPremissas(atual?.premissas)),
       etapaAtual,
       orientacoes: orient?.valor ?? "",
+      encontros,
       exemplos,
       dica: atual?.dica ?? "",
       rascunhoAtual: temConteudo(atual?.conteudo) ? JSON.stringify(atual!.conteudo) : "",

@@ -36,6 +36,7 @@ type Props = {
 const CAMPOS_PREMISSAS: { chave: keyof Premissas; rotulo: string; sufixo?: string; reais?: boolean }[] = [
   { chave: "custoVidaMensal", rotulo: "Custo de vida ideal por mês", reais: true },
   { chave: "rendaMensalPct", rotulo: "Rendimento do patrimônio", sufixo: "% ao mês" },
+  { chave: "reinvestimentoPct", rotulo: "Reserva para reinvestir", sufixo: "% da meta" },
   { chave: "prazoAnos", rotulo: "Prazo da meta", sufixo: "anos" },
   { chave: "anosPorCiclo", rotulo: "Duração de cada empreendimento", sufixo: "anos" },
   { chave: "vgv", rotulo: "VGV de referência", reais: true },
@@ -318,7 +319,11 @@ export function EditorPlanejamento(props: Props) {
               ))}
             </div>
             <p className={estilos.resumo}>
-              Meta de patrimônio: <strong>{formatarReais(trajetoria.metaPatrimonio)}</strong>.{" "}
+              Meta de patrimônio: <strong>{formatarReais(trajetoria.metaPatrimonio)}</strong>
+              {trajetoria.metaReinvestimento > 0
+                ? ` (${formatarReais(trajetoria.metaPadraoVida)} para o padrão de vida + ${formatarReais(trajetoria.metaReinvestimento)} para reinvestir)`
+                : ""}
+              .{" "}
               {trajetoria.cicloMeta
                 ? `Alcançada no ${trajetoria.cicloMeta}º empreendimento (ano ${trajetoria.anoMeta}).`
                 : trajetoria.cicloMeta === 0
