@@ -33,6 +33,9 @@ describe("pedido à IA", () => {
 
   it("respostas antigas do padrão de vida (em reais) continuam valendo", () => {
     expect(premissasDoDossie({ momento: { custo_vida_ideal: 80000 } }).custoVidaMensal).toBe(80000);
+    // Valor inteiro digitado no campo em mil (20000 querendo dizer R$ 20 mil) vale como reais.
+    expect(premissasDoDossie({ momento: { custo_vida_ideal_mil: 20000 } }).custoVidaMensal).toBe(20000);
+    expect(premissasDoDossie({ momento: { custo_vida_ideal_mil: 20 } }).custoVidaMensal).toBe(20000);
   });
 
   it("orientações do Victor e exemplos entram no sistema; o dossiê na mensagem", () => {

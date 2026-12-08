@@ -1,6 +1,6 @@
 "use client";
 
-import { UFS, type Pergunta, type Valores } from "@/lib/dossie/perguntas";
+import { reaisCurto, reaisDeMil, UFS, type Pergunta, type Valores } from "@/lib/dossie/perguntas";
 import { ajustarCidade, cidadesDe } from "@/lib/dossie/municipios";
 import { formatarCnpj } from "@/lib/dossie/validacao";
 import estilos from "./dossie.module.css";
@@ -32,6 +32,20 @@ function Rotulo({ pergunta, htmlFor }: { pergunta: Pergunta; htmlFor?: string })
 
 function Ajuda({ texto }: { texto?: string }) {
   return texto ? <p className={estilos.ajuda}>{texto}</p> : null;
+}
+
+/** Mostra o valor por extenso e avisa quando parece que a pessoa digitou o valor inteiro num campo em mil. */
+function ConferirMil({ valor }: { valor: number }) {
+  if (!(valor > 0)) return null;
+  if (valor >= 1000) {
+    return (
+      <p className={estilos.aviso} role="status">
+        Este campo é em mil. Vamos considerar {reaisCurto(reaisDeMil(valor))} por mês. Se quis dizer isso, digite{" "}
+        {Math.round(valor / 1000).toLocaleString("pt-BR")} para ficar certo.
+      </p>
+    );
+  }
+  return <p className={estilos.ajuda}>= {reaisCurto(reaisDeMil(valor))} por mês</p>;
 }
 
 const texto = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
@@ -96,10 +110,9 @@ export function Campo({ pergunta, valor, aoMudar, prefixoId, valores }: Props) {
                 aoMudar(e.target.value.replace(pergunta.tipo === "numero" && pergunta.inteiro ? /\D/g : /[^\d,.]/g, ""))
               }
             />
-            {pergunta.tipo === "numero" && pergunta.sufixo ? (
-              <span className={estilos.unidade}>{pergunta.sufixo}</span>
-            ) : null}
+            {pergunta.tipo === "numero" && pergunta.sufixo ? <span className={estilos.unidade}>{pergunta.sufixo}</span> : null}
           </div>
+          {pergunta.tipo === "numero" && pergunta.emMil ? <ConferirMil valor={Number(valor)} /> : null}
         </div>
       );
 
@@ -129,12 +142,7 @@ export function Campo({ pergunta, valor, aoMudar, prefixoId, valores }: Props) {
         <div className={estilos.campo}>
           <Rotulo pergunta={pergunta} htmlFor={id} />
           <Ajuda texto={pergunta.ajuda ?? (cidades.length ? "Digite as primeiras letras para achar mais rápido." : undefined)} />
-          <select
-            id={id}
-            value={selecionada}
-            disabled={!cidades.length}
-            onChange={(e) => aoMudar(e.target.value || undefined)}
-          >
+          <select id={id} value={selecionada} disabled={!cidades.length} onChange={(e) => aoMudar(e.target.value || undefined)}>
             <option value="">{cidades.length ? "Selecione a cidade" : "Escolha o estado primeiro"}</option>
             {fora ? <option value={selecionada}>{selecionada} (resposta anterior)</option> : null}
             {cidades.map((c) => (
@@ -196,9 +204,7 @@ export function Campo({ pergunta, valor, aoMudar, prefixoId, valores }: Props) {
                   <input
                     type="checkbox"
                     checked={marcado}
-                    onChange={() =>
-                      aoMudar(marcado ? marcados.filter((m) => m !== o.valor) : [...marcados, o.valor])
-                    }
+                    onChange={() => aoMudar(marcado ? marcados.filter((m) => m !== o.valor) : [...marcados, o.valor])}
                   />
                   {o.rotulo}
                 </label>

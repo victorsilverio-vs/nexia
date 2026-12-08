@@ -22,7 +22,7 @@ type Base = {
 export type Pergunta =
   | (Base & { tipo: "texto"; max?: number; placeholder?: string })
   | (Base & { tipo: "textoLongo"; max?: number; placeholder?: string })
-  | (Base & { tipo: "numero"; sufixo?: string; prefixo?: string; inteiro?: boolean })
+  | (Base & { tipo: "numero"; sufixo?: string; prefixo?: string; inteiro?: boolean; emMil?: boolean })
   | (Base & { tipo: "moeda" })
   | (Base & { tipo: "uf" })
   /** Cidade escolhida da lista do IBGE, filtrada pelo estado respondido em `campoUf` (que vem antes). */
@@ -70,8 +70,33 @@ const preenchidoEDiferenteDe = (campo: string, valor: string) => (v: Valores) =>
   typeof v[campo] === "string" && v[campo] !== "" && v[campo] !== valor;
 
 export const UFS = [
-  "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA",
-  "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
+  "AC",
+  "AL",
+  "AP",
+  "AM",
+  "BA",
+  "CE",
+  "DF",
+  "ES",
+  "GO",
+  "MA",
+  "MT",
+  "MS",
+  "MG",
+  "PA",
+  "PB",
+  "PR",
+  "PE",
+  "PI",
+  "RJ",
+  "RN",
+  "RS",
+  "RO",
+  "RR",
+  "SC",
+  "SP",
+  "SE",
+  "TO",
 ] as const;
 
 export const TIPOLOGIAS = op([
@@ -144,7 +169,13 @@ export const SECOES: Secao[] = [
           ["outra", "Outra"],
         ]),
       },
-      { id: "profissao_outra", tipo: "texto", rotulo: "Qual profissão?", obrigatoria: true, mostrarSe: eh("profissao_area", "outra") },
+      {
+        id: "profissao_outra",
+        tipo: "texto",
+        rotulo: "Qual profissão?",
+        obrigatoria: true,
+        mostrarSe: eh("profissao_area", "outra"),
+      },
       {
         id: "profissao",
         tipo: "texto",
@@ -252,7 +283,8 @@ export const SECOES: Secao[] = [
         tipo: "moeda",
         rotulo: "VGV somado (resposta anterior, em reais)",
         ajuda: "Pode apagar e responder no campo acima, em milhões.",
-        mostrarSe: (v) => eh("ja_incorporou", true)(v) && v.vgv_realizado !== undefined && v.vgv_realizado !== null && v.vgv_realizado !== "",
+        mostrarSe: (v) =>
+          eh("ja_incorporou", true)(v) && v.vgv_realizado !== undefined && v.vgv_realizado !== null && v.vgv_realizado !== "",
       },
       {
         id: "pontos_fortes",
@@ -297,10 +329,12 @@ export const SECOES: Secao[] = [
         id: "custo_vida_ideal_mil",
         tipo: "numero",
         rotulo: "Quanto custaria, por mês, o seu padrão de vida ideal? (em milhares de reais)",
-        ajuda: "Moradia, saúde, educação, lazer, viagens e tudo o que faria parte da vida que você quer ter. É o ponto de partida da sua meta de patrimônio. Só o número, em mil: 50 para R$ 50 mil por mês.",
+        ajuda:
+          "Moradia, saúde, educação, lazer, viagens e tudo o que faria parte da vida que você quer ter. É o ponto de partida da sua meta de patrimônio. Só o número, em mil: 50 para R$ 50 mil por mês.",
         prefixo: "R$",
         sufixo: "mil por mês",
         inteiro: true,
+        emMil: true,
       },
       {
         // Resposta antiga (em reais), mantida só para quem já tinha respondido antes da troca.
@@ -557,7 +591,12 @@ export const SECOES: Secao[] = [
           ["influentes", "Pessoas influentes"],
         ]),
       },
-      { id: "conexoes_detalhe", tipo: "textoLongo", rotulo: "Conte um pouco sobre essas conexões", mostrarSe: temItens("conexoes") },
+      {
+        id: "conexoes_detalhe",
+        tipo: "textoLongo",
+        rotulo: "Conte um pouco sobre essas conexões",
+        mostrarSe: temItens("conexoes"),
+      },
       {
         id: "ativos",
         tipo: "multipla",
@@ -615,4 +654,21 @@ export function rotuloOpcao(pergunta: Pergunta, valor: unknown): string {
     return pergunta.opcoes.find((o) => o.valor === valor)?.rotulo ?? valor;
   }
   return String(valor);
+}
+
+/**
+ * Valor em reais de uma resposta pedida em milhares. Quem digita 1.000 ou mais quase sempre
+ * digitou o valor inteiro (20000 querendo dizer R$ 20 mil), então esse número vale como reais.
+ */
+export function reaisDeMil(n: number): number {
+  if (!(n > 0)) return 0;
+  return n >= 1000 ? n : n * 1000;
+}
+
+/** Texto curto do valor em reais, para mostrar abaixo do campo: "R$ 20 mil", "R$ 1,5 milhão". */
+export function reaisCurto(reais: number): string {
+  const fmt = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  if (reais >= 1_000_000) return `R$ ${fmt(reais / 1_000_000)} ${reais < 2_000_000 ? "milhão" : "milhões"}`;
+  if (reais >= 1000) return `R$ ${fmt(reais / 1000)} mil`;
+  return `R$ ${fmt(reais)}`;
 }
