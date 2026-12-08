@@ -1,0 +1,78 @@
+.tela {
+  max-width: 720px;
+  margin: 16px auto 48px;
+  background: var(--preto, #0a0a0a);
+  color: var(--claro, #f5f3ee);
+  border-top: 4px solid var(--amarelo, #e7bc21);
+  border-radius: 4px;
+  padding: 40px 32px;
+}
+
+.selo {
+  display: inline-block;
+  margin: 0 0 24px;
+  padding: 6px 12px;
+  border: 1px solid var(--amarelo, #e7bc21);
+  color: var(--amarelo, #e7bc21);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.titulo {
+  margin: 0 0 16px;
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  line-height: 1.1;
+}
+
+.lead {
+  font-size: 1.2rem;
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+
+.texto {
+  line-height: 1.5;
+  margin: 0;
+  opacity: 0.85;
+}
+
+.subtitulo {
+  margin: 32px 0 12px;
+  font-size: 1.1rem;
+  color: var(--amarelo, #e7bc21);
+}
+
+.passos {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 12px;
+  line-height: 1.5;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.acoes :global(.botao:not(.botao-primario)) {
+  color: var(--claro, #f5f3ee);
+  border-color: var(--claro, #f5f3ee);
+  background: transparent;
+}
+
+.assinatura {
+  margin: 32px 0 0;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+@media (max-width: 480px) {
+  .tela {
+    padding: 28px 20px;
+  }
+}

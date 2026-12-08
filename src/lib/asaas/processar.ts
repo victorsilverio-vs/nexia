@@ -225,6 +225,7 @@ export async function processarAviso(aviso: AvisoAsaas, urlEntrar: string): Prom
       cliente.nome,
       `${urlEntrar}?email=${encodeURIComponent(cliente.email)}`,
       parceiro ? "parceiro" : "membro",
+      faixa.ciclo === "lancamento_3m",
     );
     const envio = await enviarEmail(cliente.email, assunto, html);
     await db.from("notificacoes").insert({

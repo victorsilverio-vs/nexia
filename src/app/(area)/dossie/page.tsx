@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ResumoDossie } from "@/components/dossie/resumo";
 import estilosDossie from "@/components/dossie/dossie.module.css";
 import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
@@ -8,14 +9,15 @@ import { linkAgendamento } from "@/lib/site";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "../paginas.module.css";
 import { AssistenteDossie } from "./assistente";
+import { BotaoConversa, CandidaturaHub } from "./conversa";
 
 export const metadata: Metadata = { title: "Dossiê" };
 // O envio dispara o rascunho da IA em segundo plano (after()); dá tempo para ele terminar.
 export const maxDuration = 300;
 
-export default async function PaginaDossie({ searchParams }: { searchParams: Promise<{ secao?: string }> }) {
+export default async function PaginaDossie({ searchParams }: { searchParams: Promise<{ secao?: string; como?: string }> }) {
   const usuario = await exigirUsuarioComTermo(PAPEIS_DE_MEMBRO);
-  const { secao } = await searchParams;
+  const { secao, como } = await searchParams;
   const supabase = await criarClienteServidor();
   const dossie = await carregarDossie(supabase, usuario.id);
 
@@ -28,26 +30,48 @@ export default async function PaginaDossie({ searchParams }: { searchParams: Pro
     );
   }
 
+  // Conversa com o Victor: uma por membro; some depois que ele abre a agenda.
+  const agenda = dossie.conversaAgendadaEm ? null : linkAgendamento();
+
   if (dossie.status === "enviado") {
-    const agenda = linkAgendamento();
     return (
       <>
         <h1 className={estilos.titulo}>Dossiê enviado</h1>
         <section className={`cartao ${estilosDossie.enviadoCartao}`}>
           <p>
-            Recebemos seu dossiê em {formatarData(dossie.enviadoEm)}. O próximo passo é a reunião inicial com o Victor,
-            em que montamos juntos o seu plano de ação.
+            Recebemos seu dossiê em {formatarData(dossie.enviadoEm)}. É dele que sai o seu plano de ação nas 7 etapas, e você
+            recebe um e-mail quando ele estiver pronto.
           </p>
-          {agenda ? (
-            <a href={agenda} target="_blank" rel="noreferrer" className="botao botao-primario">
-              Agendar reunião com o Victor
-            </a>
-          ) : (
-            <p className={estilosDossie.ajuda}>A equipe NEXIA vai falar com você para agendar a reunião.</p>
-          )}
+          {agenda ? <BotaoConversa agenda={agenda} /> : null}
         </section>
         <h2 className={estilosDossie.subtitulo}>Suas respostas</h2>
         <ResumoDossie respostas={dossie.respostas} />
+      </>
+    );
+  }
+
+  // Candidato a parceiro do Hub: a conversa com o Victor é a entrevista; o dossiê de membro fica opcional.
+  if (dossie.candidaturaHubEm && como !== "membro") {
+    return (
+      <>
+        <h1 className={estilos.titulo}>Candidatura ao Hub de Negócios</h1>
+        <section className={`cartao ${estilosDossie.enviadoCartao}`}>
+          <p>
+            Recebemos sua candidatura em {formatarData(dossie.candidaturaHubEm)}. O próximo passo é uma conversa com o Victor para
+            entender o seu trabalho e como ele pode servir aos membros.
+          </p>
+          {agenda ? (
+            <BotaoConversa agenda={agenda} />
+          ) : (
+            <p className={estilosDossie.ajuda}>
+              Agenda aberta em {formatarData(dossie.conversaAgendadaEm)}. Se precisar remarcar, use o link do e-mail de
+              confirmação; se não conseguiu concluir o agendamento, fale com a equipe NEXIA.
+            </p>
+          )}
+          <p className={estilosDossie.ajuda}>
+            Também vai desenvolver um empreendimento seu? <Link href="/dossie?como=membro">Preencher o dossiê de membro</Link>.
+          </p>
+        </section>
       </>
     );
   }
@@ -58,12 +82,15 @@ export default async function PaginaDossie({ searchParams }: { searchParams: Pro
   ) as Partial<Record<TipoConsentimento, { aceito: boolean; opcao: string | null }>>;
 
   return (
-    <AssistenteDossie
-      membroId={usuario.id}
-      respostasIniciais={dossie.respostas}
-      consentimentosIniciais={iniciais}
-      secaoInicial={secao}
-      devolvido={Boolean(dossie.devolvidoEm)}
-    />
+    <>
+      {dossie.candidaturaHubEm ? null : <CandidaturaHub />}
+      <AssistenteDossie
+        membroId={usuario.id}
+        respostasIniciais={dossie.respostas}
+        consentimentosIniciais={iniciais}
+        secaoInicial={secao}
+        devolvido={Boolean(dossie.devolvidoEm)}
+      />
+    </>
   );
 }

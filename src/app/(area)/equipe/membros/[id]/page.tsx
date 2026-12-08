@@ -202,6 +202,16 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
                     ? "Ainda não começou"
                     : `Em preenchimento · ${progresso(dossie.respostas)}% · última alteração ${formatarData(dossie.atualizadoEm)}`}
               </p>
+              {dossie.candidaturaHubEm ? (
+                <p className={estilosEquipe.detalhe}>
+                  <strong>Candidato a parceiro do Hub de Negócios</strong> desde{" "}
+                  {formatarData(dossie.candidaturaHubEm).slice(0, 10)}
+                </p>
+              ) : null}
+              <p className={estilosEquipe.detalhe}>
+                Conversa com o Victor:{" "}
+                {dossie.conversaAgendadaEm ? `agenda aberta em ${formatarData(dossie.conversaAgendadaEm)}` : "não agendada"}
+              </p>
               <h3 className={estilosEquipe.detalhe}>Consentimentos</h3>
               <ul className={estilosEquipe.detalhe}>
                 {(["lgpd", ...TIPOS_CONSENTIMENTO.map((c) => c.tipo)] as const).map((tipo) => {
@@ -227,7 +237,11 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
                   );
                 })}
               </ul>
-              <AcoesMembro membroId={perfil.id} dossieEnviado={dossie.status === "enviado"} />
+              <AcoesMembro
+                membroId={perfil.id}
+                dossieEnviado={dossie.status === "enviado"}
+                podeLiberarConversa={usuario.papel === "admin" && Boolean(dossie.conversaAgendadaEm)}
+              />
               {usuario.papel === "admin" ? (
                 <p className={estilosEquipe.detalhe}>
                   <Link href={`/mesa/planejamentos/${perfil.id}/dossie`}>Editar dossiê com o membro</Link>
