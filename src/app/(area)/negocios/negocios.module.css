@@ -204,3 +204,28 @@
   gap: 6px 14px;
   align-items: center;
 }
+
+fieldset.campo {
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+fieldset.campo legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+
+.escolhaTipo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-weight: 400;
+}
+
+.escolhaTipo label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}

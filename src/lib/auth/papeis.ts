@@ -111,11 +111,12 @@ const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean; soComAc
   { href: "/equipe/acordos", rotulo: "Acordos" },
   { href: "/equipe/assinaturas", rotulo: "Assinaturas" },
   { href: "/equipe/execucao", rotulo: "Confirmar itens" },
-  { href: "/mesa", rotulo: "Mesa do Victor" },
   { href: "/mesa/planejamentos", rotulo: "Planejamentos" },
   { href: "/mesa/board", rotulo: "Board" },
   { href: "/mesa/casos", rotulo: "Casos da Live" },
   { href: "/mesa/encontros", rotulo: "Encontros" },
+  // Por último, a pedido do Victor.
+  { href: "/mesa", rotulo: "Mesa do Victor" },
 ];
 
 /**
