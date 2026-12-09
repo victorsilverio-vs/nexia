@@ -213,3 +213,14 @@ export async function salvarCondicaoPromocional(
   revalidatePath(`/equipe/parceiros/${membroId}`);
   return { ok: true, mensagem: condicao ? "Condição salva. Entra no termo quando a pessoa aceitar." : "Condição removida." };
 }
+
+/** O membro abriu a agenda e não concluiu: o admin libera o botão de novo. */
+export async function liberarNovaConversa(membroId: string): Promise<ResultadoSimples> {
+  const usuario = await exigirEquipe();
+  if (!usuario || usuario.papel !== "admin") return { ok: false, erro: SEM_PERMISSAO };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("liberar_nova_conversa", { alvo: membroId });
+  if (error) return { ok: false, erro: "Não conseguimos liberar agora." };
+  revalidatePath(`/equipe/membros/${membroId}`);
+  return { ok: true, mensagem: "Agenda liberada: o membro volta a ver o botão." };
+}

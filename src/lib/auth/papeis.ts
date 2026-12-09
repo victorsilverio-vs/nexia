@@ -45,6 +45,8 @@ const AREAS_RESTRITAS: { prefixo: string; papeis: readonly Papel[] }[] = [
   { prefixo: "/biblioteca", papeis: ["admin", "equipe", "membro"] },
   // Conhecimento: vídeos de conteúdo por etapa, para membros, equipe e admin.
   { prefixo: "/conhecimento", papeis: ["admin", "equipe", "membro"] },
+  // Boas-vindas depois do aceite do termo (equipe e admin veem como prévia).
+  { prefixo: "/bem-vindo", papeis: ["admin", "equipe", "membro"] },
   // Perfil do Hub de Parceiros: só o próprio parceiro edita.
   { prefixo: "/perfil", papeis: ["parceiro"] },
   // Acordos comerciais da própria pessoa (a equipe usa /equipe/acordos).

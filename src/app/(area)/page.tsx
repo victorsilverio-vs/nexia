@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ROTULO_PLANO } from "@/lib/auth/papeis";
 import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { carregarDossie, formatarData } from "@/lib/dossie/carregar";
+import { BotaoConversa } from "./dossie/conversa";
 import { dossieVazio, progresso } from "@/lib/dossie/validacao";
 import { progresso as progressoPlano } from "@/lib/execucao/regras";
 import { detalharItens } from "@/lib/execucao/servidor";
@@ -134,16 +135,24 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             <h2>Seu dossiê</h2>
             {dossie?.status === "enviado" ? (
               <>
-                <p>Enviado em {formatarData(dossie.enviadoEm).slice(0, 10)}. Próximo passo: a reunião inicial com o Victor.</p>
-                {agenda ? (
-                  <a href={agenda} target="_blank" rel="noreferrer" className="botao botao-primario">
-                    Agendar reunião
-                  </a>
+                <p>
+                  Enviado em {formatarData(dossie.enviadoEm).slice(0, 10)}. Próximo passo: o seu plano de ação. Você recebe um
+                  e-mail quando ele estiver pronto.
+                </p>
+                {agenda && !dossie.conversaAgendadaEm ? (
+                  <BotaoConversa agenda={agenda} />
                 ) : (
                   <Link href="/dossie" className="botao">
                     Ver respostas
                   </Link>
                 )}
+              </>
+            ) : dossie?.candidaturaHubEm ? (
+              <>
+                <p>Sua candidatura ao Hub de Negócios foi registrada. O próximo passo é a conversa com o Victor.</p>
+                <Link href="/dossie" className="botao botao-primario">
+                  Ver candidatura
+                </Link>
               </>
             ) : dossie && !dossieVazio(dossie.respostas) ? (
               <>

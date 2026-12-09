@@ -45,6 +45,7 @@ export function emailPagamentoConfirmado(
   nome: string,
   urlEntrar: string,
   perfil: "membro" | "parceiro" = "membro",
+  fundador = false,
 ): { assunto: string; html: string } {
   const primeiroNome = escapar(nome.trim().split(/\s+/)[0] ?? "");
   const parceiro = perfil === "parceiro";
@@ -56,11 +57,13 @@ export function emailPagamentoConfirmado(
       primeiroNome
         ? `${primeiroNome}, bem-vindo ${parceiro ? "ao Hub de Parceiros" : "à NEXIA"}`
         : `Bem-vindo ${parceiro ? "ao Hub de Parceiros" : "à NEXIA"}`,
-      `<p style="margin:0 0 12px;line-height:1.5">Recebemos o seu pagamento e o seu acesso à plataforma está liberado.</p>
+      `<p style="margin:0 0 12px;line-height:1.5">Recebemos o seu pagamento e o seu acesso à plataforma está liberado.${
+        fundador ? " <strong>Você faz parte da turma fundadora da NEXIA.</strong>" : ""
+      }</p>
        <p style="margin:0 0 12px;line-height:1.5">${
          parceiro
            ? "O primeiro passo é aceitar o Termo de Parceria e preencher o seu perfil: é ele que os membros veem no Hub."
-           : "O primeiro passo é preencher o seu dossiê: é a partir dele que montamos o seu plano de ação na reunião com o Victor."
+           : "O primeiro passo é preencher o seu dossiê: é a partir dele que sai o seu plano de ação, revisado e aprovado pelo Victor."
        }</p>
        <p style="margin:0;line-height:1.5">Para entrar, use este mesmo e-mail. Não tem senha: a cada acesso enviamos um link.</p>`,
       { texto: "Entrar na NEXIA", url: urlEntrar },

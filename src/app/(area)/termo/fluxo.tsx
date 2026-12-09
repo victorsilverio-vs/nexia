@@ -194,7 +194,7 @@ function LeituraEAceite({
         aceitaTermo,
       });
       if (r.ok) {
-        router.push(parceria ? "/perfil" : "/dossie");
+        router.push(parceria ? "/perfil" : "/bem-vindo");
         router.refresh();
       } else setMensagem({ ok: false, texto: r.erro });
     });

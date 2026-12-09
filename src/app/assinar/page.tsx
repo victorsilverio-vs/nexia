@@ -37,10 +37,19 @@ function quando(fim: Date, agora: Date): string {
 }
 
 const RECEBE = [
-  { titulo: "Diagnóstico e plano com Victor", texto: "Reunião individual de entrada e plano de ação personalizado nas 7 etapas." },
+  {
+    titulo: "Diagnóstico e plano com Victor",
+    texto: "Plano de ação personalizado nas 7 etapas, a partir do seu dossiê, revisado e aprovado pelo Victor.",
+  },
   { titulo: "Acompanhamento coletivo", texto: "Board quinzenal de acompanhamento e live semanal com estudos de caso." },
-  { titulo: "Ferramentas", texto: "Estudo de mercado, viabilidade com 27 cenários e business plan, com números do motor de cálculo da VS." },
-  { titulo: "Hub de parceiros e conexões", texto: "Profissionais e membros do ecossistema, apresentados quando o seu projeto precisa deles." },
+  {
+    titulo: "Ferramentas",
+    texto: "Estudo de mercado, viabilidade com 27 cenários e business plan, com números do motor de cálculo da VS.",
+  },
+  {
+    titulo: "Hub de parceiros e conexões",
+    texto: "Profissionais e membros do ecossistema, apresentados quando o seu projeto precisa deles.",
+  },
 ];
 
 /** Admin e equipe podem ver a página como ela estará numa data: /assinar?previa=2026-12-09T21:00:00-03:00 */
@@ -59,11 +68,7 @@ export default async function PaginaAssinar({ searchParams }: { searchParams: Pr
   const oferta = ofertaVigente(agora);
   if (!oferta) {
     if (dataPrevia) {
-      return (
-        <p className={estilos.faixaPrevia}>
-          Prévia: nessa data, quem abre /assinar vai direto para o grupo do WhatsApp.
-        </p>
-      );
+      return <p className={estilos.faixaPrevia}>Prévia: nessa data, quem abre /assinar vai direto para o grupo do WhatsApp.</p>;
     }
     redirect(faixaVigente(agora).destino);
   }
@@ -93,7 +98,9 @@ export default async function PaginaAssinar({ searchParams }: { searchParams: Pr
         <section className={estilos.hero}>
           <div className={`${estilos.wrap} ${estilos.heroGrade}`}>
             <div>
-              <p className={estilos.olho}>{lancamento ? `Condição de lançamento · ${desconto}% de desconto` : "Assinatura NEXIA"}</p>
+              <p className={estilos.olho}>
+                {lancamento ? `Condição de lançamento · ${desconto}% de desconto` : "Assinatura NEXIA"}
+              </p>
               <h1>Você não precisa incorporar sozinho.</h1>
               <p className={estilos.sub}>
                 A NEXIA é a plataforma de assessoria em desenvolvimento imobiliário do Ecossistema VS, com olhar de sócio, do

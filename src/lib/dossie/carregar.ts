@@ -9,12 +9,16 @@ export type DossieCarregado = {
   enviadoEm: string | null;
   devolvidoEm: string | null;
   atualizadoEm: string;
+  /** Quando o membro abriu a agenda da conversa com o Victor (uma por membro). */
+  conversaAgendadaEm: string | null;
+  /** Quando o membro se candidatou a parceiro do Hub de Negócios. */
+  candidaturaHubEm: string | null;
 };
 
 export async function carregarDossie(supabase: SupabaseClient, membroId: string): Promise<DossieCarregado | null> {
   const { data } = await supabase
     .from("dossies")
-    .select("respostas, status, enviado_em, devolvido_em, atualizado_em")
+    .select("respostas, status, enviado_em, devolvido_em, atualizado_em, conversa_agendada_em, candidatura_hub_em")
     .eq("membro_id", membroId)
     .maybeSingle();
   if (!data) return null;
@@ -24,6 +28,8 @@ export async function carregarDossie(supabase: SupabaseClient, membroId: string)
     enviadoEm: data.enviado_em,
     devolvidoEm: data.devolvido_em,
     atualizadoEm: data.atualizado_em,
+    conversaAgendadaEm: data.conversa_agendada_em ?? null,
+    candidaturaHubEm: data.candidatura_hub_em ?? null,
   };
 }
 

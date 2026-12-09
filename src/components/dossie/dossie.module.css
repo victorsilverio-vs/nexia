@@ -385,3 +385,22 @@
   border-radius: var(--raio-cartao);
   line-height: 1.5;
 }
+
+.candidatura {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 24px;
+}
+
+.candidatura h2 {
+  font-size: 1.05rem;
+  margin: 0 0 4px;
+}
+
+.candidatura p {
+  margin: 0;
+  max-width: 60ch;
+}

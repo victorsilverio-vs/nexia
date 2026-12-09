@@ -76,11 +76,7 @@ export async function enviarDossie(): Promise<ResultadoAcao> {
   if (usuario.papel === "parceiro") return { ok: false, erro: "O dossiê é dos membros. Parceiros preenchem o perfil do Hub." };
 
   const supabase = await criarClienteServidor();
-  const { data: dossie } = await supabase
-    .from("dossies")
-    .select("respostas, status")
-    .eq("membro_id", usuario.id)
-    .maybeSingle();
+  const { data: dossie } = await supabase.from("dossies").select("respostas, status").eq("membro_id", usuario.id).maybeSingle();
 
   if (!dossie) return { ok: false, erro: "Dossiê não encontrado." };
   if (dossie.status !== "rascunho") return { ok: false, erro: ERRO_TRAVADO };
@@ -90,7 +86,8 @@ export async function enviarDossie(): Promise<ResultadoAcao> {
 
   const { error } = await supabase.rpc("enviar_dossie");
   if (error) {
-    if (error.message.includes("LGPD")) return { ok: false, erro: "Para enviar, aceite o Termo de Adesão e a Política de Privacidade." };
+    if (error.message.includes("LGPD"))
+      return { ok: false, erro: "Para enviar, aceite o Termo de Adesão e a Política de Privacidade." };
     return { ok: false, erro: "Não conseguimos enviar agora. Tente de novo em instantes." };
   }
 
@@ -104,5 +101,30 @@ export async function enviarDossie(): Promise<ResultadoAcao> {
 
   revalidatePath("/dossie");
   revalidatePath("/");
+  return { ok: true };
+}
+
+/** Registra que o membro abriu a agenda da conversa com o Victor. É uma por membro: o botão some depois. */
+export async function registrarConversa(): Promise<ResultadoAcao> {
+  const usuario = await obterUsuarioAtual();
+  if (!usuario || usuario.papel !== "membro") return { ok: false, erro: "Sem permissão." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("registrar_conversa_agendada");
+  if (error) return { ok: false, erro: "Não conseguimos registrar agora." };
+  revalidatePath("/dossie");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+/** O membro quer ser parceiro do Hub de Negócios: registra a candidatura (a conversa com o Victor é a entrevista). */
+export async function candidatarAoHub(): Promise<ResultadoAcao> {
+  const usuario = await obterUsuarioAtual();
+  if (!usuario || usuario.papel !== "membro") return { ok: false, erro: "Sem permissão." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("candidatar_ao_hub");
+  if (error) return { ok: false, erro: "Não conseguimos registrar agora. Tente de novo em instantes." };
+  revalidatePath("/dossie");
+  revalidatePath("/");
+  revalidatePath("/equipe");
   return { ok: true };
 }
