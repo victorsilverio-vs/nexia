@@ -22,16 +22,24 @@ describe("Hub de Parceiros", () => {
 
   const criarPerfil = (quem: string, extra = "") =>
     b.comoUsuario(quem, (db) =>
-      db.query(`insert into public.parceiros (perfil_id, nome_publico, servicos${extra ? ", visivel" : ""}) values ($1, 'Crédito Já', '{credito}'${extra})`, [quem]),
+      db.query(
+        `insert into public.parceiros (perfil_id, nome_publico, servicos${extra ? ", visivel" : ""}) values ($1, 'Crédito Já', '{credito}'${extra})`,
+        [quem],
+      ),
     );
-  const lista = (quem: string) => b.comoUsuario(quem, (db) => db.query<{ perfil_id: string }>("select perfil_id from public.parceiros"));
+  const lista = (quem: string) =>
+    b.comoUsuario(quem, (db) => db.query<{ perfil_id: string }>("select perfil_id from public.parceiros"));
 
   it("parceiro cria e edita o próprio perfil; membro não cria perfil de parceiro", async () => {
     await criarPerfil(paulo);
-    await b.comoUsuario(paulo, (db) => db.query("update public.parceiros set descricao = 'Funding para incorporação' where perfil_id = $1", [paulo]));
+    await b.comoUsuario(paulo, (db) =>
+      db.query("update public.parceiros set descricao = 'Funding para incorporação' where perfil_id = $1", [paulo]),
+    );
     await expect(criarPerfil(ana)).rejects.toThrow(/row-level security/);
     // Outro parceiro não mexe no perfil do Paulo.
-    const r = await b.comoUsuario(rita, (db) => db.query("update public.parceiros set descricao = 'x' where perfil_id = $1", [paulo]));
+    const r = await b.comoUsuario(rita, (db) =>
+      db.query("update public.parceiros set descricao = 'x' where perfil_id = $1", [paulo]),
+    );
     expect(r.affectedRows ?? 0).toBe(0);
   });
 
@@ -58,8 +66,12 @@ describe("Hub de Parceiros", () => {
   });
 
   it("parceiro não vê dossiês nem dados de outras pessoas", async () => {
-    expect((await b.comoServico((db) => db.query("select * from public.dossies where membro_id = $1", [ana]))).rows).toHaveLength(1);
-    expect((await b.comoUsuario(paulo, (db) => db.query("select * from public.dossies where membro_id <> $1", [paulo]))).rows).toHaveLength(0);
+    expect((await b.comoServico((db) => db.query("select * from public.dossies where membro_id = $1", [ana]))).rows).toHaveLength(
+      1,
+    );
+    expect(
+      (await b.comoUsuario(paulo, (db) => db.query("select * from public.dossies where membro_id <> $1", [paulo]))).rows,
+    ).toHaveLength(0);
     expect((await b.comoUsuario(paulo, (db) => db.query("select * from public.perfis"))).rows).toHaveLength(1);
     expect((await b.comoUsuario(paulo, (db) => db.query("select public.eh_parceiro() as p"))).rows[0]).toEqual({ p: true });
     expect((await b.comoUsuario(ana, (db) => db.query("select public.eh_parceiro() as p"))).rows[0]).toEqual({ p: false });

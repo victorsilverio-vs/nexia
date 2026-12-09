@@ -77,10 +77,10 @@ describe("empreendimentos e participações", () => {
   it("equipe altera dados e inclui participante", async () => {
     await b.comoUsuario(equipe, async (db) => {
       await db.query("update public.empreendimentos set etapa_atual = 2 where id = $1", [empAna]);
-      await db.query("insert into public.participacoes (membro_id, empreendimento_id, papel, percentual) values ($1, $2, 'parceiro_projeto', 10)", [
-        carla,
-        empAna,
-      ]);
+      await db.query(
+        "insert into public.participacoes (membro_id, empreendimento_id, papel, percentual) values ($1, $2, 'parceiro_projeto', 10)",
+        [carla, empAna],
+      );
     });
     expect((await b.comoUsuario(carla, (db) => db.query("select id from public.empreendimentos"))).rows).toHaveLength(1);
   });

@@ -35,12 +35,15 @@ export type Negocio = {
   proposta_status: "pendente" | "aceita" | "recusada" | null;
   proposta_comentario: string | null;
   visto_prestador_em: string | null;
+  cliente_membro_id: string | null;
+  cliente_aceite: "pendente" | "aceito" | "recusado" | null;
 };
 
 const COLUNAS =
   "id, prestador_id, indicador_id, indicador_informado, registrado_por, indicado_em, cliente_nome, cliente_contato, servico, descricao, " +
   "status, status_em, motivo_perda, valor_fechado, fechado_em, comprovante, percentual_manual, percentual_taxa, parte_indicador_pct, conferido_em, criado_em, " +
-  "reuniao_em, previsao_recebimento, recorrente, percentual_proposto, motivo_proposta, proposta_status, proposta_comentario, visto_prestador_em";
+  "reuniao_em, previsao_recebimento, recorrente, percentual_proposto, motivo_proposta, proposta_status, proposta_comentario, visto_prestador_em, " +
+  "cliente_membro_id, cliente_aceite";
 
 const numero = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
@@ -117,6 +120,30 @@ export async function pessoasParaEquipe(supabase: SupabaseClient): Promise<{ id:
   return (perfis ?? [])
     .map((p) => ({ id: p.id, nome: `${publico.get(p.id) || p.nome || "Sem nome"} (${p.papel})` }))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+/** Membros que podem ser indicados como cliente (só nomes). Chamar com o cliente de serviço. */
+export async function membrosParaCliente(servico: SupabaseClient, excluir: string): Promise<{ id: string; nome: string }[]> {
+  const { data } = await servico.from("perfis").select("id, nome").eq("papel", "membro").neq("id", excluir);
+  return ((data ?? []) as { id: string; nome: string | null }[])
+    .filter((p) => p.nome?.trim())
+    .map((p) => ({ id: p.id, nome: p.nome!.trim() }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+export type IndicacaoComoCliente = {
+  id: string;
+  servico: string;
+  indicado_em: string;
+  aceite: "pendente" | "aceito" | "recusado";
+  indicador: string;
+  prestador: string;
+};
+
+/** Indicações em que a pessoa é o cliente (só o essencial; nada de valores). */
+export async function indicacoesComoCliente(supabase: SupabaseClient): Promise<IndicacaoComoCliente[]> {
+  const { data } = await supabase.rpc("indicacoes_como_cliente");
+  return (data ?? []) as IndicacaoComoCliente[];
 }
 
 export type RecebimentoLinha = { id: string; negocio_id: string; valor: number; recebido_em: string };

@@ -49,7 +49,9 @@ describe("limpeza das respostas", () => {
   });
 
   it("formação e profissão: lista, com texto só para Outra", () => {
-    expect(limparSecao("pessoa", { formacao_area: "arquitetura", formacao_outra: "x", profissao_area: "nao_existe" }, MEMBRO)).toEqual({
+    expect(
+      limparSecao("pessoa", { formacao_area: "arquitetura", formacao_outra: "x", profissao_area: "nao_existe" }, MEMBRO),
+    ).toEqual({
       formacao_area: "arquitetura",
     });
     expect(limparSecao("pessoa", { profissao_area: "outra", profissao_outra: "Topógrafo" }, MEMBRO)).toEqual({
@@ -59,14 +61,21 @@ describe("limpeza das respostas", () => {
   });
 
   it("corta textos longos", () => {
-    const r = limparSecao("pessoa", { formacao_area: "outra", formacao_outra: "a".repeat(1000) }, MEMBRO) as Record<string, string>;
+    const r = limparSecao("pessoa", { formacao_area: "outra", formacao_outra: "a".repeat(1000) }, MEMBRO) as Record<
+      string,
+      string
+    >;
     expect(r.formacao_outra).toHaveLength(300);
   });
 
   it("descarta resposta de pergunta escondida pela condição", () => {
     const r = limparSecao("pessoa", { tem_empresa: false, empresa_nome: "Antiga Ltda" }, MEMBRO);
     expect(r).toEqual({ tem_empresa: false });
-    const r2 = limparSecao("pessoa", { tem_empresa: true, empresa_nome: "Nova Ltda", empresa_cnpj: "12.345.678/0001-90" }, MEMBRO);
+    const r2 = limparSecao(
+      "pessoa",
+      { tem_empresa: true, empresa_nome: "Nova Ltda", empresa_cnpj: "12.345.678/0001-90" },
+      MEMBRO,
+    );
     expect(r2).toEqual({ tem_empresa: true, empresa_nome: "Nova Ltda", empresa_cnpj: "12345678000190" });
   });
 

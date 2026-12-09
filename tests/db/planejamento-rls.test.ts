@@ -45,28 +45,38 @@ describe("planejamento estratégico", () => {
     await expect(publicar(lola)).rejects.toThrow(/row-level security/);
     await expect(publicar(ana)).rejects.toThrow(/row-level security/);
     await publicar(admin);
-    const daAna = await b.comoUsuario(ana, (db) => db.query<{ conteudo: { missao: string } }>("select conteudo from public.planejamentos_versoes"));
+    const daAna = await b.comoUsuario(ana, (db) =>
+      db.query<{ conteudo: { missao: string } }>("select conteudo from public.planejamentos_versoes"),
+    );
     expect(daAna.rows[0].conteudo.missao).toBe("aprovada");
     expect((await b.comoUsuario(bruno, (db) => db.query("select * from public.planejamentos_versoes"))).rows).toHaveLength(0);
   });
 
   it("versão publicada não muda depois", async () => {
     await publicar(admin);
-    const r = await b.comoUsuario(admin, (db) => db.query("update public.planejamentos_versoes set conteudo = '{}'").catch((e) => e));
+    const r = await b.comoUsuario(admin, (db) =>
+      db.query("update public.planejamentos_versoes set conteudo = '{}'").catch((e) => e),
+    );
     expect(String(r)).toMatch(/permission denied/);
   });
 
   it("equipe lê o rascunho mas não edita; admin edita e fica registrado", async () => {
     expect((await b.comoUsuario(lola, (db) => db.query("select id from public.planejamentos"))).rows).toHaveLength(1);
-    const r = await b.comoUsuario(lola, (db) => db.query("update public.planejamentos set conteudo = '{}' where id = $1", [plano]));
+    const r = await b.comoUsuario(lola, (db) =>
+      db.query("update public.planejamentos set conteudo = '{}' where id = $1", [plano]),
+    );
     expect(r.affectedRows).toBe(0);
-    await b.comoUsuario(admin, (db) => db.query(`update public.planejamentos set conteudo = '{"missao":"editada"}' where id = $1`, [plano]));
+    await b.comoUsuario(admin, (db) =>
+      db.query(`update public.planejamentos set conteudo = '{"missao":"editada"}' where id = $1`, [plano]),
+    );
     const { rows } = await b.db.query<{ atualizado_por: string }>("select atualizado_por from public.planejamentos");
     expect(rows[0].atualizado_por).toBe(admin);
   });
 
   it("orientações para a IA: só o admin", async () => {
-    await b.comoUsuario(admin, (db) => db.query("insert into public.configuracoes (chave, valor) values ('orientacoes_planejamento', 'x')"));
+    await b.comoUsuario(admin, (db) =>
+      db.query("insert into public.configuracoes (chave, valor) values ('orientacoes_planejamento', 'x')"),
+    );
     expect((await b.comoUsuario(lola, (db) => db.query("select * from public.configuracoes"))).rows).toHaveLength(0);
     await expect(
       b.comoUsuario(lola, (db) => db.query("insert into public.configuracoes (chave, valor) values ('y', 'z')")),

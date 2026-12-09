@@ -52,7 +52,9 @@ describe("negócios como CRM compartilhado", () => {
   const fechar = () => mudar(paulo, "status = 'fechado', valor_fechado = 100000, fechado_em = current_date");
   const receber = (quem = paulo, data = "current_date") =>
     b.comoUsuario(quem, (db) =>
-      db.query(`insert into public.negocios_recebimentos (negocio_id, valor, recebido_em) values ($1, 30000, ${data})`, [negocio]),
+      db.query(`insert into public.negocios_recebimentos (negocio_id, valor, recebido_em) values ($1, 30000, ${data})`, [
+        negocio,
+      ]),
     );
 
   it("indicação chega como novidade; só o prestador apaga a marca ao abrir", async () => {

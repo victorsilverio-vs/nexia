@@ -7,6 +7,10 @@ const txt = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : "");
 
 export function textoEvento(tipo: string, d: Record<string, unknown>): string {
   switch (tipo) {
+    case "cliente_aceitou":
+      return "O membro indicado aceitou o contato";
+    case "cliente_recusou":
+      return "O membro indicado preferiu não ser contatado agora";
     case "registrado":
       return "Indicação registrada";
     case "status": {

@@ -5,7 +5,7 @@ import { meuAcesso } from "@/lib/assinatura/servidor";
 import { Marca } from "@/components/marca";
 import { menuPara, ROTULO_PAPEL } from "@/lib/auth/papeis";
 import { exigirUsuario } from "@/lib/auth/sessao";
-import { contarIndicacoesNovas } from "@/lib/negocios/servidor";
+import { contarIndicacoesNovas, indicacoesComoCliente } from "@/lib/negocios/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "./area.module.css";
 
@@ -26,7 +26,10 @@ export default async function LayoutArea({ children }: { children: React.ReactNo
       // Indicações recebidas e ainda não abertas (o admin recebe as feitas para a VS).
       contarIndicacoesNovas(supabase, usuario.id),
     ]);
-    novos = indicacoes;
+    // Membro indicado como cliente e ainda sem responder também conta como novidade.
+    const aResponder =
+      usuario.papel === "membro" ? (await indicacoesComoCliente(supabase)).filter((x) => x.aceite === "pendente").length : 0;
+    novos = indicacoes + aResponder;
     cupula = Boolean(data);
     acordos = Boolean(count);
   }

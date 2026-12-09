@@ -179,6 +179,16 @@ export default async function PaginaNegocio({ params }: { params: Promise<{ id: 
           A comissão venceu em {dataBR(comissao?.venceEm)}. Pague por Pix e anexe o comprovante abaixo.
         </p>
       ) : null}
+      {x.cliente_aceite === "pendente" ? (
+        <p className={estilos.aviso}>
+          O cliente é membro da NEXIA e ainda não aceitou o contato.{" "}
+          {prestador
+            ? "Assim que ele aceitar, o contato aparece aqui e você é avisado por e-mail."
+            : "Ele recebeu um aviso por e-mail."}
+        </p>
+      ) : x.cliente_aceite === "recusado" ? (
+        <p className={estilos.aviso}>O membro indicado preferiu não ser contatado agora.</p>
+      ) : null}
       {pendenteProposta && prestador ? (
         <p className={estilos.aviso}>Seu pedido de comissão diferenciada está com o Victor. O Pix libera depois da decisão.</p>
       ) : null}
@@ -208,7 +218,10 @@ export default async function PaginaNegocio({ params }: { params: Promise<{ id: 
           <dt>Data da indicação</dt>
           <dd>{dataBR(x.indicado_em)}</dd>
           <dt>Contato do cliente</dt>
-          <dd>{x.cliente_contato || "—"}</dd>
+          <dd>
+            {x.cliente_aceite === "pendente" ? "Aguardando o aceite do membro" : x.cliente_contato || "—"}
+            {x.cliente_membro_id ? " (membro da NEXIA)" : ""}
+          </dd>
           {x.reuniao_em && x.status === "reuniao_marcada" ? (
             <>
               <dt>Reunião</dt>
@@ -272,7 +285,7 @@ export default async function PaginaNegocio({ params }: { params: Promise<{ id: 
         </dl>
       </section>
 
-      {podeEditar && (prestador || equipe) ? (
+      {podeEditar && (prestador || equipe) && (x.cliente_aceite !== "pendente" || equipe) ? (
         <FormularioAndamento
           id={x.id}
           status={x.status}

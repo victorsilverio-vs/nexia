@@ -60,9 +60,7 @@ describe("dossiê: criação, edição, envio e devolução", () => {
 
   it("membro não muda status por UPDATE direto", async () => {
     await expect(
-      b.comoUsuario(membroA, (db) =>
-        db.query(`update public.dossies set status = 'enviado' where membro_id = $1`, [membroA]),
-      ),
+      b.comoUsuario(membroA, (db) => db.query(`update public.dossies set status = 'enviado' where membro_id = $1`, [membroA])),
     ).rejects.toThrow(/permission denied/);
   });
 
@@ -79,9 +77,7 @@ describe("dossiê: criação, edição, envio e devolução", () => {
 
   it("recusa de LGPD posterior ao aceite também bloqueia o envio", async () => {
     await aceitarLgpd(membroA);
-    await b.comoUsuario(membroA, (db) =>
-      db.query("insert into public.consentimentos (tipo, aceito) values ('lgpd', false)"),
-    );
+    await b.comoUsuario(membroA, (db) => db.query("insert into public.consentimentos (tipo, aceito) values ('lgpd', false)"));
     await expect(b.comoUsuario(membroA, (db) => db.query("select public.enviar_dossie()"))).rejects.toThrow(/LGPD/);
   });
 
@@ -96,18 +92,16 @@ describe("dossiê: criação, edição, envio e devolução", () => {
       db.query(`update public.dossies set respostas = '{"x":1}' where membro_id = $1`, [membroA]),
     );
     expect(r.affectedRows).toBe(0);
-    await expect(b.comoUsuario(membroA, (db) => db.query("select public.enviar_dossie()"))).rejects.toThrow(
-      /já enviado/,
-    );
+    await expect(b.comoUsuario(membroA, (db) => db.query("select public.enviar_dossie()"))).rejects.toThrow(/já enviado/);
   });
 
   it("membro não devolve o próprio dossiê; equipe devolve", async () => {
     await aceitarLgpd(membroA);
     await b.comoUsuario(membroA, (db) => db.query("select public.enviar_dossie()"));
 
-    await expect(
-      b.comoUsuario(membroA, (db) => db.query("select public.devolver_dossie($1)", [membroA])),
-    ).rejects.toThrow(/só equipe ou admin/);
+    await expect(b.comoUsuario(membroA, (db) => db.query("select public.devolver_dossie($1)", [membroA]))).rejects.toThrow(
+      /só equipe ou admin/,
+    );
 
     await b.comoUsuario(equipe, (db) => db.query("select public.devolver_dossie($1)", [membroA]));
     expect((await dossieDe(membroA)).status).toBe("rascunho");
@@ -126,9 +120,7 @@ describe("consentimentos", () => {
   });
 
   it("registra com data e dono automáticos", async () => {
-    await b.comoUsuario(membroA, (db) =>
-      db.query("insert into public.consentimentos (tipo, aceito) values ('conexoes', true)"),
-    );
+    await b.comoUsuario(membroA, (db) => db.query("insert into public.consentimentos (tipo, aceito) values ('conexoes', true)"));
     const { rows } = await b.db.query<{ membro_id: string; data: string }>("select * from public.consentimentos");
     expect(rows[0].membro_id).toBe(membroA);
     expect(rows[0].data).toBeTruthy();
@@ -148,21 +140,17 @@ describe("consentimentos", () => {
   });
 
   it("histórico não se altera nem se apaga", async () => {
-    await b.comoUsuario(membroA, (db) =>
-      db.query("insert into public.consentimentos (tipo, aceito) values ('lgpd', true)"),
+    await b.comoUsuario(membroA, (db) => db.query("insert into public.consentimentos (tipo, aceito) values ('lgpd', true)"));
+    await expect(b.comoUsuario(membroA, (db) => db.query("update public.consentimentos set aceito = false"))).rejects.toThrow(
+      /permission denied/,
     );
-    await expect(
-      b.comoUsuario(membroA, (db) => db.query("update public.consentimentos set aceito = false")),
-    ).rejects.toThrow(/permission denied/);
     await expect(b.comoUsuario(membroA, (db) => db.query("delete from public.consentimentos"))).rejects.toThrow(
       /permission denied/,
     );
   });
 
   it("membro não lê consentimentos de outro", async () => {
-    await b.comoUsuario(membroB, (db) =>
-      db.query("insert into public.consentimentos (tipo, aceito) values ('lgpd', true)"),
-    );
+    await b.comoUsuario(membroB, (db) => db.query("insert into public.consentimentos (tipo, aceito) values ('lgpd', true)"));
     const { rows } = await b.comoUsuario(membroA, (db) => db.query("select * from public.consentimentos"));
     expect(rows).toHaveLength(0);
   });
@@ -197,9 +185,7 @@ describe("anexos do dossiê (storage)", () => {
   let equipe: string;
 
   const enviarArquivo = (quem: string, caminho: string) =>
-    b.comoUsuario(quem, (db) =>
-      db.query("insert into storage.objects (bucket_id, name) values ('dossie', $1)", [caminho]),
-    );
+    b.comoUsuario(quem, (db) => db.query("insert into storage.objects (bucket_id, name) values ('dossie', $1)", [caminho]));
 
   beforeEach(async () => {
     b = await criarBanco();
@@ -215,9 +201,7 @@ describe("anexos do dossiê (storage)", () => {
   });
 
   it("depois de enviar o dossiê, não sobe mais anexos", async () => {
-    await b.comoUsuario(membroA, (db) =>
-      db.query("insert into public.consentimentos (tipo, aceito) values ('lgpd', true)"),
-    );
+    await b.comoUsuario(membroA, (db) => db.query("insert into public.consentimentos (tipo, aceito) values ('lgpd', true)"));
     await b.comoUsuario(membroA, (db) => db.query("select public.enviar_dossie()"));
     await expect(enviarArquivo(membroA, `${membroA}/tarde.jpg`)).rejects.toThrow(/row-level security/);
   });

@@ -18,7 +18,9 @@ describe("salas dos encontros e Cúpula", () => {
   });
 
   const tipos = async (quem: string) =>
-    (await b.comoUsuario(quem, (db) => db.query<{ tipo: string }>("select tipo from public.salas_encontro order by ordem"))).rows.map((r) => r.tipo);
+    (
+      await b.comoUsuario(quem, (db) => db.query<{ tipo: string }>("select tipo from public.salas_encontro order by ordem"))
+    ).rows.map((r) => r.tipo);
 
   it("Conselho só aparece para a Cúpula, equipe e admin", async () => {
     expect(await tipos(ana)).toEqual(["live", "board"]);
@@ -30,16 +32,22 @@ describe("salas dos encontros e Cúpula", () => {
   });
 
   it("só o admin inclui na Cúpula e altera as salas", async () => {
-    await expect(b.comoUsuario(lola, (db) => db.query("insert into public.membros_cupula (perfil_id) values ($1)", [ana]))).rejects.toThrow(
-      /row-level security/,
+    await expect(
+      b.comoUsuario(lola, (db) => db.query("insert into public.membros_cupula (perfil_id) values ($1)", [ana])),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      b.comoUsuario(ana, (db) => db.query("insert into public.membros_cupula (perfil_id) values ($1)", [ana])),
+    ).rejects.toThrow(/row-level security/);
+    const pelaLola = await b.comoUsuario(lola, (db) =>
+      db.query("update public.salas_encontro set link = 'https://x.zoom.us/j/1' returning tipo"),
     );
-    await expect(b.comoUsuario(ana, (db) => db.query("insert into public.membros_cupula (perfil_id) values ($1)", [ana]))).rejects.toThrow(
-      /row-level security/,
-    );
-    const pelaLola = await b.comoUsuario(lola, (db) => db.query("update public.salas_encontro set link = 'https://x.zoom.us/j/1' returning tipo"));
     expect(pelaLola.rows).toHaveLength(0);
-    await b.comoUsuario(admin, (db) => db.query("update public.salas_encontro set link = 'https://us06web.zoom.us/j/1' where tipo = 'live'"));
-    const r = await b.comoUsuario(ana, (db) => db.query<{ link: string }>("select link from public.salas_encontro where tipo = 'live'"));
+    await b.comoUsuario(admin, (db) =>
+      db.query("update public.salas_encontro set link = 'https://us06web.zoom.us/j/1' where tipo = 'live'"),
+    );
+    const r = await b.comoUsuario(ana, (db) =>
+      db.query<{ link: string }>("select link from public.salas_encontro where tipo = 'live'"),
+    );
     expect(r.rows[0].link).toBe("https://us06web.zoom.us/j/1");
     await expect(
       b.comoUsuario(admin, (db) => db.query("update public.salas_encontro set link = 'javascript:alert(1)' where tipo = 'live'")),

@@ -2,7 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { calcularComissao, faseDoNegocio, ROTULO_FASE, type Fase } from "@/lib/negocios/comissao";
 import { ROTULO_STATUS_NEGOCIO, STATUS_ABERTOS, dataBR, hojeEmBrasilia, moeda, parado } from "@/lib/negocios/regras";
-import { listarNegocios, nomesDePessoas, pagosDe, perfilVS, recebimentosDe, type Negocio } from "@/lib/negocios/servidor";
+import {
+  indicacoesComoCliente,
+  listarNegocios,
+  nomesDePessoas,
+  pagosDe,
+  perfilVS,
+  recebimentosDe,
+  type Negocio,
+} from "@/lib/negocios/servidor";
+import { RespostaCliente } from "./resposta-cliente";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { CartaoChavePix } from "@/components/pix/chave-pix";
@@ -78,6 +87,7 @@ function Item({ x, nomes, papelNaLinha, agora, fase, novo }: PropsItem) {
         </span>
         <span className={n.selos}>
           {novo ? <span className={`etiqueta ${n.novo}`}>Nova</span> : null}
+          {x.cliente_aceite === "pendente" ? <span className="etiqueta">Aguardando o aceite do cliente</span> : null}
           <span className="etiqueta">{ROTULO_STATUS_NEGOCIO[x.status]}</span>
           {x.status === "fechado" ? (
             <span className={`etiqueta ${fase === "comissao_atrasada" ? n.alerta : fase === "comissao_paga" ? n.ok : ""}`}>
@@ -182,6 +192,7 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
   }
 
   const recebidos = lista.filter((x) => x.prestador_id === usuario.id);
+  const paraVoce = usuario.papel === "membro" ? await indicacoesComoCliente(supabase) : [];
   const indicados = lista.filter((x) => x.prestador_id !== usuario.id);
   const parados = recebidos.filter((x) => parado(x.status, x.status_em, agora)).length;
 
@@ -189,18 +200,42 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
     <>
       <h1 className={estilos.titulo}>Negócios</h1>
       <p className={n.intro}>
-        Registre aqui toda indicação que fizer e todo cliente que chegar a você pela NEXIA. A data do registro garante a origem do
-        negócio. Quem atende informa cada passo; quando o cliente paga, a comissão vence em 3 dias úteis e quem indicou recebe a
-        parte dele por Pix.
+        Quem indica registra a indicação aqui, e quem vai atender recebe na hora. A data do registro garante a origem do negócio.
+        Quem atende informa cada passo; quando o cliente paga, a comissão vence em 3 dias úteis e quem indicou recebe a parte dele
+        por Pix.
       </p>
       <div className={n.acoes}>
         <Link className="botao botao-primario" href="/negocios/novo?tipo=indiquei">
           Indicar um cliente
         </Link>
-        <Link className="botao" href="/negocios/novo?tipo=recebi">
-          Registrar cliente que recebi
-        </Link>
       </div>
+      {paraVoce.length ? (
+        <section className={n.secao} id="para-voce">
+          <h2>Indicações para você</h2>
+          <p className={n.intro}>Alguém da NEXIA indicou você para um parceiro. Seu contato só vai depois que você aceitar.</p>
+          <ul className={n.lista}>
+            {paraVoce.map((x) => (
+              <li key={x.id} className={n.cartao}>
+                <strong style={{ display: "block" }}>
+                  {x.servico} com {x.prestador}
+                </strong>
+                <span className={n.detalhe}>
+                  Indicado por {x.indicador} em {dataBR(x.indicado_em)}
+                </span>
+                {x.aceite === "pendente" ? (
+                  <RespostaCliente id={x.id} prestador={x.prestador} />
+                ) : (
+                  <p className={n.detalhe}>
+                    {x.aceite === "aceito"
+                      ? "Você aceitou: quem vai atender já tem o seu contato."
+                      : "Você recusou esta indicação."}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <CartaoChavePix atual={chave} />
       {parados ? (
         <p className={estilos.aviso}>
@@ -210,7 +245,7 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
       ) : null}
 
       <section className={n.secao}>
-        <h2>Clientes que recebi</h2>
+        <h2>Indicações que recebi</h2>
         {recebidos.length ? (
           <ul className={n.lista}>
             {recebidos.map((x) => (
@@ -226,7 +261,7 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
             ))}
           </ul>
         ) : (
-          <p className={estilos.vazio}>Nenhum cliente registrado ainda.</p>
+          <p className={estilos.vazio}>Nenhuma indicação recebida ainda.</p>
         )}
       </section>
 

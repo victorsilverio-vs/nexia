@@ -26,13 +26,19 @@ describe("próxima ocorrência (horário de Brasília)", () => {
     expect(proximaOcorrencia(board, em("2026-12-03T12:00:00Z"))?.toISOString()).toBe("2026-12-07T18:00:00.000Z");
     expect(proximaOcorrencia(board, em("2026-12-08T12:00:00Z"))?.toISOString()).toBe("2026-12-21T18:00:00.000Z");
     // Referência no passado distante, e referência que não cai numa segunda (arredonda para a semana mais próxima).
-    expect(proximaOcorrencia({ ...board, referencia: "2026-11-09" }, em("2026-12-08T12:00:00Z"))?.toISOString()).toBe("2026-12-21T18:00:00.000Z");
-    expect(proximaOcorrencia({ ...board, referencia: "2026-12-08" }, em("2026-12-03T12:00:00Z"))?.toISOString()).toBe("2026-12-07T18:00:00.000Z");
+    expect(proximaOcorrencia({ ...board, referencia: "2026-11-09" }, em("2026-12-08T12:00:00Z"))?.toISOString()).toBe(
+      "2026-12-21T18:00:00.000Z",
+    );
+    expect(proximaOcorrencia({ ...board, referencia: "2026-12-08" }, em("2026-12-03T12:00:00Z"))?.toISOString()).toBe(
+      "2026-12-07T18:00:00.000Z",
+    );
   });
 
   it("incompleta não calcula", () => {
     expect(proximaOcorrencia({ ...live, hora: null }, em("2026-12-03T12:00:00Z"))).toBeNull();
-    expect(proximaOcorrencia({ diaSemana: 1, hora: "15:00", aCadaSemanas: 2, referencia: null }, em("2026-12-03T12:00:00Z"))).toBeNull();
+    expect(
+      proximaOcorrencia({ diaSemana: 1, hora: "15:00", aCadaSemanas: 2, referencia: null }, em("2026-12-03T12:00:00Z")),
+    ).toBeNull();
   });
 
   it("descreve em português", () => {

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { obterUsuarioAtual } from "@/lib/auth/sessao";
 import { enviarEmail } from "@/lib/email/enviar";
-import { emailDecisaoComissao, emailIndicacaoRecebida } from "@/lib/email/modelos";
+import { emailDecisaoComissao, emailIndicacaoRecebida, emailIndicadoComoCliente } from "@/lib/email/modelos";
 import { origemPublica } from "@/lib/lembretes/rodar";
 import { hojeEmBrasilia, lerAndamento, lerNovoNegocio, lerValor } from "@/lib/negocios/regras";
 import { contatoDe, perfilVS } from "@/lib/negocios/servidor";
@@ -62,35 +62,44 @@ async function avisarPrestador(prestadorId: string, negocioId: string, cliente: 
   }
 }
 
+/** Avisa o membro indicado como cliente: pede o aceite (indicação de outro membro) ou só informa (indicação da VS). */
+async function avisarMembroCliente(membroId: string, negocioId: string, indicador: string, servico: string, pedeAceite: boolean) {
+  try {
+    const c = await contatoDe(membroId);
+    if (c) {
+      const m = emailIndicadoComoCliente(c.nome, indicador, servico, pedeAceite, `${origemPublica()}/negocios#para-voce`);
+      await enviarEmail(c.email, m.assunto, m.html);
+    }
+  } catch {
+    console.error("[negocios] falha ao avisar o membro indicado");
+  }
+}
+
 /**
- * Registro novo. `recebi`: o prestador registra a negociação que veio pela NEXIA.
- * `indiquei`: membro ou parceiro aponta um prestador da plataforma. `equipe`: equipe/admin registra qualquer um.
+ * Registro novo, sempre por quem indica: `indiquei` (membro ou parceiro aponta um prestador da plataforma)
+ * ou `equipe` (equipe/admin registra qualquer um). O prestador não registra o que recebeu, para não duplicar.
  */
-export async function registrarNegocio(
-  tipo: "recebi" | "indiquei" | "equipe",
-  _a: Resultado | null,
-  fd: FormData,
-): Promise<Resultado> {
+export async function registrarNegocio(tipo: "indiquei" | "equipe", _a: Resultado | null, fd: FormData): Promise<Resultado> {
   const usuario = await obterUsuarioAtual();
   if (!usuario) return { ok: false, erro: "Sua sessão expirou. Entre de novo." };
   const equipe = ehEquipe(usuario.papel);
   if (tipo === "equipe" ? !equipe : usuario.papel !== "membro" && usuario.papel !== "parceiro") {
     return { ok: false, erro: "Você não tem permissão para isso." };
   }
-  const r = lerNovoNegocio(fd, tipo === "recebi" ? "recebi" : "indiquei");
+  const r = lerNovoNegocio(fd);
   if (!r.ok) return r;
   const d = r.dados;
+  if (d.clienteMembroId === usuario.id)
+    return { ok: false, erro: "Você não pode indicar a si mesmo.", erros: { cliente_membro: "Escolha outro membro." } };
 
   const linha: Record<string, unknown> = {
     cliente_nome: d.clienteNome,
     cliente_contato: d.clienteContato || null,
     servico: d.servico,
     descricao: d.descricao || null,
+    cliente_membro_id: d.clienteMembroId,
   };
-  if (tipo === "recebi") {
-    linha.prestador_id = usuario.id;
-    linha.indicador_informado = d.indicadorInformado;
-  } else if (tipo === "indiquei") {
+  if (tipo === "indiquei") {
     if (!ID.test(d.prestadorId ?? ""))
       return { ok: false, erro: "Escolha para quem é a indicação.", erros: { prestador: "Escolha." } };
     linha.prestador_id = d.prestadorId;
@@ -112,15 +121,33 @@ export async function registrarNegocio(
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.from("negocios").insert(linha).select("id").single();
   if (error) {
+    if (error.message?.includes("não é membro") || error.message?.includes("não pode ser quem indica")) {
+      return {
+        ok: false,
+        erro: "Esse membro não pode ser o cliente desta indicação.",
+        erros: { cliente_membro: "Escolha outro." },
+      };
+    }
     if (error.message?.includes("row-level security")) {
       return { ok: false, erro: "Esse prestador não pode receber indicações pela plataforma agora. Fale com a equipe." };
     }
     return erroDoBanco(error);
   }
-  if (linha.prestador_id !== usuario.id) await avisarPrestador(String(linha.prestador_id), data.id, d.clienteNome, d.servico);
+  const { data: criado } = await supabase.from("negocios").select("cliente_nome, cliente_aceite").eq("id", data.id).single();
+  const nomeCliente = criado?.cliente_nome ?? d.clienteNome;
+  if (linha.prestador_id !== usuario.id) await avisarPrestador(String(linha.prestador_id), data.id, nomeCliente, d.servico);
+  if (d.clienteMembroId) {
+    await avisarMembroCliente(
+      d.clienteMembroId,
+      data.id,
+      usuario.nome || "Um membro da NEXIA",
+      d.servico,
+      criado?.cliente_aceite === "pendente",
+    );
+  }
   // Indicação para a VS: também cai na Mesa do Victor.
   if (tipo === "indiquei" && linha.prestador_id === (await perfilVS(supabase))) {
-    await abrirPendencia(data.id, usuario.id, "indicacao_vs", `Indicação para a VS: ${d.clienteNome} · ${d.servico}`);
+    await abrirPendencia(data.id, usuario.id, "indicacao_vs", `Indicação para a VS: ${nomeCliente} · ${d.servico}`);
   }
   revalidatePath("/negocios");
   return { ok: true, id: data.id };
@@ -313,4 +340,35 @@ export async function marcarVisto(id: string): Promise<void> {
   if (!usuario || !ID.test(id)) return;
   const supabase = await criarClienteServidor();
   await supabase.rpc("marcar_negocio_visto", { p_negocio: id });
+}
+
+/** O membro indicado como cliente aceita (o contato vai para quem atende) ou recusa. */
+export async function responderComoCliente(id: string, aceitar: boolean): Promise<Resultado> {
+  const usuario = await obterUsuarioAtual();
+  if (!usuario || !ID.test(id)) return { ok: false, erro: "Indicação não encontrada." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("responder_indicacao_como_cliente", { p_negocio: id, p_aceitar: aceitar });
+  if (error)
+    return {
+      ok: false,
+      erro: error.message?.includes("já respondeu")
+        ? "Você já respondeu a esta indicação."
+        : "Não deu para registrar agora. Tente de novo.",
+    };
+  if (aceitar && servicoConfigurado()) {
+    // Avisa quem atende que o contato foi liberado (o membro não enxerga o negócio inteiro; o servidor busca).
+    try {
+      const { data: n } = await criarClienteServico()
+        .from("negocios")
+        .select("prestador_id, cliente_nome, servico")
+        .eq("id", id)
+        .single();
+      if (n) await avisarPrestador(n.prestador_id, id, `${n.cliente_nome} (aceitou o contato)`, n.servico);
+    } catch {
+      console.error("[negocios] falha ao avisar o prestador do aceite");
+    }
+  }
+  revalidatePath("/negocios");
+  revalidatePath("/");
+  return { ok: true };
 }

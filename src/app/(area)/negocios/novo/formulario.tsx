@@ -10,17 +10,18 @@ import n from "../negocios.module.css";
 export type Pessoa = { id: string; nome: string; tipo?: "membro" | "parceiro" | "vs" };
 
 type Props = {
-  tipo: "recebi" | "indiquei" | "equipe";
+  tipo: "indiquei" | "equipe";
   prestadores: Pessoa[];
   indicadores: Pessoa[];
   sugestoes: string[];
-  /** Nomes de membros e parceiros, para sugerir em "quem indicou" (tipo "recebi"). */
-  nomes: Pessoa[];
+  /** Membros que podem ser o cliente da indicação (só nomes). */
+  membros: Pessoa[];
   prestadorInicial: string;
   hoje: string;
 };
 
-export function FormularioNovo({ tipo, prestadores, indicadores, sugestoes, nomes, prestadorInicial, hoje }: Props) {
+export function FormularioNovo({ tipo, prestadores, indicadores, sugestoes, membros, prestadorInicial, hoje }: Props) {
+  const [cliente, setCliente] = useState<"externo" | "membro" | "">("");
   const [estado, enviar, pendente] = useActionState<Resultado | null, FormData>(registrarNegocio.bind(null, tipo), null);
   const router = useRouter();
   const [para, setPara] = useState<"membro" | "parceiro" | "vs" | "">(
@@ -39,6 +40,32 @@ export function FormularioNovo({ tipo, prestadores, indicadores, sugestoes, nome
 
   return (
     <form action={enviar} className={n.cartao}>
+      <fieldset className={n.campo}>
+        <legend>Quem é o cliente?</legend>
+        <div className={n.escolhaTipo}>
+          {(["externo", "membro"] as const).map((t) => (
+            <label key={t}>
+              <input type="radio" name="cliente_tipo" value={t} checked={cliente === t} onChange={() => setCliente(t)} required />
+              {t === "externo" ? "Uma pessoa ou empresa de fora" : "Um membro da NEXIA"}
+            </label>
+          ))}
+        </div>
+        {cliente === "membro" ? (
+          <span className={n.dica}>
+            {tipo === "equipe"
+              ? "Indicação da VS: o contato do membro vai direto para quem vai atender."
+              : "O membro recebe um aviso e aceita antes de o contato dele ir para quem vai atender."}
+          </span>
+        ) : null}
+      </fieldset>
+      {cliente === "membro" ? (
+        <label className={n.campo}>
+          Qual membro?
+          <BuscaPessoa name="cliente_membro" opcoes={membros} modo="id" required />
+          {erro("cliente_membro")}
+        </label>
+      ) : null}
+
       {tipo === "indiquei" ? (
         <>
           <fieldset className={n.campo}>
@@ -106,16 +133,20 @@ export function FormularioNovo({ tipo, prestadores, indicadores, sugestoes, nome
         </>
       ) : null}
 
-      <label className={n.campo}>
-        Cliente (nome da pessoa ou empresa)
-        <input name="cliente_nome" maxLength={200} required />
-        {erro("cliente_nome")}
-      </label>
-      <label className={n.campo}>
-        Contato do cliente
-        <span className={n.dica}>WhatsApp ou e-mail. Fica visível só para o prestador, quem indicou e a equipe.</span>
-        <input name="cliente_contato" maxLength={200} />
-      </label>
+      {cliente !== "membro" ? (
+        <>
+          <label className={n.campo}>
+            Cliente (nome da pessoa ou empresa)
+            <input name="cliente_nome" maxLength={200} required />
+            {erro("cliente_nome")}
+          </label>
+          <label className={n.campo}>
+            Contato do cliente
+            <span className={n.dica}>WhatsApp ou e-mail. Fica visível só para o prestador, quem indicou e a equipe.</span>
+            <input name="cliente_contato" maxLength={200} />
+          </label>
+        </>
+      ) : null}
       <label className={n.campo}>
         Serviço
         {tipo !== "indiquei" && listaServicos.length ? (
@@ -131,15 +162,6 @@ export function FormularioNovo({ tipo, prestadores, indicadores, sugestoes, nome
         ) : null}
         {erro("servico")}
       </label>
-
-      {tipo === "recebi" ? (
-        <label className={n.campo}>
-          Quem indicou o cliente?
-          <span className={n.dica}>Nome do membro ou parceiro, ou “equipe NEXIA”, “live de quarta”… A equipe confere.</span>
-          <BuscaPessoa name="indicador_informado" opcoes={nomes} modo="texto" required />
-          {erro("indicador_informado")}
-        </label>
-      ) : null}
 
       <label className={n.campo}>
         Observações (opcional)

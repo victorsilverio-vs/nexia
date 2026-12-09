@@ -11,10 +11,10 @@ describe("servidor com a chave secreta", () => {
     const admin = await b.criarUsuario("contato@ecossistemavs.com.br");
     const membro = await b.criarUsuario("ana@exemplo.com");
     await b.comoServico((db) =>
-      db.query(
-        "update public.perfis set plano_assinatura = 'advisor', convidado_em = now(), convidado_por = $1 where id = $2",
-        [admin, membro],
-      ),
+      db.query("update public.perfis set plano_assinatura = 'advisor', convidado_em = now(), convidado_por = $1 where id = $2", [
+        admin,
+        membro,
+      ]),
     );
     const { rows } = await b.db.query<{ plano_assinatura: string; convidado_por: string }>(
       "select plano_assinatura, convidado_por from public.perfis where id = $1",
@@ -27,7 +27,9 @@ describe("servidor com a chave secreta", () => {
     const b = await criarBanco();
     const membro = await b.criarUsuario("ana@exemplo.com");
     await b.comoServico(async (db) => {
-      await db.query("insert into public.notificacoes (destinatario_id, gatilho, enviada_em) values ($1, 'convite', now())", [membro]);
+      await db.query("insert into public.notificacoes (destinatario_id, gatilho, enviada_em) values ($1, 'convite', now())", [
+        membro,
+      ]);
       await db.query("select * from public.perfis");
       await db.query("select * from public.dossies");
       await db.query("select * from public.consentimentos");
