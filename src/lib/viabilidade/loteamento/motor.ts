@@ -1,6 +1,6 @@
 /**
  * Motor de viabilidade de loteamento — port fiel de `referencia/prototipo-viabilidade-loteamento.html`
- * (réplica da planilha EVF-LOT-03 do Ecossistema VS). Horizonte de 300 meses, 27 cenários (venda × custo × preço).
+ * (réplica da planilha EVF-LOT do Ecossistema VS, v2 de dez/2026: aprovação, INCC, tabela corrigida, juros por plano e gestão financeira). Horizonte de 300 meses, 27 cenários (venda × custo × preço).
  * NÃO altere a lógica sem atualizar o protótipo: tests/viabilidade/loteamento-motor.test.ts compara os dois.
  */
 
@@ -107,7 +107,15 @@ type Opcao<K extends keyof typeof OPCOES> = (typeof OPCOES)[K][number];
 export type CampoOpcao = keyof typeof OPCOES;
 
 export type LinhaLote = { nome: string; etapa: number; qtd: number; area: number; agio: number };
-export type Plano = { nome: string; pct: number; entrada: number; n: number; desconto?: number };
+export type Plano = {
+  nome: string;
+  pct: number;
+  entrada: number;
+  n: number;
+  desconto?: number;
+  /** Juros próprios do plano (taxa mensal); ausente = juros geral. */
+  juros?: number;
+};
 
 /** Premissas do loteamento (mesmas chaves do protótipo). Percentuais como fração (0,08 = 8%). */
 export type EstudoLoteamento = {
@@ -153,6 +161,13 @@ export type EstudoLoteamento = {
   invLotes: number;
   invDesc: number;
   aporteIncorpPre: number;
+  /** v2: meses de aprovação antes do lançamento, INCC da obra, correção da tabela, ágios das etapas 2 e 3, gestão financeira. */
+  aprovMeses: number;
+  incc: number;
+  ptab: number;
+  agioE2: number;
+  agioE3: number;
+  gestao: number;
   scpJuros: number;
   scpCarencia: number;
   scpLimite: number;
@@ -273,6 +288,12 @@ export function vazio(): EstudoLoteamento {
     invLotes: 0,
     invDesc: 0.25,
     aporteIncorpPre: 1,
+    aprovMeses: 0,
+    incc: 0,
+    ptab: 0,
+    agioE2: 0,
+    agioE3: 0,
+    gestao: 0,
     scpJuros: 0.02,
     scpCarencia: 24,
     scpLimite: 1500000,
@@ -577,8 +598,11 @@ function orcamento(P: Preparado, A: Areas, lotesTot: number) {
 export type Orcamento = ReturnType<typeof orcamento>;
 
 function planos(P: EstudoLoteamento) {
-  const jm = Math.pow(1 + num(P.juros), 1 / 12) - 1;
+  const jmG = Math.pow(1 + num(P.juros), 1 / 12) - 1;
   return (P.planos || []).map((pl) => {
+    const proprio = pl.juros != null && isFinite(pl.juros);
+    const jm = proprio ? Number(pl.juros) : jmG;
+    const jy = proprio ? Math.pow(1 + jm, 12) - 1 : num(P.juros);
     const n = num(pl.n);
     const sist = P.sistema;
     let a = 0;
@@ -590,7 +614,7 @@ function planos(P: EstudoLoteamento) {
         b = jm / n;
       } else a = 1 / n;
     }
-    const fator = sist === "Progressiva" ? (1 + num(P.ipca)) * (1 + num(P.juros)) : 1 + num(P.ipca);
+    const fator = sist === "Progressiva" ? (1 + num(P.ipca)) * (1 + jy) : 1 + num(P.ipca);
     return { ...pl, a, b, fator };
   });
 }
@@ -696,9 +720,11 @@ function mirr(cf: number[], fr: number, rr: number): number | null {
 
 function prepare(P: EstudoLoteamento) {
   const pl = planos(P);
-  const entregaE1 = num(P.mesesAteObra) + num(P.durObra);
+  const aprov = Math.max(0, Math.round(num(P.aprovMeses)));
+  const entregaE1 = aprov + num(P.mesesAteObra) + num(P.durObra);
   return {
     ...P,
+    aprov,
     terrFinPct_eff: P.terrModalidade === "Permuta financeira" ? num(P.terrFinPct) : 0,
     terrFisPct_eff: P.terrModalidade === "Permuta física" ? num(P.terrFisPct) : 0,
     entregaE1,
@@ -723,7 +749,8 @@ export function build(P0: EstudoLoteamento) {
   const I = num(P.intervalo);
   const share = [num(P.infraE1), num(P.infraE2), num(P.infraE3)];
   // calendários
-  const cal = { mkt: [0], adm: [0], obra: [0], man: [0] };
+  const cal = { mkt: [0], adm: [0], obra: [0], man: [0], incc: [1], tab: [1] };
+  const agio = [0, num(P.agioE2), num(P.agioE3)];
   const T = Tunit;
   for (let t = 1; t <= H; t++) {
     let mk = 0;
@@ -731,14 +758,14 @@ export function build(P0: EstudoLoteamento) {
     let mn = 0;
     for (let e = 1; e <= 3; e++) {
       if (e > N) continue;
-      const off = (e - 1) * I;
+      const off = P.aprov + (e - 1) * I;
       const g = (T.etapas[e - 1].G + (e === 1 ? T.E30 : 0)) / Math.max(1, T.E31);
       mk +=
         g *
         (num(P.pctMktLanc) * (t === off + 1 ? 1 : 0) + ((1 - num(P.pctMktLanc)) / 12) * (t >= off + 2 && t <= off + 13 ? 1 : 0));
       const m = t - off - num(P.mesesAteObra);
       if (m >= 1 && m <= num(P.durObra)) ob += share[e - 1] * (obraCv[Math.max(1, m)] || 0);
-      const ent = off + P.entregaE1;
+      const ent = (e - 1) * I + P.entregaE1;
       const tv = Math.max(1, num(P.mesesTVO));
       if (t > ent && t <= ent + tv) mn += share[e - 1] / tv;
     }
@@ -746,6 +773,8 @@ export function build(P0: EstudoLoteamento) {
     cal.adm.push(t <= P.entregaUlt ? 1 / P.entregaUlt : 0);
     cal.obra.push(ob);
     cal.man.push(mn);
+    cal.incc.push(Math.pow(1 + num(P.incc), t / 12));
+    cal.tab.push(Math.pow(1 + num(P.ptab), (t - 1) / 12));
   }
   // receitas por cenário de venda (por R$/m² equivalente)
   const rec = [0, 1, 2].map((s) => {
@@ -756,7 +785,7 @@ export function build(P0: EstudoLoteamento) {
       for (let t = 1; t <= H; t++) {
         let v = 0;
         if (e <= N) {
-          const k = t - (e - 1) * I;
+          const k = t - P.aprov - (e - 1) * I;
           const c1 = k < 1 ? 0 : k > 60 ? 1 : cv.cum[Math.max(1, k) - 1];
           const lib = (e - 1) * I + P.entregaE1 + num(P.mesesTVO);
           const c2 =
@@ -777,10 +806,10 @@ export function build(P0: EstudoLoteamento) {
       let b = 0;
       for (let e = 0; e < 3; e++) {
         const d = cum[e][t] - cum[e][t - 1];
-        a += d * T.etapas[e].G;
+        a += d * T.etapas[e].G * (1 + agio[e]);
         b += d * T.etapas[e].F;
       }
-      m2.push(a);
+      m2.push(a * cal.tab[t]);
       lots.push(b);
     }
     const ent = m2.map((v) => v * P.fatorEntrada);
@@ -805,7 +834,8 @@ export function build(P0: EstudoLoteamento) {
       cart[t] = parc[t + 1] + cart[t + 1];
     }
     cart[H] = 0;
-    return { cv, cum, m2, lots, ent, parc, parcC, vp, cart };
+    const vgv = m2.reduce((x, y) => x + y, 0) + T.E30;
+    return { cv, cum, m2, lots, ent, parc, parcC, vp, cart, vgv };
   });
   return { P, A, T: Tunit, O, cal, rec, obraCv };
 }
@@ -819,6 +849,7 @@ export function preObra(P: Preparado, O: Orcamento) {
 }
 
 export type LinhaFluxo = {
+  gest: number;
   t: number;
   vendasR: number;
   lotes: number;
@@ -867,15 +898,18 @@ function scenario(B: Base, s: number, ci: number, pi: number, keep: boolean) {
   const c30 = num(P.inad);
   const defer = P.diferirTerr === "Sim";
   const rows: LinhaFluxo[] = [];
-  let Q = -pre;
+  const ap = num(P.aporteIncorpPre);
+  const nA = Math.max(1, P.aprov);
+  let Q = -pre * ap;
   let Vp = 0;
   let AAp = 0;
   let AGp = 0;
-  const AB = [-pre * num(P.aporteIncorpPre)];
+  const AB = [-pre * ap];
   const AE = [-num(P.avaliacao) + (P.terrModalidade === "Compra" ? num(P.compraValor) : 0)];
   const Qs = [Q];
   const Rs = [Math.max(0, -Q)];
   const S = {
+    gest: 0,
     vgvNom: 0,
     capX: 0,
     scp: 0,
@@ -896,7 +930,7 @@ function scenario(B: Base, s: number, ci: number, pi: number, keep: boolean) {
   for (let t = 1; t <= H; t++) {
     const Bv = mult * R.ent[t];
     const Cv = mult * R.parc[t];
-    const Dv = t === 1 ? (num(P.invLotes) > 0 ? 1 : 0) * T.E30 * mult * (1 - num(P.invDesc)) : 0;
+    const Dv = t === P.aprov + 1 ? (num(P.invLotes) > 0 ? 1 : 0) * T.E30 * mult * (1 - num(P.invDesc)) : 0;
     const Ev = Bv + Cv + Dv;
     const ced = P.cessaoAtiva && t > num(P.cessaoMes) ? num(P.cessaoPct) * mult * R.parcC[t] : 0;
     const F = (1 - c58) * (Bv + Dv + (Cv - ced) * (1 - c30));
@@ -904,13 +938,14 @@ function scenario(B: Base, s: number, ci: number, pi: number, keep: boolean) {
     const Hh = num(P.impostos) * (F + G);
     const Ii = num(P.cobranca) * (1 - c58) * (Cv - ced) * (1 - c30);
     const J = num(P.comDinheiro) * mult * R.m2[t];
-    const K = num(P.mkt) * (mult * T.E31) * cal.mkt[t];
-    const L = num(P.taxaAdm) * (mult * T.E31) * cal.adm[t];
-    const M = infra * cal.obra[t];
-    const Nn = num(P.manutencao) * infra * cal.man[t];
-    const Oo = t === 1 ? pre * (1 - num(P.aporteIncorpPre)) : 0;
+    const K = num(P.mkt) * (mult * R.vgv) * cal.mkt[t];
+    const L = num(P.taxaAdm) * (mult * R.vgv) * cal.adm[t];
+    const M = infra * cal.obra[t] * cal.incc[t];
+    const Nn = num(P.manutencao) * infra * cal.man[t] * cal.incc[t];
+    const Oo = t >= 1 && t <= nA ? (pre * (1 - ap)) / nA : 0;
+    const Gs = num(P.gestao) * (Bv + Dv + (Cv - ced) * (1 - c30));
     const AD = c58 * (Bv + Dv + Cv * (1 - c30));
-    const Pbase = F + G - Hh - Ii - J - K - L - M - Nn - Oo;
+    const Pbase = F + G - Hh - Ii - J - K - L - M - Nn - Oo - Gs;
     const AH = defer ? (t >= P.entregaUlt ? Math.min(AGp + AD, Math.max(0, AAp + Pbase + AD)) : 0) : AD;
     const Pp = Pbase + (defer ? AD - AH : 0);
     const AG = AGp + AD - AH;
@@ -929,6 +964,7 @@ function scenario(B: Base, s: number, ci: number, pi: number, keep: boolean) {
     const AEv = AH + (t === P.entregaE1 && P.terrModalidade === "Permuta física" ? T.E34 * mult : 0);
     AE.push(AEv);
     const AC = (1 - c58) * ced * (1 - c30);
+    S.gest += Gs;
     S.vgvNom += Ev;
     S.capX += X;
     S.scp += U;
@@ -950,6 +986,7 @@ function scenario(B: Base, s: number, ci: number, pi: number, keep: boolean) {
     if (keep)
       rows.push({
         t,
+        gest: Gs,
         vendasR: mult * R.m2[t],
         lotes: R.lots[t],
         ent: Bv,
@@ -1006,13 +1043,14 @@ function scenario(B: Base, s: number, ci: number, pi: number, keep: boolean) {
   const im = irr(AB);
   const mm = mirr(AB, P.tmaMes, P.tmaMes);
   const ti = irr(AE);
-  const cap = pre * num(P.aporteIncorpPre) + S.capX;
+  const cap = pre * ap + S.capX;
   return {
     s,
     ci,
     pi,
     mult,
-    vgvVista: mult * T.E31,
+    gest: S.gest,
+    vgvVista: mult * R.vgv,
     vgvNom: S.vgvNom,
     cap,
     scp: S.scp,
@@ -1030,7 +1068,7 @@ function scenario(B: Base, s: number, ci: number, pi: number, keep: boolean) {
     pre,
     lucro,
     margem: S.vgvNom ? lucro / S.vgvNom : 0,
-    margemVista: mult * T.E31 ? lucro / (mult * T.E31) : 0,
+    margemVista: mult * R.vgv ? lucro / (mult * R.vgv) : 0,
     retorno: cap ? lucro / cap : null,
     tirM: im,
     tirA: im == null ? null : Math.pow(1 + im, 12) - 1,

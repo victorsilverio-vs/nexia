@@ -49,7 +49,9 @@ export function normalizar(bruto: unknown): EstudoLoteamento {
         entrada: numero(x.entrada, padrao.entrada),
         n: numero(x.n, padrao.n),
       };
-      return i === 0 ? { ...p, desconto: numero(x.desconto, padrao.desconto ?? 0) } : p;
+      if (i === 0) return { ...p, desconto: numero(x.desconto, padrao.desconto ?? 0) };
+      // Juros próprios do plano (v2): só quando informado; ausente = juros geral.
+      return typeof x.juros === "number" && isFinite(x.juros) ? { ...p, juros: x.juros } : p;
     });
   }
   for (const campo of ["precoInf", "qtdInf"] as const) {
@@ -82,6 +84,8 @@ export function listaHumana(itens: string[]): string {
   return itens.join(", ").replace(/, ([^,]*)$/, " e $1");
 }
 
+const num0 = (v: number) => Math.round(v).toLocaleString("pt-BR");
+
 export type Aviso = { sev: "imp" | "obs"; m: string };
 
 /** Avisos que o protótipo mostra espalhados pelas abas, reunidos num lugar só. */
@@ -97,6 +101,12 @@ export function avisos(e: EstudoLoteamento, r: ResultadoLot): Aviso[] {
     L.push({
       sev: "obs",
       m: `No cenário ativo a SCP não é quitada em 300 meses (saldo ${mi(r.active.scpResidual)}); revise preço, velocidade ou funding.`,
+    });
+  // A área vendida na tabela tem que bater com a do quadro de áreas (gleba − APP − áreas comuns − viário).
+  if (r.T.I21 > 0 && r.A.lotes > 0 && Math.abs(r.T.I21 - r.A.lotes) / r.A.lotes > 0.01)
+    L.push({
+      sev: "obs",
+      m: `A tabela de venda soma ${num0(r.T.I21)} m² de lotes, mas o quadro de áreas dá ${num0(r.A.lotes)} m². Confira o viário e as áreas comuns.`,
     });
   const infra = e.infraE1 + (e.etapas >= 2 ? e.infraE2 : 0) + (e.etapas >= 3 ? e.infraE3 : 0);
   if (Math.abs(infra - 1) > 1e-4)
