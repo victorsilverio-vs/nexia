@@ -169,11 +169,11 @@ describe("menu", () => {
       "/equipe/acordos",
       "/equipe/assinaturas",
       "/equipe/execucao",
-      "/mesa",
       "/mesa/planejamentos",
       "/mesa/board",
       "/mesa/casos",
       "/mesa/encontros",
+      "/mesa",
     ]);
   });
 });

@@ -662,3 +662,7 @@
 .semQuebra th {
   white-space: nowrap;
 }
+
+.novoExemplos {
+  margin-top: 8px;
+}
