@@ -45,7 +45,9 @@ export function dossieEmTexto(respostas: Respostas): string {
       partes.push(
         `## ${secao.titulo}\n` +
           (itens.length
-            ? itens.map((item, i) => `### ${secao.rotuloItem} ${i + 1}\n${perguntasEmTexto(secao.perguntas, item).join("\n")}`).join("\n")
+            ? itens
+                .map((item, i) => `### ${secao.rotuloItem} ${i + 1}\n${perguntasEmTexto(secao.perguntas, item).join("\n")}`)
+                .join("\n")
             : "(nenhum)"),
       );
     }

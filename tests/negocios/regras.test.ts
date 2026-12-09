@@ -55,15 +55,48 @@ describe("negócios: regras", () => {
   it("andamento: fechado exige valor e data até hoje; perdido exige motivo", () => {
     const hoje = "2026-12-20";
     const f = lerAndamento(fd({ status: "fechado", servico: "Crédito", valor_fechado: "", fechado_em: "2026-12-21" }), hoje);
-    expect(f.ok === false && Object.keys(f.erros).sort()).toEqual(["fechado_em", "valor_fechado"]);
+    expect(f.ok === false && Object.keys(f.erros).sort()).toEqual(["fechado_em", "previsao_recebimento", "valor_fechado"]);
     const p = lerAndamento(fd({ status: "perdido", servico: "Crédito" }), hoje);
     expect(p.ok === false && p.erros.motivo_perda).toBeTruthy();
     const ok = lerAndamento(
-      fd({ status: "fechado", servico: "Crédito", valor_fechado: "100.000,00", fechado_em: "2026-12-20", motivo_perda: "x" }),
+      fd({
+        status: "fechado",
+        servico: "Crédito",
+        valor_fechado: "100.000,00",
+        fechado_em: "2026-12-20",
+        previsao_recebimento: "2027-01-10",
+        motivo_perda: "x",
+      }),
       hoje,
     );
-    expect(ok.ok && ok.dados).toMatchObject({ valorFechado: 100000, fechadoEm: "2026-12-20", motivoPerda: null });
+    expect(ok.ok && ok.dados).toMatchObject({
+      valorFechado: 100000,
+      fechadoEm: "2026-12-20",
+      previsaoRecebimento: "2027-01-10",
+      recorrente: false,
+      percentualProposto: null,
+      motivoPerda: null,
+    });
     expect(lerAndamento(fd({ status: "xx" }), hoje).ok).toBe(false);
+  });
+
+  it("andamento: comissão diferenciada exige percentual e motivo; mensalidade é marcada", () => {
+    const hoje = "2026-12-20";
+    const base = {
+      status: "fechado",
+      servico: "Contabilidade",
+      valor_fechado: "2.000",
+      fechado_em: hoje,
+      previsao_recebimento: "2027-01-05",
+      recorrente: "sim",
+      diferenciada: "sim",
+    };
+    const sem = lerAndamento(fd(base), hoje);
+    expect(sem.ok === false && Object.keys(sem.erros).sort()).toEqual(["motivo_proposta", "percentual_proposto"]);
+    const ok = lerAndamento(fd({ ...base, percentual_proposto: "8,5%", motivo_proposta: "Cliente grande" }), hoje);
+    expect(ok.ok && ok.dados).toMatchObject({ recorrente: true, percentualProposto: 8.5, motivoProposta: "Cliente grande" });
+    const reuniao = lerAndamento(fd({ status: "reuniao_marcada", servico: "x1", reuniao_em: "2026-12-28" }), hoje);
+    expect(reuniao.ok && reuniao.dados.reuniaoEm).toBe("2026-12-28");
   });
 
   it("datas", () => {

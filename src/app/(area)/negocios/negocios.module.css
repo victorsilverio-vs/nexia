@@ -229,3 +229,83 @@ fieldset.campo legend {
   gap: 8px;
   cursor: pointer;
 }
+
+.marcar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.marcar input {
+  margin-top: 4px;
+}
+
+.previa {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  background: var(--claro);
+  border-left: 3px solid var(--amarelo);
+  border-radius: var(--raio-cartao);
+}
+
+.previa span {
+  color: var(--cinza-700);
+  font-size: 0.9rem;
+}
+
+.destaque {
+  border-color: var(--amarelo);
+  box-shadow: inset 3px 0 0 var(--amarelo);
+}
+
+.linkBotao {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.tempo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tempo li {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 12px;
+  padding-left: 12px;
+  border-left: 2px solid var(--cinza-200);
+}
+
+.tempo time {
+  color: var(--cinza-700);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tempo small {
+  display: block;
+  color: var(--cinza-700);
+}
+
+.novo {
+  background: var(--amarelo);
+  color: var(--preto);
+  border-color: var(--amarelo);
+}
+
+.prazo {
+  font-weight: 600;
+}

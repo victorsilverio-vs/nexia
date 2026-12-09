@@ -61,7 +61,8 @@ export default async function PaginaConselho() {
         </section>
       ) : null}
       <p className={estilosC.aviso}>
-        Informações confidenciais, compartilhadas só com a Cúpula para análise no Conselho. Não repasse nem copie (cláusula 8 do Termo de Adesão).
+        Informações confidenciais, compartilhadas só com a Cúpula para análise no Conselho. Não repasse nem copie (cláusula 8 do
+        Termo de Adesão).
       </p>
       {pauta.length ? (
         <div className={estilosC.lista}>
@@ -84,7 +85,11 @@ export default async function PaginaConselho() {
                   <dt>Área do terreno</dt>
                   <dd>{p.area_terreno ? `${Number(p.area_terreno).toLocaleString("pt-BR")} m²` : "—"}</dd>
                   <dt>Tipologia</dt>
-                  <dd>{p.tipologias?.length ? p.tipologias.map((t) => TIPOLOGIAS.find((o) => o.valor === t)?.rotulo ?? t).join(", ") : "—"}</dd>
+                  <dd>
+                    {p.tipologias?.length
+                      ? p.tipologias.map((t) => TIPOLOGIAS.find((o) => o.valor === t)?.rotulo ?? t).join(", ")
+                      : "—"}
+                  </dd>
                   <dt>Terreno</dt>
                   <dd>{p.situacao_terreno || "—"}</dd>
                   <dt>Etapa</dt>
@@ -100,7 +105,8 @@ export default async function PaginaConselho() {
       )}
       {usuario.papel === "admin" ? (
         <p className={estilosC.meta}>
-          Para incluir um negócio, abra o <Link href="/empreendimentos">empreendimento</Link> e use o quadro &quot;Conselho da Cúpula&quot;.
+          Para incluir um negócio, abra o <Link href="/empreendimentos">empreendimento</Link> e use o quadro &quot;Conselho da
+          Cúpula&quot;.
         </p>
       ) : null}
     </>

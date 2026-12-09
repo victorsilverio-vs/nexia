@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { obterUsuarioAtual } from "@/lib/auth/sessao";
 import { enviarEmail } from "@/lib/email/enviar";
-import { emailIndicacaoRecebida } from "@/lib/email/modelos";
+import { emailDecisaoComissao, emailIndicacaoRecebida } from "@/lib/email/modelos";
 import { origemPublica } from "@/lib/lembretes/rodar";
-import { hojeEmBrasilia, lerAndamento, lerNovoNegocio } from "@/lib/negocios/regras";
-import { contatoDe } from "@/lib/negocios/servidor";
+import { hojeEmBrasilia, lerAndamento, lerNovoNegocio, lerValor } from "@/lib/negocios/regras";
+import { contatoDe, perfilVS } from "@/lib/negocios/servidor";
+import { criarClienteServico, servicoConfigurado } from "@/lib/supabase/servico";
 import { lerPercentual } from "@/lib/acordos/acordo";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
@@ -19,6 +20,33 @@ function erroDoBanco(error: { code?: string; message?: string }): Resultado {
   if (error.code === "42501") return { ok: false, erro: "Você não tem permissão para isso." };
   console.error("[negocios] falha ao gravar", { codigo: error.code });
   return { ok: false, erro: "Não conseguimos gravar. Tente de novo." };
+}
+
+/** Pendência na Mesa do Victor ligada a um negócio (uma aberta por negócio e tipo). */
+async function abrirPendencia(negocioId: string, membroId: string, tipo: "indicacao_vs" | "taxa_diferenciada", titulo: string) {
+  if (!servicoConfigurado()) return;
+  const db = criarClienteServico();
+  const { data: aberta } = await db
+    .from("pendencias")
+    .select("id")
+    .eq("status", "aberta")
+    .eq("detalhes->>negocio_id", negocioId)
+    .eq("detalhes->>tipo", tipo)
+    .limit(1);
+  if (aberta?.length) return;
+  await db
+    .from("pendencias")
+    .insert({ tipo: "solicitacao", membro_id: membroId, titulo, detalhes: { tipo, negocio_id: negocioId } });
+}
+
+async function fecharPendencia(negocioId: string, tipo: "indicacao_vs" | "taxa_diferenciada", resposta: string) {
+  if (!servicoConfigurado()) return;
+  await criarClienteServico()
+    .from("pendencias")
+    .update({ status: "resolvida", resposta, resolvida_em: new Date().toISOString() })
+    .eq("status", "aberta")
+    .eq("detalhes->>negocio_id", negocioId)
+    .eq("detalhes->>tipo", tipo);
 }
 
 /** Avisa o prestador da indicação nova. Falha de e-mail não desfaz o registro. */
@@ -90,6 +118,10 @@ export async function registrarNegocio(
     return erroDoBanco(error);
   }
   if (linha.prestador_id !== usuario.id) await avisarPrestador(String(linha.prestador_id), data.id, d.clienteNome, d.servico);
+  // Indicação para a VS: também cai na Mesa do Victor.
+  if (tipo === "indiquei" && linha.prestador_id === (await perfilVS(supabase))) {
+    await abrirPendencia(data.id, usuario.id, "indicacao_vs", `Indicação para a VS: ${d.clienteNome} · ${d.servico}`);
+  }
   revalidatePath("/negocios");
   return { ok: true, id: data.id };
 }
@@ -102,20 +134,47 @@ export async function atualizarAndamento(id: string, _a: Resultado | null, fd: F
   if (!r.ok) return r;
   const d = r.dados;
   const supabase = await criarClienteServidor();
-  const { data, error } = await supabase
+  const { data: antes } = await supabase
     .from("negocios")
-    .update({
-      status: d.status,
-      servico: d.servico,
-      descricao: d.descricao || null,
-      motivo_perda: d.motivoPerda,
-      valor_fechado: d.valorFechado,
-      fechado_em: d.fechadoEm,
-    })
+    .select("percentual_proposto, motivo_proposta, proposta_status, cliente_nome, prestador_id")
     .eq("id", id)
-    .select("id");
-  if (error) return erroDoBanco(error);
+    .maybeSingle();
+  const campos: Record<string, unknown> = {
+    status: d.status,
+    servico: d.servico,
+    descricao: d.descricao || null,
+    motivo_perda: d.motivoPerda,
+    valor_fechado: d.valorFechado,
+    fechado_em: d.fechadoEm,
+    previsao_recebimento: d.previsaoRecebimento,
+    recorrente: d.recorrente,
+  };
+  if (d.status === "reuniao_marcada") campos.reuniao_em = d.reuniaoEm;
+  // Só reenvia a proposta se ela mudou: proposta igual não volta para a análise do Victor.
+  const mudouProposta =
+    Number(antes?.percentual_proposto ?? -1) !== (d.percentualProposto ?? -1) ||
+    (antes?.motivo_proposta ?? null) !== d.motivoProposta;
+  if (mudouProposta) {
+    campos.percentual_proposto = d.percentualProposto;
+    campos.motivo_proposta = d.motivoProposta;
+  }
+  const { data, error } = await supabase.from("negocios").update(campos).eq("id", id).select("id, proposta_status");
+  if (error) {
+    if (error.message?.includes("o cliente já pagou"))
+      return { ok: false, erro: "O cliente já pagou: para mudar o fechamento, fale com a equipe NEXIA." };
+    return erroDoBanco(error);
+  }
   if (!data?.length) return { ok: false, erro: "Este negócio já foi conferido pela equipe ou não é seu." };
+  if (mudouProposta && data[0].proposta_status === "pendente") {
+    await abrirPendencia(
+      id,
+      String(antes?.prestador_id ?? usuario.id),
+      "taxa_diferenciada",
+      `Comissão diferenciada: ${d.percentualProposto?.toLocaleString("pt-BR")}% em ${antes?.cliente_nome ?? "negócio"}`,
+    );
+  } else if (mudouProposta && !d.percentualProposto && antes?.proposta_status === "pendente") {
+    await fecharPendencia(id, "taxa_diferenciada", "O prestador retirou o pedido.");
+  }
   revalidatePath(`/negocios/${id}`);
   revalidatePath("/negocios");
   return { ok: true };
@@ -186,4 +245,72 @@ export async function apagarNegocio(id: string): Promise<Resultado> {
   if (atual?.comprovante) await supabase.storage.from("negocios").remove([atual.comprovante]);
   revalidatePath("/negocios");
   return { ok: true };
+}
+
+/** O prestador registra um pagamento do cliente (dispara o prazo da comissão). */
+export async function registrarRecebimento(id: string, _a: Resultado | null, fd: FormData): Promise<Resultado> {
+  const usuario = await obterUsuarioAtual();
+  if (!usuario || !ID.test(id)) return { ok: false, erro: "Negócio não encontrado." };
+  const valor = lerValor(String(fd.get("valor") ?? ""));
+  const data = String(fd.get("recebido_em") ?? "");
+  const erros: Record<string, string> = {};
+  if (valor === null) erros.valor = "Informe o valor recebido (ex.: 30.000,00).";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || data > hojeEmBrasilia()) erros.recebido_em = "Informe a data (até hoje).";
+  if (Object.keys(erros).length) return { ok: false, erro: "Confira os campos destacados.", erros };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.from("negocios_recebimentos").insert({ negocio_id: id, valor, recebido_em: data });
+  if (error) {
+    if (error.message?.includes("row-level security"))
+      return { ok: false, erro: "Só o prestador registra o pagamento do cliente, com o negócio fechado." };
+    return erroDoBanco(error);
+  }
+  revalidatePath(`/negocios/${id}`);
+  revalidatePath("/negocios");
+  return { ok: true };
+}
+
+export async function apagarRecebimento(negocioId: string, recebimentoId: string): Promise<Resultado> {
+  const usuario = await obterUsuarioAtual();
+  if (!usuario || !ID.test(negocioId) || !ID.test(recebimentoId)) return { ok: false, erro: "Registro não encontrado." };
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.from("negocios_recebimentos").delete().eq("id", recebimentoId).select("id");
+  if (error) return erroDoBanco(error);
+  if (!data?.length) return { ok: false, erro: "Você não pode apagar este registro." };
+  revalidatePath(`/negocios/${negocioId}`);
+  return { ok: true };
+}
+
+/** Admin: aceita ou recusa a comissão diferenciada pedida pelo prestador. */
+export async function decidirComissao(id: string, aceitar: boolean, comentario: string): Promise<Resultado> {
+  const usuario = await obterUsuarioAtual();
+  if (!usuario || usuario.papel !== "admin" || !ID.test(id)) return { ok: false, erro: "Só o Victor decide a comissão." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("decidir_taxa_diferenciada", {
+    p_negocio: id,
+    p_aceitar: aceitar,
+    p_comentario: comentario.trim().slice(0, 1000),
+  });
+  if (error) return erroDoBanco(error);
+  await fecharPendencia(id, "taxa_diferenciada", aceitar ? "Comissão diferenciada aceita." : "Mantida a comissão da tabela.");
+  try {
+    const { data } = await supabase.from("negocios").select("prestador_id, cliente_nome").eq("id", id).maybeSingle();
+    const c = data ? await contatoDe(data.prestador_id) : null;
+    if (c) {
+      const m = emailDecisaoComissao(c.nome, data!.cliente_nome, aceitar, `${origemPublica()}/negocios/${id}`);
+      await enviarEmail(c.email, m.assunto, m.html);
+    }
+  } catch {
+    console.error("[negocios] falha ao avisar a decisão da comissão");
+  }
+  revalidatePath(`/negocios/${id}`);
+  revalidatePath("/mesa");
+  return { ok: true };
+}
+
+/** O prestador abriu a indicação: some a marca de "novo" (e a pendência da Mesa, se for uma indicação para a VS). */
+export async function marcarVisto(id: string): Promise<void> {
+  const usuario = await obterUsuarioAtual();
+  if (!usuario || !ID.test(id)) return;
+  const supabase = await criarClienteServidor();
+  await supabase.rpc("marcar_negocio_visto", { p_negocio: id });
 }

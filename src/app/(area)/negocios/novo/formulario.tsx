@@ -3,10 +3,11 @@
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BuscaPessoa } from "@/components/busca-pessoa/busca-pessoa";
+import { SERVICOS_VS } from "@/lib/negocios/regras";
 import { registrarNegocio, type Resultado } from "../acoes";
 import n from "../negocios.module.css";
 
-export type Pessoa = { id: string; nome: string; tipo?: "membro" | "parceiro" };
+export type Pessoa = { id: string; nome: string; tipo?: "membro" | "parceiro" | "vs" };
 
 type Props = {
   tipo: "recebi" | "indiquei" | "equipe";
@@ -22,7 +23,12 @@ type Props = {
 export function FormularioNovo({ tipo, prestadores, indicadores, sugestoes, nomes, prestadorInicial, hoje }: Props) {
   const [estado, enviar, pendente] = useActionState<Resultado | null, FormData>(registrarNegocio.bind(null, tipo), null);
   const router = useRouter();
-  const [para, setPara] = useState<"membro" | "parceiro" | "">(prestadores.find((p) => p.id === prestadorInicial)?.tipo ?? "");
+  const [para, setPara] = useState<"membro" | "parceiro" | "vs" | "">(
+    prestadores.find((p) => p.id === prestadorInicial)?.tipo ?? "",
+  );
+  const vs = prestadores.find((p) => p.tipo === "vs");
+  const opcoesPara: ("membro" | "parceiro" | "vs")[] = vs ? ["membro", "parceiro", "vs"] : ["membro", "parceiro"];
+  const listaServicos = para === "vs" ? SERVICOS_VS : sugestoes;
   const erros = estado && !estado.ok ? (estado.erros ?? {}) : {};
 
   useEffect(() => {
@@ -38,22 +44,30 @@ export function FormularioNovo({ tipo, prestadores, indicadores, sugestoes, nome
           <fieldset className={n.campo}>
             <legend>A indicação é para</legend>
             <div className={n.escolhaTipo}>
-              {(["membro", "parceiro"] as const).map((t) => (
+              {opcoesPara.map((t) => (
                 <label key={t}>
                   <input type="radio" name="para" value={t} checked={para === t} onChange={() => setPara(t)} required />
-                  {t === "membro" ? "Um membro" : "Um parceiro do Hub"}
+                  {t === "membro"
+                    ? "Um membro"
+                    : t === "parceiro"
+                      ? "Um parceiro do Hub"
+                      : "A VS (estudos, projetos, business plan)"}
                 </label>
               ))}
             </div>
             <span className={n.dica}>
-              {para === "parceiro"
-                ? "Aparecem os parceiros com perfil publicado no Hub."
-                : para === "membro"
-                  ? "Aparecem os membros que já enviaram o dossiê."
-                  : "Escolha para ver os nomes."}
+              {para === "vs"
+                ? "A VS Desenvolvimento Imobiliário atende o cliente. Você recebe 10% de cada pagamento que ele fizer."
+                : para === "parceiro"
+                  ? "Aparecem os parceiros com perfil publicado no Hub."
+                  : para === "membro"
+                    ? "Aparecem os membros que já enviaram o dossiê."
+                    : "Escolha para ver os nomes."}
             </span>
           </fieldset>
-          {para ? (
+          {para === "vs" && vs ? (
+            <input type="hidden" name="prestador" value={vs.id} />
+          ) : para ? (
             <label className={n.campo}>
               {para === "membro" ? "Qual membro?" : "Qual parceiro?"}
               <BuscaPessoa
@@ -104,11 +118,13 @@ export function FormularioNovo({ tipo, prestadores, indicadores, sugestoes, nome
       </label>
       <label className={n.campo}>
         Serviço
-        {sugestoes.length ? <span className={n.dica}>Use o nome do serviço como está no seu acordo comercial.</span> : null}
-        <input name="servico" maxLength={200} required list={sugestoes.length ? "servicos-matriz" : undefined} />
-        {sugestoes.length ? (
+        {tipo !== "indiquei" && listaServicos.length ? (
+          <span className={n.dica}>Use o nome do serviço como está no seu acordo comercial.</span>
+        ) : null}
+        <input name="servico" maxLength={200} required list={listaServicos.length ? "servicos-matriz" : undefined} />
+        {listaServicos.length ? (
           <datalist id="servicos-matriz">
-            {sugestoes.map((s) => (
+            {listaServicos.map((s) => (
               <option key={s} value={s} />
             ))}
           </datalist>

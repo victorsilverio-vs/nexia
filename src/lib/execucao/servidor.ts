@@ -71,7 +71,10 @@ export async function detalharItens(
 
   const [planos, { data: regs }, { data: evs }, { data: nts }] = await Promise.all([
     planosPublicados(supabase, membros),
-    supabase.from("execucao_itens").select("membro_id, item_id, status, concluido_em, comentario, revisado_em").in("membro_id", membros),
+    supabase
+      .from("execucao_itens")
+      .select("membro_id, item_id, status, concluido_em, comentario, revisado_em")
+      .in("membro_id", membros),
     supabase
       .from("evidencias")
       .select("id, membro_id, item_id, nome, arquivo_path, url, criado_em")
@@ -117,7 +120,14 @@ export async function detalharItens(
     if (!ehTipoNota(n.tipo)) continue;
     const k = chave(n.membro_id, n.item_id);
     const lista = notas.get(k) ?? [];
-    lista.push({ id: n.id, tipo: n.tipo, texto: n.texto, resposta: n.resposta, discutidaEm: n.discutida_em, criadoEm: n.criado_em });
+    lista.push({
+      id: n.id,
+      tipo: n.tipo,
+      texto: n.texto,
+      resposta: n.resposta,
+      discutidaEm: n.discutida_em,
+      criadoEm: n.criado_em,
+    });
     notas.set(k, lista);
   }
 

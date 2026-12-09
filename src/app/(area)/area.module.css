@@ -141,3 +141,17 @@
     display: inline;
   }
 }
+
+.novos {
+  margin-left: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--amarelo, #e7bc21);
+  color: #0a0a0a;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}

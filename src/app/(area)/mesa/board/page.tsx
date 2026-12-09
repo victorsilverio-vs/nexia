@@ -39,7 +39,11 @@ export default async function PaginaBoard({ searchParams }: { searchParams: Prom
         lista.push({ nota: n, acao: item?.acao ?? "(item retirado do plano)" });
         porEtapa.set(etapa, lista);
       }
-      return { membro: m, nome: nomes.get(m) ?? "Membro", etapas: [...porEtapa.entries()].sort((a, b) => (a[0] || 99) - (b[0] || 99)) };
+      return {
+        membro: m,
+        nome: nomes.get(m) ?? "Membro",
+        etapas: [...porEtapa.entries()].sort((a, b) => (a[0] || 99) - (b[0] || 99)),
+      };
     })
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
@@ -85,7 +89,9 @@ export default async function PaginaBoard({ searchParams }: { searchParams: Prom
           </section>
         ))
       ) : (
-        <p className={estilos.vazio}>{discutidas ? "Nenhuma nota discutida ainda." : "Pauta vazia: nenhuma dúvida ou necessidade em aberto."}</p>
+        <p className={estilos.vazio}>
+          {discutidas ? "Nenhuma nota discutida ainda." : "Pauta vazia: nenhuma dúvida ou necessidade em aberto."}
+        </p>
       )}
     </>
   );

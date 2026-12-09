@@ -24,7 +24,10 @@ export async function criarEmpreendimentosDoDossie(membroId: string, nomeMembro:
     if (!id) continue; // já existia
     const { error: erroPart } = await db
       .from("participacoes")
-      .upsert({ membro_id: membroId, empreendimento_id: id, papel: "titular" }, { onConflict: "membro_id,empreendimento_id", ignoreDuplicates: true });
+      .upsert(
+        { membro_id: membroId, empreendimento_id: id, papel: "titular" },
+        { onConflict: "membro_id,empreendimento_id", ignoreDuplicates: true },
+      );
     if (erroPart) console.error("[dossiê] falha ao criar participação", { codigo: erroPart.code });
   }
 }

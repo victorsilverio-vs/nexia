@@ -8,6 +8,7 @@ import { progresso as progressoPlano } from "@/lib/execucao/regras";
 import { detalharItens } from "@/lib/execucao/servidor";
 import { carregarSalas, proximaDaSala } from "@/lib/encontros";
 import { linkAgendamento } from "@/lib/site";
+import { contarIndicacoesNovas } from "@/lib/negocios/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "./paginas.module.css";
 
@@ -52,6 +53,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     membro || parceiro
       ? await supabase.from("acordos_comerciais").select("id", { count: "exact", head: true }).eq("status", "enviado")
       : { count: 0 };
+  const indicacoesNovas = usuario.papel === "equipe" ? 0 : await contarIndicacoesNovas(supabase, usuario.id);
   const plano = progressoPlano(itensPlano.map((i) => i.status));
   const salas = parceiro ? [] : await carregarSalas(supabase);
   const cartaoEncontros = salas.length ? (
@@ -85,6 +87,18 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       ) : null}
 
       <h1 className={estilos.titulo}>{primeiroNome ? `Olá, ${primeiroNome}.` : "Olá."}</h1>
+
+      {indicacoesNovas ? (
+        <section className="cartao" style={{ marginBottom: 16 }}>
+          <h2>{indicacoesNovas === 1 ? "Você recebeu uma indicação" : `Você recebeu ${indicacoesNovas} indicações`}</h2>
+          <p>Entre em contato com o cliente e registre cada passo no negócio: contato, reunião, proposta e fechamento.</p>
+          <p>
+            <Link className="botao botao-primario" href="/negocios">
+              Ver em Negócios
+            </Link>
+          </p>
+        </section>
+      ) : null}
 
       {acordoPendente ? (
         <section className="cartao" style={{ marginBottom: 16 }}>

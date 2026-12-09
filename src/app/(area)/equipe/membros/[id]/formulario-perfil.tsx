@@ -15,10 +15,7 @@ type Props = {
 };
 
 export function FormularioPerfil({ membroId, nome, whatsapp, plano, papel, podeMudarPapel }: Props) {
-  const [estado, acao, salvando] = useActionState<ResultadoSimples | null, FormData>(
-    atualizarPerfil.bind(null, membroId),
-    null,
-  );
+  const [estado, acao, salvando] = useActionState<ResultadoSimples | null, FormData>(atualizarPerfil.bind(null, membroId), null);
 
   return (
     <form action={acao} className={estilos.formulario}>

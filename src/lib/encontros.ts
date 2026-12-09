@@ -56,6 +56,9 @@ export async function carregarSalas(supabase: SupabaseClient): Promise<Sala[]> {
 
 /** "quarta, 10/12, às 18h", ou null se o dia e a hora não estiverem preenchidos. */
 export function proximaDaSala(s: Sala, agora = new Date()): string | null {
-  const d = proximaOcorrencia({ diaSemana: s.diaSemana, hora: s.hora, aCadaSemanas: s.aCadaSemanas, referencia: s.referencia }, agora);
+  const d = proximaOcorrencia(
+    { diaSemana: s.diaSemana, hora: s.hora, aCadaSemanas: s.aCadaSemanas, referencia: s.referencia },
+    agora,
+  );
   return d ? descreverData(d) : null;
 }

@@ -31,10 +31,22 @@ type Props = {
 const ESPERA_SALVAR_MS = 900;
 const ESPERA_NOVA_TENTATIVA_MS = 5000;
 
-export function AssistenteDossie({ membroId, respostasIniciais, consentimentosIniciais, secaoInicial, devolvido, modoAdmin }: Props) {
+export function AssistenteDossie({
+  membroId,
+  respostasIniciais,
+  consentimentosIniciais,
+  secaoInicial,
+  devolvido,
+  modoAdmin,
+}: Props) {
   const router = useRouter();
   const [respostas, setRespostas] = useState<Respostas>(respostasIniciais);
-  const [passo, setPasso] = useState(() => Math.max(0, SECOES.findIndex((s) => s.id === secaoInicial)));
+  const [passo, setPasso] = useState(() =>
+    Math.max(
+      0,
+      SECOES.findIndex((s) => s.id === secaoInicial),
+    ),
+  );
   // Boas-vindas só para quem ainda não começou (e não chegou por um link direto para uma etapa).
   const [mostrarBoasVindas, setMostrarBoasVindas] = useState(() => !modoAdmin && !secaoInicial && dossieVazio(respostasIniciais));
   const [salvamento, setSalvamento] = useState<EstadoSalvamento>("ocioso");
@@ -126,7 +138,8 @@ export function AssistenteDossie({ membroId, respostasIniciais, consentimentosIn
     <div className={estilos.assistente}>
       {modoAdmin ? (
         <p className={estilos.aviso} role="status">
-          Você está editando o dossiê de {modoAdmin.nomeMembro}. Tudo é salvo automaticamente e fica registrado que foi a NEXIA que editou.
+          Você está editando o dossiê de {modoAdmin.nomeMembro}. Tudo é salvo automaticamente e fica registrado que foi a NEXIA
+          que editou.
         </p>
       ) : devolvido ? (
         <p className={estilos.aviso} role="status">
@@ -225,15 +238,7 @@ function BoasVindas({ aoComecar }: { aoComecar: () => void }) {
   );
 }
 
-function SecaoSimplesForm({
-  secao,
-  valores,
-  aoMudar,
-}: {
-  secao: SecaoSimples;
-  valores: Valores;
-  aoMudar: (v: Valores) => void;
-}) {
+function SecaoSimplesForm({ secao, valores, aoMudar }: { secao: SecaoSimples; valores: Valores; aoMudar: (v: Valores) => void }) {
   return (
     <div className={estilos.perguntas}>
       {secao.perguntas
@@ -320,11 +325,7 @@ function SecaoListaForm({
         </p>
       ) : null}
       {itens.length < secao.maxItens ? (
-        <button
-          type="button"
-          className="botao"
-          onClick={() => aoMudar([...itens, { id: crypto.randomUUID() }])}
-        >
+        <button type="button" className="botao" onClick={() => aoMudar([...itens, { id: crypto.randomUUID() }])}>
           {itens.length ? `+ Cadastrar outro ${secao.rotuloItem.toLowerCase()}` : `+ Cadastrar ${secao.rotuloItem.toLowerCase()}`}
         </button>
       ) : null}
@@ -374,7 +375,7 @@ function EtapaEnvio({
     else setErro(r.erro);
   }
 
-  const mapaAtual = consentimentos.mapa?.aceito ? consentimentos.mapa.opcao ?? "com_nome" : "nao";
+  const mapaAtual = consentimentos.mapa?.aceito ? (consentimentos.mapa.opcao ?? "com_nome") : "nao";
 
   return (
     <div className={estilos.perguntas}>
@@ -399,7 +400,8 @@ function EtapaEnvio({
       <fieldset className={estilos.campo}>
         <legend className={estilos.rotulo}>Suas autorizações</legend>
         <p className={estilos.ajuda}>
-          Você escolheu estas opções ao aceitar o Termo de Adesão e pode mudar quando quiser. Cada mudança fica registrada com data.
+          Você escolheu estas opções ao aceitar o Termo de Adesão e pode mudar quando quiser. Cada mudança fica registrada com
+          data.
         </p>
         <label className={`${estilos.opcao} ${consentimentos.conexoes?.aceito ? estilos.marcada : ""}`}>
           <input

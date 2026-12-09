@@ -38,7 +38,10 @@ export default async function PaginaTermoDoMembro({ params }: { params: Promise<
 
   return (
     <div className={estilosTermo.caixa}>
-      <Link href={aceite.termo === "parceria_hub" ? `/equipe/parceiros/${id}` : `/equipe/membros/${id}`} className={estilosEquipe.voltar}>
+      <Link
+        href={aceite.termo === "parceria_hub" ? `/equipe/parceiros/${id}` : `/equipe/membros/${id}`}
+        className={estilosEquipe.voltar}
+      >
         ← {aceite.termo === "parceria_hub" ? "Ficha do parceiro" : "Ficha do membro"}
       </Link>
       <p className={estilosEquipe.detalhe}>Navegador no aceite: {aceite.navegador ?? "não registrado"}</p>

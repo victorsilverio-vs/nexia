@@ -54,7 +54,9 @@ export async function carregarPendencias(
     criadaEm: l.criada_em,
     resposta: l.resposta,
     membro: l.membro_id ? { id: l.membro_id, nome: nome.get(l.membro_id) ?? "" } : null,
-    empreendimento: l.empreendimento_id ? { id: l.empreendimento_id, nome: emp.get(l.empreendimento_id) ?? "Empreendimento" } : null,
+    empreendimento: l.empreendimento_id
+      ? { id: l.empreendimento_id, nome: emp.get(l.empreendimento_id) ?? "Empreendimento" }
+      : null,
     atribuidaA: l.atribuida_a ? { id: l.atribuida_a, nome: nome.get(l.atribuida_a) ?? "equipe" } : null,
   }));
 }

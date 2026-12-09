@@ -3,18 +3,39 @@
  * Funções puras (testadas). A taxa que vale é a que o banco grava ao fechar (trigger negocios_proteger).
  */
 
-export const STATUS_NEGOCIO = ["novo", "em_contato", "em_negociacao", "fechado", "perdido"] as const;
+export const STATUS_NEGOCIO = [
+  "novo",
+  "em_contato",
+  "reuniao_marcada",
+  "proposta_enviada",
+  "em_negociacao",
+  "fechado",
+  "perdido",
+] as const;
 export type StatusNegocio = (typeof STATUS_NEGOCIO)[number];
 
 export const ROTULO_STATUS_NEGOCIO: Record<StatusNegocio, string> = {
   novo: "Novo",
   em_contato: "Em contato",
+  reuniao_marcada: "Reunião marcada",
+  proposta_enviada: "Proposta enviada",
   em_negociacao: "Em negociação",
-  fechado: "Fechado",
+  fechado: "Negócio fechado",
   perdido: "Perdido",
 };
 
-export const STATUS_ABERTOS: readonly StatusNegocio[] = ["novo", "em_contato", "em_negociacao"];
+export const STATUS_ABERTOS: readonly StatusNegocio[] = [
+  "novo",
+  "em_contato",
+  "reuniao_marcada",
+  "proposta_enviada",
+  "em_negociacao",
+];
+
+/** Passos oferecidos no andamento. "Em negociação" só aparece para quem já está nele (registros antigos). */
+export function passosOferecidos(atual: StatusNegocio): StatusNegocio[] {
+  return STATUS_NEGOCIO.filter((s) => s !== "em_negociacao" || atual === "em_negociacao");
+}
 
 /** Prazo do contrato para atualizar o andamento (Termo de Parceria 5.5; Termo de Adesão 6.3). */
 export const DIAS_PARA_ATUALIZAR = 15;
@@ -99,7 +120,21 @@ export type Andamento = {
   valorFechado: number | null;
   fechadoEm: string | null;
   descricao: string;
+  reuniaoEm: string | null;
+  previsaoRecebimento: string | null;
+  recorrente: boolean;
+  /** Negociação diferenciada: percentual proposto ao Victor (nulo = vale a tabela). */
+  percentualProposto: number | null;
+  motivoProposta: string | null;
 };
+
+/** "8", "8,5" ou "8%" → 8.5. Aceita 0 (comissão zerada precisa de motivo e aprovação). */
+function lerPercentualProposto(texto: string): number | null {
+  const v = texto.trim().replace("%", "").replace(/\s/g, "").replace(",", ".");
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(v)) return null;
+  const n = Number(v);
+  return n >= 0 && n <= 100 ? n : null;
+}
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -114,11 +149,31 @@ export function lerAndamento(fd: FormData, hoje: string): Leitura<Andamento> {
   let valorFechado: number | null = null;
   let fechadoEm: string | null = null;
   let motivoPerda: string | null = null;
+  let reuniaoEm: string | null = null;
+  let previsaoRecebimento: string | null = null;
+  let recorrente = false;
+  let percentualProposto: number | null = null;
+  let motivoProposta: string | null = null;
+  if (status === "reuniao_marcada") {
+    const r = texto(fd, "reuniao_em", 10);
+    if (r && !DATA.test(r)) erros.reuniao_em = "Data da reunião inválida.";
+    reuniaoEm = r || null;
+  }
   if (status === "fechado") {
     valorFechado = lerValor(texto(fd, "valor_fechado", 30));
     fechadoEm = texto(fd, "fechado_em", 10);
     if (valorFechado === null) erros.valor_fechado = "Informe o valor fechado (ex.: 120.000,00).";
     if (!DATA.test(fechadoEm) || fechadoEm > hoje) erros.fechado_em = "Informe a data do fechamento (até hoje).";
+    previsaoRecebimento = texto(fd, "previsao_recebimento", 10) || null;
+    if (!previsaoRecebimento || !DATA.test(previsaoRecebimento))
+      erros.previsao_recebimento = "Informe quando o cliente deve pagar (a entrada ou a primeira mensalidade).";
+    recorrente = fd.get("recorrente") === "sim";
+    if (fd.get("diferenciada") === "sim") {
+      percentualProposto = lerPercentualProposto(texto(fd, "percentual_proposto", 10));
+      motivoProposta = texto(fd, "motivo_proposta", 1000) || null;
+      if (percentualProposto === null) erros.percentual_proposto = "Informe o percentual que você propõe (ex.: 8 ou 8,5).";
+      if (!motivoProposta) erros.motivo_proposta = "Conte o motivo para o Victor analisar.";
+    }
   }
   if (status === "perdido") {
     motivoPerda = texto(fd, "motivo_perda", 1000);
@@ -127,7 +182,19 @@ export function lerAndamento(fd: FormData, hoje: string): Leitura<Andamento> {
   if (Object.keys(erros).length) return { ok: false, erro: "Confira os campos destacados.", erros };
   return {
     ok: true,
-    dados: { status: status as StatusNegocio, servico, motivoPerda, valorFechado, fechadoEm: fechadoEm || null, descricao },
+    dados: {
+      status: status as StatusNegocio,
+      servico,
+      motivoPerda,
+      valorFechado,
+      fechadoEm: fechadoEm || null,
+      descricao,
+      reuniaoEm,
+      previsaoRecebimento,
+      recorrente,
+      percentualProposto,
+      motivoProposta,
+    },
   };
 }
 
@@ -142,3 +209,6 @@ export function dataBR(d: string | null | undefined): string {
   const [a, m, dia] = d.slice(0, 10).split("-");
   return `${dia}/${m}/${a}`;
 }
+
+/** Serviços da VS que membros e parceiros podem indicar (quem indica recebe 10% de cada pagamento). */
+export const SERVICOS_VS = ["Estudo de mercado", "Estudo de viabilidade", "Projeto", "Business plan completo", "VS Advisor"];

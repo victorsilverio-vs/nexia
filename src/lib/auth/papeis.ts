@@ -88,7 +88,7 @@ export function podeAlterarPapel(papel: Papel): boolean {
   return papel === "admin";
 }
 
-export type ItemMenu = { href: string; rotulo: string };
+export type ItemMenu = { href: string; rotulo: string; novos?: number };
 
 const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean; soComAcordo?: boolean })[] = [
   { href: "/", rotulo: "Início" },

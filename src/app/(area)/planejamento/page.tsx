@@ -28,7 +28,12 @@ export default async function PaginaPlanejamentoMembro() {
       .order("versao", { ascending: false })
       .limit(1)
       .maybeSingle(),
-    supabase.from("participacoes").select("empreendimentos(etapa_atual)").eq("membro_id", usuario.id).eq("papel", "titular").limit(1),
+    supabase
+      .from("participacoes")
+      .select("empreendimentos(etapa_atual)")
+      .eq("membro_id", usuario.id)
+      .eq("papel", "titular")
+      .limit(1),
   ]);
 
   if (!v) {
@@ -36,7 +41,8 @@ export default async function PaginaPlanejamentoMembro() {
       <>
         <h1 className={estilos.titulo}>Planejamento estratégico</h1>
         <p className={estilos.vazio}>
-          Seu planejamento é montado com o Victor na reunião inicial, a partir do seu dossiê. Ele aparece aqui assim que for publicado.
+          Seu planejamento é montado com o Victor na reunião inicial, a partir do seu dossiê. Ele aparece aqui assim que for
+          publicado.
         </p>
       </>
     );
