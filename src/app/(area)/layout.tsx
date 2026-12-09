@@ -5,6 +5,7 @@ import { meuAcesso } from "@/lib/assinatura/servidor";
 import { Marca } from "@/components/marca";
 import { menuPara, ROTULO_PAPEL } from "@/lib/auth/papeis";
 import { exigirUsuario } from "@/lib/auth/sessao";
+import { contarIndicacoesNovas } from "@/lib/negocios/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "./area.module.css";
 
@@ -13,19 +14,23 @@ export default async function LayoutArea({ children }: { children: React.ReactNo
   const usuario = await exigirUsuario();
   let cupula = false;
   let acordos = false;
-  if (usuario.papel === "membro" || usuario.papel === "parceiro") {
+  let novos = 0;
+  if (usuario.papel === "membro" || usuario.papel === "parceiro" || usuario.papel === "admin") {
     const supabase = await criarClienteServidor();
-    const [{ data }, { count }] = await Promise.all([
+    const [{ data }, { count }, indicacoes] = await Promise.all([
       usuario.papel === "membro"
         ? supabase.from("membros_cupula").select("perfil_id").eq("perfil_id", usuario.id).maybeSingle()
         : Promise.resolve({ data: null }),
       // O RLS só devolve os acordos da própria pessoa já enviados.
       supabase.from("acordos_comerciais").select("id", { count: "exact", head: true }).eq("perfil_id", usuario.id),
+      // Indicações recebidas e ainda não abertas (o admin recebe as feitas para a VS).
+      contarIndicacoesNovas(supabase, usuario.id),
     ]);
+    novos = indicacoes;
     cupula = Boolean(data);
     acordos = Boolean(count);
   }
-  const menu = menuPara(usuario.papel, { cupula, acordos });
+  const menu = menuPara(usuario.papel, { cupula, acordos }).map((i) => (i.href === "/negocios" ? { ...i, novos } : i));
   // Assinatura em atraso há mais de 5 dias ou cancelada há mais de 30: só a página de aviso abre.
   const assinante = usuario.papel === "membro" || usuario.papel === "parceiro";
   const acesso: Acesso = assinante ? await meuAcesso() : { tipo: "liberado" };
@@ -53,7 +58,14 @@ export default async function LayoutArea({ children }: { children: React.ReactNo
             <ul className={estilos.menuItens}>
               {menu.map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href}>{item.rotulo}</Link>
+                  <Link href={item.href}>
+                    {item.rotulo}
+                    {item.novos ? (
+                      <span className={estilos.novos} aria-label={`${item.novos} nova(s)`}>
+                        {item.novos}
+                      </span>
+                    ) : null}
+                  </Link>
                 </li>
               ))}
             </ul>

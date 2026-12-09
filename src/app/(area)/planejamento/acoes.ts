@@ -26,7 +26,9 @@ export async function marcarItem(itemId: string, concluido: boolean): Promise<Re
   if (error) {
     return {
       ok: false,
-      erro: concluido ? "Não deu para marcar este item. Atualize a página." : "Este item já foi revisado pela equipe e não pode ser desfeito.",
+      erro: concluido
+        ? "Não deu para marcar este item. Atualize a página."
+        : "Este item já foi revisado pela equipe e não pode ser desfeito.",
     };
   }
   revalidatePath("/planejamento");
@@ -47,7 +49,8 @@ export async function anexarLink(itemId: string, url: string, nome: string): Pro
     nome: (nome.trim() || new URL(limpa).hostname).slice(0, 200),
     url: limpa,
   });
-  if (error) return { ok: false, erro: "Não conseguimos salvar o link. Se o item já foi confirmado, não aceita novas evidências." };
+  if (error)
+    return { ok: false, erro: "Não conseguimos salvar o link. Se o item já foi confirmado, não aceita novas evidências." };
   revalidatePath("/planejamento");
   return { ok: true };
 }
@@ -96,7 +99,9 @@ export async function criarNota(itemId: string, tipo: string, texto: string): Pr
   const limpo = texto.trim().slice(0, 3000);
   if (limpo.length < 2) return { ok: false, erro: "Escreva a nota." };
   const supabase = await criarClienteServidor();
-  const { error } = await supabase.from("notas").insert({ membro_id: usuario.id, item_id: itemId, autor_id: usuario.id, tipo, texto: limpo });
+  const { error } = await supabase
+    .from("notas")
+    .insert({ membro_id: usuario.id, item_id: itemId, autor_id: usuario.id, tipo, texto: limpo });
   if (error) return { ok: false, erro: "Não conseguimos salvar a nota. Tente de novo." };
   revalidatePath("/planejamento");
   return { ok: true };

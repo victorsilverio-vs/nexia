@@ -17,15 +17,16 @@ export default async function PaginaOrientacoes() {
       <Link href="/mesa/planejamentos">← Planejamentos</Link>
       <h1 className={estilos.titulo}>Orientações para a IA</h1>
       <p>
-        É assim que a IA aprende o seu jeito. Sempre que corrigir algo que se repete num rascunho, escreva aqui a regra. Ela vale para
-        todos os próximos rascunhos e prevalece sobre o manual padrão.
+        É assim que a IA aprende o seu jeito. Sempre que corrigir algo que se repete num rascunho, escreva aqui a regra. Ela vale
+        para todos os próximos rascunhos e prevalece sobre o manual padrão.
       </p>
       <p>
-        Exemplos: &quot;Para quem está na etapa 1 e não tem capital, o primeiro empreendimento é sempre como parceiro originador.&quot;
-        &quot;Na etapa 2, sempre inclua uma visita a pelo menos 3 empreendimentos concorrentes.&quot;
+        Exemplos: &quot;Para quem está na etapa 1 e não tem capital, o primeiro empreendimento é sempre como parceiro
+        originador.&quot; &quot;Na etapa 2, sempre inclua uma visita a pelo menos 3 empreendimentos concorrentes.&quot;
       </p>
       <p>
-        Outra forma de ensinar: no planejamento de um membro, depois de publicado, marque &quot;Usar como referência para a IA&quot;.
+        Outra forma de ensinar: no planejamento de um membro, depois de publicado, marque &quot;Usar como referência para a
+        IA&quot;.
       </p>
       <FormularioOrientacoes valor={data?.valor ?? ""} />
     </>

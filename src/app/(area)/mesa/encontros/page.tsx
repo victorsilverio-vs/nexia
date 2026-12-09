@@ -19,8 +19,9 @@ export default async function PaginaEncontros() {
     <>
       <h1 className={estilos.titulo}>Encontros</h1>
       <p>
-        Dia, horário e link de cada encontro. Os membros veem na página inicial, com a próxima data e o botão para entrar na sala, e recebem lembrete por e-mail. Mudou o link? Cole o novo
-        aqui e salve. Membros da Cúpula hoje: {count ?? 0} (marque na ficha de cada membro).
+        Dia, horário e link de cada encontro. Os membros veem na página inicial, com a próxima data e o botão para entrar na sala,
+        e recebem lembrete por e-mail. Mudou o link? Cole o novo aqui e salve. Membros da Cúpula hoje: {count ?? 0} (marque na
+        ficha de cada membro).
       </p>
       <div className={estilosEnc.lista}>
         {salas.map((s) => (

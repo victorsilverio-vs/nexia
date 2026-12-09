@@ -142,6 +142,12 @@ export function CartaoPendencia({
             <Link href={`/oportunidades/${p.detalhes.oportunidade_id}`}>Abrir oportunidade</Link>
           </>
         ) : null}
+        {typeof p.detalhes.negocio_id === "string" && /^[0-9a-f-]{36}$/i.test(p.detalhes.negocio_id) ? (
+          <>
+            {" · "}
+            <Link href={`/negocios/${p.detalhes.negocio_id}`}>Abrir negócio</Link>
+          </>
+        ) : null}
         {podeDelegar && p.tipo === "dossie_enviado" && p.membro ? (
           <>
             {" · "}

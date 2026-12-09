@@ -27,11 +27,20 @@ export type Negocio = {
   parte_indicador_pct: number | null;
   conferido_em: string | null;
   criado_em: string;
+  reuniao_em: string | null;
+  previsao_recebimento: string | null;
+  recorrente: boolean;
+  percentual_proposto: number | null;
+  motivo_proposta: string | null;
+  proposta_status: "pendente" | "aceita" | "recusada" | null;
+  proposta_comentario: string | null;
+  visto_prestador_em: string | null;
 };
 
 const COLUNAS =
   "id, prestador_id, indicador_id, indicador_informado, registrado_por, indicado_em, cliente_nome, cliente_contato, servico, descricao, " +
-  "status, status_em, motivo_perda, valor_fechado, fechado_em, comprovante, percentual_manual, percentual_taxa, parte_indicador_pct, conferido_em, criado_em";
+  "status, status_em, motivo_perda, valor_fechado, fechado_em, comprovante, percentual_manual, percentual_taxa, parte_indicador_pct, conferido_em, criado_em, " +
+  "reuniao_em, previsao_recebimento, recorrente, percentual_proposto, motivo_proposta, proposta_status, proposta_comentario, visto_prestador_em";
 
 const numero = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
@@ -42,6 +51,8 @@ function normalizar(l: Record<string, unknown>): Negocio {
     percentual_manual: numero(l.percentual_manual),
     percentual_taxa: numero(l.percentual_taxa),
     parte_indicador_pct: numero(l.parte_indicador_pct),
+    percentual_proposto: numero(l.percentual_proposto),
+    recorrente: Boolean(l.recorrente),
   };
 }
 
@@ -106,4 +117,70 @@ export async function pessoasParaEquipe(supabase: SupabaseClient): Promise<{ id:
   return (perfis ?? [])
     .map((p) => ({ id: p.id, nome: `${publico.get(p.id) || p.nome || "Sem nome"} (${p.papel})` }))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+export type RecebimentoLinha = { id: string; negocio_id: string; valor: number; recebido_em: string };
+
+/** Recebimentos do cliente dos negócios dados (o RLS filtra pelo que a pessoa vê). */
+export async function recebimentosDe(supabase: SupabaseClient, ids: string[]): Promise<Map<string, RecebimentoLinha[]>> {
+  const mapa = new Map<string, RecebimentoLinha[]>();
+  if (!ids.length) return mapa;
+  const { data } = await supabase
+    .from("negocios_recebimentos")
+    .select("id, negocio_id, valor, recebido_em")
+    .in("negocio_id", ids)
+    .order("recebido_em");
+  for (const l of (data ?? []) as { id: string; negocio_id: string; valor: unknown; recebido_em: string }[]) {
+    const lista = mapa.get(l.negocio_id) ?? [];
+    lista.push({ ...l, valor: Number(l.valor) });
+    mapa.set(l.negocio_id, lista);
+  }
+  return mapa;
+}
+
+/** Soma dos Pix de comissão já registrados por negócio (o que a pessoa enxerga pelo RLS). */
+export async function pagosDe(
+  supabase: SupabaseClient,
+  ids: string[],
+): Promise<Map<string, { total: number; indicador: number }>> {
+  const mapa = new Map<string, { total: number; indicador: number }>();
+  if (!ids.length) return mapa;
+  const { data } = await supabase.from("negocios_pagamentos").select("negocio_id, destino, valor").in("negocio_id", ids);
+  for (const l of (data ?? []) as { negocio_id: string; destino: string; valor: unknown }[]) {
+    const a = mapa.get(l.negocio_id) ?? { total: 0, indicador: 0 };
+    a.total += Number(l.valor);
+    if (l.destino === "indicador") a.indicador += Number(l.valor);
+    mapa.set(l.negocio_id, a);
+  }
+  return mapa;
+}
+
+export type EventoLinha = { id: string; tipo: string; dados: Record<string, unknown>; autor_id: string | null; em: string };
+
+/** Linha do tempo de um negócio (o RLS esconde de quem indicou a negociação de taxa). */
+export async function linhaDoTempo(supabase: SupabaseClient, id: string): Promise<EventoLinha[]> {
+  const { data } = await supabase
+    .from("negocios_eventos")
+    .select("id, tipo, dados, autor_id, em")
+    .eq("negocio_id", id)
+    .order("em", { ascending: false })
+    .limit(200);
+  return (data ?? []) as EventoLinha[];
+}
+
+/** Indicações que a pessoa recebeu e ainda não abriu (marca de "novo" no menu e no início). */
+export async function contarIndicacoesNovas(supabase: SupabaseClient, perfilId: string): Promise<number> {
+  const { count } = await supabase
+    .from("negocios")
+    .select("id", { count: "exact", head: true })
+    .eq("prestador_id", perfilId)
+    .is("visto_prestador_em", null)
+    .neq("status", "perdido");
+  return count ?? 0;
+}
+
+/** Perfil que representa a VS nos negócios (o admin mais antigo). */
+export async function perfilVS(supabase: SupabaseClient): Promise<string | null> {
+  const { data } = await supabase.rpc("perfil_vs");
+  return typeof data === "string" ? data : null;
 }

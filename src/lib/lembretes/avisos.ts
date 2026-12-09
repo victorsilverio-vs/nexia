@@ -14,13 +14,20 @@ async function avisar(perfilId: string, gatilho: string, chave: string | null, m
   try {
     const { data: p } = await db.from("perfis").select("email").eq("id", perfilId).maybeSingle();
     if (!p?.email) return;
-    const { data: reg, error } = await db.from("notificacoes").insert({ destinatario_id: perfilId, gatilho, chave }).select("id").single();
+    const { data: reg, error } = await db
+      .from("notificacoes")
+      .insert({ destinatario_id: perfilId, gatilho, chave })
+      .select("id")
+      .single();
     if (error) {
       if (error.code !== "23505") console.error("[avisos] falha ao registrar", { gatilho, codigo: error.code });
       return;
     }
     const r = await enviarEmail(p.email, msg.assunto, msg.html);
-    await db.from("notificacoes").update(r.enviado ? { enviada_em: new Date().toISOString() } : { erro: r.motivo }).eq("id", reg.id);
+    await db
+      .from("notificacoes")
+      .update(r.enviado ? { enviada_em: new Date().toISOString() } : { erro: r.motivo })
+      .eq("id", reg.id);
   } catch {
     console.error("[avisos] falha no aviso", { gatilho });
   }
@@ -40,7 +47,10 @@ async function acaoDoItem(membroId: string, itemId: string): Promise<string> {
 
 export async function avisarItemDevolvido(membroId: string, itemId: string, comentario: string): Promise<void> {
   const db = criarClienteServico();
-  const [{ data: p }, acao] = await Promise.all([db.from("perfis").select("nome").eq("id", membroId).maybeSingle(), acaoDoItem(membroId, itemId)]);
+  const [{ data: p }, acao] = await Promise.all([
+    db.from("perfis").select("nome").eq("id", membroId).maybeSingle(),
+    acaoDoItem(membroId, itemId),
+  ]);
   const url = `${origemPublica()}/planejamento#titulo-execucao`;
   await avisar(membroId, "item_devolvido", null, emailItemDevolvido(p?.nome ?? "", acao, comentario, url));
 }
@@ -50,7 +60,10 @@ export async function avisarNotaRespondida(notaId: string): Promise<void> {
   const db = criarClienteServico();
   const { data: n } = await db.from("notas").select("membro_id, item_id, resposta").eq("id", notaId).maybeSingle();
   if (!n?.resposta) return;
-  const [{ data: p }, acao] = await Promise.all([db.from("perfis").select("nome").eq("id", n.membro_id).maybeSingle(), acaoDoItem(n.membro_id, n.item_id)]);
+  const [{ data: p }, acao] = await Promise.all([
+    db.from("perfis").select("nome").eq("id", n.membro_id).maybeSingle(),
+    acaoDoItem(n.membro_id, n.item_id),
+  ]);
   const url = `${origemPublica()}/planejamento#titulo-execucao`;
   await avisar(n.membro_id, "nota_respondida", `nota_respondida:${notaId}`, emailNotaRespondida(p?.nome ?? "", acao, url));
 }

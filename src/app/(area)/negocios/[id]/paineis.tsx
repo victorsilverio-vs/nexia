@@ -3,12 +3,23 @@
 import { BuscaPessoa } from "@/components/busca-pessoa/busca-pessoa";
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ROTULO_STATUS_NEGOCIO, STATUS_NEGOCIO, type StatusNegocio } from "@/lib/negocios/regras";
+import {
+  ROTULO_STATUS_NEGOCIO,
+  dataBR,
+  dividirTaxa,
+  lerValor,
+  moeda,
+  passosOferecidos,
+  type StatusNegocio,
+} from "@/lib/negocios/regras";
 import { criarClienteNavegador } from "@/lib/supabase/navegador";
 import {
   ajustarNegocio,
   apagarNegocio,
+  apagarRecebimento,
   atualizarAndamento,
+  decidirComissao,
+  registrarRecebimento,
   conferirNegocio,
   registrarComprovante,
   type Resultado,
@@ -29,6 +40,8 @@ function Mensagem({ estado, ok }: { estado: Resultado | null; ok: string }) {
   );
 }
 
+const pctBR = (v: number) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
+
 export function FormularioAndamento(p: {
   id: string;
   status: StatusNegocio;
@@ -39,28 +52,71 @@ export function FormularioAndamento(p: {
   fechadoEm: string;
   hoje: string;
   sugestoes: string[];
+  reuniaoEm: string;
+  previsao: string;
+  recorrente: boolean;
+  /** Percentual da tabela para o serviço atual (nulo quando quem vê não pode saber). */
+  percentualTabela: number | null;
+  /** % da comissão que vai para quem indicou (50, 100 quando a VS é a prestadora, 0 sem indicador). */
+  parteIndicadorPct: number;
+  percentualProposto: number | null;
+  motivoProposta: string;
+  propostaStatus: "pendente" | "aceita" | "recusada" | null;
+  propostaComentario: string;
+  /** O cliente já pagou: o fechamento só muda pela equipe. */
+  travado: boolean;
+  vsPrestadora: boolean;
 }) {
   const [estado, enviar, pendente] = useActionState<Resultado | null, FormData>(atualizarAndamento.bind(null, p.id), null);
   const [status, setStatus] = useState<StatusNegocio>(p.status);
+  const [valor, setValor] = useState(valorBR(p.valor));
+  const [diferenciada, setDiferenciada] = useState(p.percentualProposto !== null);
+  const [proposto, setProposto] = useState(p.percentualProposto === null ? "" : String(p.percentualProposto).replace(".", ","));
   const erros = estado && !estado.ok ? (estado.erros ?? {}) : {};
   const erro = (c: string) => (erros[c] ? <span className={n.erro}>{erros[c]}</span> : null);
 
+  const v = lerValor(valor);
+  const pctProposto = Number(proposto.replace("%", "").replace(",", "."));
+  const pct = diferenciada && proposto && Number.isFinite(pctProposto) ? pctProposto : p.percentualTabela;
+  const previa = v !== null && pct !== null ? dividirTaxa(v, pct, p.parteIndicadorPct) : null;
+
+  if (p.travado) {
+    return (
+      <section className={n.cartao}>
+        <h2>Andamento</h2>
+        <p>O cliente já pagou. Para corrigir valor, serviço ou forma de cobrança, fale com a equipe NEXIA.</p>
+      </section>
+    );
+  }
+
   return (
     <form action={enviar} className={n.cartao}>
-      <h2>Andamento</h2>
+      <h2>Atualizar andamento</h2>
       <label className={n.campo}>
-        Situação
+        Em que passo está?
         <select name="status" value={status} onChange={(e) => setStatus(e.target.value as StatusNegocio)}>
-          {STATUS_NEGOCIO.map((s) => (
+          {passosOferecidos(p.status).map((s) => (
             <option key={s} value={s}>
               {ROTULO_STATUS_NEGOCIO[s]}
             </option>
           ))}
         </select>
+        <span className={n.dica}>A data de cada passo fica registrada no histórico, para você e para quem indicou.</span>
       </label>
+      {status === "reuniao_marcada" ? (
+        <label className={n.campo}>
+          Data da reunião (opcional)
+          <input type="date" name="reuniao_em" defaultValue={p.reuniaoEm} />
+          {erro("reuniao_em")}
+        </label>
+      ) : null}
       <label className={n.campo}>
         Serviço
-        <span className={n.dica}>Use o nome como está no seu acordo comercial: é por ele que a taxa é calculada.</span>
+        <span className={n.dica}>
+          {p.vsPrestadora
+            ? "Estudo, projeto, business plan completo, VS Advisor…"
+            : "Use o nome como está no seu acordo comercial: é por ele que a comissão é calculada."}
+        </span>
         <input
           name="servico"
           defaultValue={p.servico}
@@ -79,9 +135,17 @@ export function FormularioAndamento(p: {
       </label>
       {status === "fechado" ? (
         <>
+          <p className={n.dica}>Informe o fechamento em até 3 dias úteis.</p>
           <label className={n.campo}>
             Valor total fechado com o cliente (R$)
-            <input name="valor_fechado" inputMode="decimal" defaultValue={valorBR(p.valor)} placeholder="120.000,00" required />
+            <input
+              name="valor_fechado"
+              inputMode="decimal"
+              value={valor}
+              onChange={(e) => setValor(e.target.value)}
+              placeholder="120.000,00"
+              required
+            />
             {erro("valor_fechado")}
           </label>
           <label className={n.campo}>
@@ -89,6 +153,82 @@ export function FormularioAndamento(p: {
             <input type="date" name="fechado_em" defaultValue={p.fechadoEm || p.hoje} max={p.hoje} required />
             {erro("fechado_em")}
           </label>
+          <label className={n.campo}>
+            Previsão de recebimento
+            <span className={n.dica}>Quando o cliente paga a entrada (ou a primeira mensalidade).</span>
+            <input type="date" name="previsao_recebimento" defaultValue={p.previsao} required />
+            {erro("previsao_recebimento")}
+          </label>
+          <label className={n.marcar}>
+            <input type="checkbox" name="recorrente" value="sim" defaultChecked={p.recorrente} />
+            Serviço cobrado por mensalidade (ex.: advogado, contador). A comissão é paga sobre cada mensalidade.
+          </label>
+          {previa ? (
+            <div className={n.previa} aria-live="polite">
+              <strong>
+                Comissão: {pctBR(pct!)} = {moeda(previa.taxa)}
+              </strong>
+              <span>
+                {p.vsPrestadora
+                  ? `A VS paga ${moeda(previa.parteIndicador)} a quem indicou.`
+                  : previa.parteIndicador > 0
+                    ? `${moeda(previa.parteIndicador)} para quem indicou e ${moeda(previa.parteVS)} para a VS.`
+                    : `${moeda(previa.parteVS)} para a VS.`}
+              </span>
+              <span>
+                Paga por Pix em até 3 dias úteis depois que o cliente pagar
+                {p.vsPrestadora ? "" : " a entrada (a comissão inteira, sobre o valor total)"}.
+              </span>
+            </div>
+          ) : null}
+          {p.vsPrestadora ? null : (
+            <>
+              <label className={n.marcar}>
+                <input
+                  type="checkbox"
+                  name="diferenciada"
+                  value="sim"
+                  checked={diferenciada}
+                  onChange={(e) => setDiferenciada(e.target.checked)}
+                />
+                Negociação diferenciada: pedir outra comissão ao Victor
+              </label>
+              {diferenciada ? (
+                <>
+                  <label className={n.campo}>
+                    Comissão que você propõe (%)
+                    <input
+                      name="percentual_proposto"
+                      inputMode="decimal"
+                      value={proposto}
+                      onChange={(e) => setProposto(e.target.value)}
+                      placeholder="8"
+                      required
+                    />
+                    {erro("percentual_proposto")}
+                  </label>
+                  <label className={n.campo}>
+                    Motivo
+                    <textarea name="motivo_proposta" rows={2} maxLength={1000} defaultValue={p.motivoProposta} required />
+                    {erro("motivo_proposta")}
+                  </label>
+                  <p className={n.dica}>
+                    O pedido vai para o Victor. Enquanto ele não decide, a comissão fica em análise e o Pix não é liberado.
+                  </p>
+                </>
+              ) : null}
+              {p.propostaStatus ? (
+                <p className={p.propostaStatus === "recusada" ? n.erro : n.dica}>
+                  {p.propostaStatus === "pendente"
+                    ? `Pedido de ${pctBR(p.percentualProposto ?? 0)} em análise pelo Victor.`
+                    : p.propostaStatus === "aceita"
+                      ? `O Victor aceitou ${pctBR(p.percentualProposto ?? 0)}.`
+                      : "O Victor manteve a comissão da tabela."}
+                  {p.propostaComentario ? ` “${p.propostaComentario}”` : ""}
+                </p>
+              ) : null}
+            </>
+          )}
         </>
       ) : null}
       {status === "perdido" ? (
@@ -105,10 +245,130 @@ export function FormularioAndamento(p: {
       <Mensagem estado={estado} ok="Andamento salvo." />
       <div className={n.linhaBotoes}>
         <button type="submit" className="botao botao-primario" disabled={pendente}>
-          {pendente ? "Salvando…" : "Salvar andamento"}
+          {pendente ? "Salvando…" : "Salvar"}
         </button>
       </div>
     </form>
+  );
+}
+
+/** Pagamentos do cliente: o prestador registra cada um; o primeiro dispara o prazo da comissão. */
+export function Recebimentos(p: {
+  id: string;
+  lista: { id: string; valor: number; recebidoEm: string }[];
+  podeRegistrar: boolean;
+  podeApagar: boolean;
+  recorrente: boolean;
+  previsao: string | null;
+  hoje: string;
+}) {
+  const [estado, enviar, pendente] = useActionState<Resultado | null, FormData>(registrarRecebimento.bind(null, p.id), null);
+  const [erroApagar, setErroApagar] = useState<string | null>(null);
+  const [ocupado, iniciar] = useTransition();
+  const router = useRouter();
+  const erros = estado && !estado.ok ? (estado.erros ?? {}) : {};
+  return (
+    <section className={n.cartao}>
+      <h2>Pagamentos do cliente</h2>
+      {p.lista.length ? (
+        <ul className={n.pixLista}>
+          {p.lista.map((r) => (
+            <li key={r.id}>
+              <span>
+                {moeda(r.valor)} em {dataBR(r.recebidoEm)}
+              </span>
+              {p.podeApagar ? (
+                <button
+                  type="button"
+                  className={n.linkBotao}
+                  disabled={ocupado}
+                  onClick={() => {
+                    if (!confirm("Apagar este recebimento?")) return;
+                    iniciar(async () => {
+                      const r2 = await apagarRecebimento(p.id, r.id);
+                      if (r2.ok) router.refresh();
+                      else setErroApagar(r2.erro);
+                    });
+                  }}
+                >
+                  Apagar
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>
+          O cliente ainda não pagou.
+          {p.previsao ? ` Previsão: ${dataBR(p.previsao)}.` : ""}
+        </p>
+      )}
+      {p.podeRegistrar ? (
+        <form action={enviar} className={n.pixForm}>
+          <label className={n.campo}>
+            {p.recorrente ? "Mensalidade recebida (R$)" : "Valor recebido (R$)"}
+            <input name="valor" inputMode="decimal" placeholder="30.000,00" required />
+            {erros.valor ? <span className={n.erro}>{erros.valor}</span> : null}
+          </label>
+          <label className={n.campo}>
+            Data
+            <input type="date" name="recebido_em" defaultValue={p.hoje} max={p.hoje} required />
+            {erros.recebido_em ? <span className={n.erro}>{erros.recebido_em}</span> : null}
+          </label>
+          <div className={n.linhaBotoes}>
+            <button type="submit" className="botao" disabled={pendente}>
+              {pendente ? "Registrando…" : "O cliente pagou"}
+            </button>
+          </div>
+        </form>
+      ) : null}
+      <Mensagem estado={estado} ok="Pagamento registrado. Agora a comissão pode ser paga por Pix." />
+      {erroApagar ? (
+        <p className={n.erro} role="alert">
+          {erroApagar}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+/** Admin: decide o pedido de comissão diferenciada. */
+export function DecisaoComissao(p: { id: string; percentualTabela: number | null; proposto: number; motivo: string }) {
+  const [comentario, setComentario] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [ocupado, iniciar] = useTransition();
+  const router = useRouter();
+  const decidir = (aceitar: boolean) =>
+    iniciar(async () => {
+      const r = await decidirComissao(p.id, aceitar, comentario);
+      if (r.ok) router.refresh();
+      else setErro(r.erro);
+    });
+  return (
+    <section className={`${n.cartao} ${n.destaque}`}>
+      <h2>Comissão diferenciada: sua decisão</h2>
+      <p>
+        O prestador pede <strong>{pctBR(p.proposto)}</strong>
+        {p.percentualTabela !== null ? ` em vez de ${pctBR(p.percentualTabela)}` : ""}. Motivo: “{p.motivo}”
+      </p>
+      <label className={n.campo}>
+        Comentário (o prestador vê)
+        <textarea rows={2} maxLength={1000} value={comentario} onChange={(e) => setComentario(e.target.value)} />
+      </label>
+      <div className={n.linhaBotoes}>
+        <button type="button" className="botao botao-primario" disabled={ocupado} onClick={() => decidir(true)}>
+          Aceitar {pctBR(p.proposto)}
+        </button>
+        <button type="button" className="botao" disabled={ocupado} onClick={() => decidir(false)}>
+          Manter a tabela
+        </button>
+      </div>
+      {erro ? (
+        <p className={n.erro} role="alert">
+          {erro}
+        </p>
+      ) : null}
+    </section>
   );
 }
 

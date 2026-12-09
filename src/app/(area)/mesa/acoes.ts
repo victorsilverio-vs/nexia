@@ -14,7 +14,11 @@ function revalidar() {
 }
 
 /** Resolver ou recusar. Admin: qualquer pendência; equipe: só as delegadas a ela (o RLS confere). */
-export async function concluirPendencia(id: string, status: "resolvida" | "recusada" | "aberta", resposta: string): Promise<Resultado> {
+export async function concluirPendencia(
+  id: string,
+  status: "resolvida" | "recusada" | "aberta",
+  resposta: string,
+): Promise<Resultado> {
   const usuario = await obterUsuarioAtual();
   if (!usuario || usuario.papel === "membro") return { ok: false, erro: "Seu perfil não pode fazer isso." };
   if (!ID.test(id) || !["resolvida", "recusada", "aberta"].includes(status)) return { ok: false, erro: "Dados inválidos." };

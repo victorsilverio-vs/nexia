@@ -40,19 +40,29 @@ export default async function PaginaConfirmarItens({ searchParams }: { searchPar
         <Link href="/equipe/execucao" className={`${estilosExec.aba} ${aba === "confirmar" ? estilosExec.abaAtiva : ""}`}>
           Para confirmar
         </Link>
-        <Link href="/equipe/execucao?aba=revisados" className={`${estilosExec.aba} ${aba === "revisados" ? estilosExec.abaAtiva : ""}`}>
+        <Link
+          href="/equipe/execucao?aba=revisados"
+          className={`${estilosExec.aba} ${aba === "revisados" ? estilosExec.abaAtiva : ""}`}
+        >
           Revisados recentemente
         </Link>
       </nav>
       {cartoes.length ? (
         <div className={estilosExec.lista}>
           {cartoes.map((c) => (
-            <CartaoRevisao key={`${c.membroId}-${c.item.id}`} membroId={c.membroId} nomeMembro={nomes.get(c.membroId)} item={c.item} />
+            <CartaoRevisao
+              key={`${c.membroId}-${c.item.id}`}
+              membroId={c.membroId}
+              nomeMembro={nomes.get(c.membroId)}
+              item={c.item}
+            />
           ))}
         </div>
       ) : (
         <p className={estilos.vazio}>
-          {aba === "confirmar" ? "Nenhum item esperando confirmação. Quando um membro marcar \"Concluí\", ele aparece aqui." : "Nada revisado ainda."}
+          {aba === "confirmar"
+            ? 'Nenhum item esperando confirmação. Quando um membro marcar "Concluí", ele aparece aqui.'
+            : "Nada revisado ainda."}
         </p>
       )}
     </>

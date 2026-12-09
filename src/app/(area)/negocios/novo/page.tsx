@@ -40,7 +40,7 @@ export default async function PaginaNovoNegocio({
     prestadores = ((data ?? []) as { id: string; nome: string; tipo: string }[]).map((p) => ({
       id: p.id,
       nome: p.nome,
-      tipo: p.tipo === "parceiro" ? "parceiro" : "membro",
+      tipo: p.tipo === "parceiro" ? "parceiro" : p.tipo === "vs" ? "vs" : "membro",
     }));
   } else if (tipo === "recebi") {
     // Só nomes (sem contato), para ajudar a escrever quem indicou. A equipe confere depois.

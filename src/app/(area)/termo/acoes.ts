@@ -37,7 +37,10 @@ export async function salvarDadosContratuais(_anterior: Resultado | null, formDa
   const def = termoDoPapel(usuario.papel);
   if (!def) return { ok: false, erro: "Seu perfil não aceita termo." };
   const tipoPessoa: TipoPessoa = formData.get("tipo_pessoa") === "pj" ? "pj" : "pf";
-  const txt = (c: string) => String(formData.get(c) ?? "").trim().slice(0, 300);
+  const txt = (c: string) =>
+    String(formData.get(c) ?? "")
+      .trim()
+      .slice(0, 300);
   const dados: DadosParte = {
     tipoPessoa,
     nome: txt("nome"),
@@ -56,7 +59,9 @@ export async function salvarDadosContratuais(_anterior: Resultado | null, formDa
   }
   // Devolve o que foi digitado, para o formulário não apagar tudo em caso de erro.
   const valores = Object.fromEntries(
-    ["tipo_pessoa", "nome", "documento", "endereco", "representante_nome", "representante_cpf", "representante_cargo"].map((c) => [c, txt(c)]),
+    ["tipo_pessoa", "nome", "documento", "endereco", "representante_nome", "representante_cpf", "representante_cargo"].map(
+      (c) => [c, txt(c)],
+    ),
   );
   if (Object.keys(erros).length) return { ok: false, erro: "Confira os campos destacados.", erros, valores };
 
@@ -133,7 +138,8 @@ export async function confirmarAceite(entrada: DadosAceite): Promise<Resultado> 
   if (!def) return { ok: false, erro: "Seu perfil não aceita termo." };
   const parceria = def.termo === "parceria_hub";
   const FINALIDADE = def.finalidade;
-  if (entrada?.aceitaTermo !== true) return { ok: false, erro: "Para continuar, marque que leu e aceita o Termo e a Política de Privacidade." };
+  if (entrada?.aceitaTermo !== true)
+    return { ok: false, erro: "Para continuar, marque que leu e aceita o Termo e a Política de Privacidade." };
   const mapa: EscolhaMapa = ["com_nome", "anonimo", "nao"].includes(entrada.mapa) ? entrada.mapa : "nao";
   // O Termo de Parceria não tem as autorizações da cláusula 8.3 do Termo de Adesão.
   const escolhas: Escolhas | Record<string, never> = parceria
@@ -157,7 +163,10 @@ export async function confirmarAceite(entrada: DadosAceite): Promise<Resultado> 
     return { ok: false, erro: "Código expirado. Peça um novo." };
   }
   if (registro.tentativas >= TENTATIVAS_CODIGO) return { ok: false, erro: "Muitas tentativas. Peça um novo código." };
-  await servico.from("codigos_confirmacao").update({ tentativas: registro.tentativas + 1 }).eq("id", registro.id);
+  await servico
+    .from("codigos_confirmacao")
+    .update({ tentativas: registro.tentativas + 1 })
+    .eq("id", registro.id);
   if (hashCodigo(usuario.id, entrada.codigo ?? "") !== registro.codigo_hash) return { ok: false, erro: "Código incorreto." };
 
   // 2. Monta o texto exatamente como aceito.

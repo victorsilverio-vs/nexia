@@ -75,7 +75,13 @@ export function FormularioPerfilParceiro({ inicial }: { inicial: PerfilParceiro 
         {erro("ufs")}
         <label>
           Cidades ou regiões (opcional)
-          <input type="text" name="regioes_detalhe" defaultValue={inicial.regioesDetalhe} maxLength={500} placeholder="Ex.: Goiânia e entorno, interior de SP" />
+          <input
+            type="text"
+            name="regioes_detalhe"
+            defaultValue={inicial.regioesDetalhe}
+            maxLength={500}
+            placeholder="Ex.: Goiânia e entorno, interior de SP"
+          />
         </label>
       </fieldset>
 
@@ -88,7 +94,9 @@ export function FormularioPerfilParceiro({ inicial }: { inicial: PerfilParceiro 
 
       <label>
         Condição especial para membros NEXIA
-        <span className={estilos.ajuda}>Pelo Termo de Parceria, vale para todo cliente indicado. Ex.: 10% de desconto na primeira contratação.</span>
+        <span className={estilos.ajuda}>
+          Pelo Termo de Parceria, vale para todo cliente indicado. Ex.: 10% de desconto na primeira contratação.
+        </span>
         <textarea name="condicao_membros" defaultValue={inicial.condicaoMembros} maxLength={1000} rows={2} />
         {erro("condicao_membros")}
       </label>
@@ -107,7 +115,13 @@ export function FormularioPerfilParceiro({ inicial }: { inicial: PerfilParceiro 
         </label>
         <label>
           WhatsApp
-          <input name="contato_whatsapp" type="tel" inputMode="tel" defaultValue={formatarWhatsapp(inicial.contatoWhatsapp)} placeholder="(62) 99999-0000" />
+          <input
+            name="contato_whatsapp"
+            type="tel"
+            inputMode="tel"
+            defaultValue={formatarWhatsapp(inicial.contatoWhatsapp)}
+            placeholder="(62) 99999-0000"
+          />
           {erro("contato_whatsapp")}
         </label>
         <label>
@@ -127,7 +141,11 @@ export function FormularioPerfilParceiro({ inicial }: { inicial: PerfilParceiro 
         </label>
       </fieldset>
 
-      {estado ? <p className={estado.ok ? estilos.ok : estilos.erro} role="status">{estado.ok ? "Perfil salvo." : estado.erro}</p> : null}
+      {estado ? (
+        <p className={estado.ok ? estilos.ok : estilos.erro} role="status">
+          {estado.ok ? "Perfil salvo." : estado.erro}
+        </p>
+      ) : null}
       <button type="submit" className="botao botao-primario" disabled={salvando}>
         {salvando ? "Salvando…" : "Salvar perfil"}
       </button>

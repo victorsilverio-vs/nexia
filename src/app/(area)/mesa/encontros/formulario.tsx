@@ -11,14 +11,21 @@ export function FormularioSala({ sala, proxima }: { sala: Sala; proxima: string 
   return (
     <form action={acao} className={`cartao ${estilos.form}`}>
       <h2>{sala.nome}</h2>
-      {sala.tipo === "conselho" ? <p className={estilos.ajuda}>Só os membros marcados como Cúpula (na ficha do membro) veem este encontro.</p> : null}
+      {sala.tipo === "conselho" ? (
+        <p className={estilos.ajuda}>Só os membros marcados como Cúpula (na ficha do membro) veem este encontro.</p>
+      ) : null}
       <label>
         Nome
         <input name="nome" defaultValue={sala.nome} maxLength={80} required />
       </label>
       <label>
         Descrição para os membros
-        <input name="quando" defaultValue={sala.quando} maxLength={200} placeholder="Ex.: Quartas, às 18h. Casos reais e aulas." />
+        <input
+          name="quando"
+          defaultValue={sala.quando}
+          maxLength={200}
+          placeholder="Ex.: Quartas, às 18h. Casos reais e aulas."
+        />
       </label>
       <div className={estilos.grade2}>
         <label>
@@ -52,10 +59,18 @@ export function FormularioSala({ sala, proxima }: { sala: Sala; proxima: string 
         <input type="checkbox" name="lembretes" defaultChecked={sala.lembretes} />
         Enviar lembrete por e-mail 1 dia e 1 hora antes
       </label>
-      <p className={estilos.ajuda}>{proxima ? `Próximo: ${proxima}.` : "Preencha dia e hora para calcular o próximo encontro."}</p>
+      <p className={estilos.ajuda}>
+        {proxima ? `Próximo: ${proxima}.` : "Preencha dia e hora para calcular o próximo encontro."}
+      </p>
       <label>
         Link da sala (Zoom)
-        <input name="link" type="url" defaultValue={sala.link ?? ""} maxLength={500} placeholder="https://us06web.zoom.us/j/..." />
+        <input
+          name="link"
+          type="url"
+          defaultValue={sala.link ?? ""}
+          maxLength={500}
+          placeholder="https://us06web.zoom.us/j/..."
+        />
       </label>
       <div className={estilos.linha}>
         <button type="submit" className="botao botao-primario" disabled={pendente}>

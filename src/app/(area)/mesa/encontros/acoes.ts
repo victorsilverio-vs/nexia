@@ -11,8 +11,12 @@ export async function salvarSala(tipo: string, _anterior: Resultado | null, fd: 
   const usuario = await obterUsuarioAtual();
   if (!usuario || usuario.papel !== "admin") return { ok: false, erro: "Só o admin altera os encontros." };
   if (!ehTipoSala(tipo)) return { ok: false, erro: "Encontro inválido." };
-  const nome = String(fd.get("nome") ?? "").trim().slice(0, 80);
-  const quando = String(fd.get("quando") ?? "").trim().slice(0, 200);
+  const nome = String(fd.get("nome") ?? "")
+    .trim()
+    .slice(0, 80);
+  const quando = String(fd.get("quando") ?? "")
+    .trim()
+    .slice(0, 200);
   const link = limparLinkSala(fd.get("link"));
   if (!nome) return { ok: false, erro: "Dê um nome ao encontro." };
   if (link === "invalido") return { ok: false, erro: "Cole o link completo da sala, começando com https://" };
@@ -31,7 +35,16 @@ export async function salvarSala(tipo: string, _anterior: Resultado | null, fd: 
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase
     .from("salas_encontro")
-    .update({ nome, quando, link, dia_semana: dia, hora, a_cada_semanas: aCada, referencia: aCada === 2 ? referencia : null, lembretes })
+    .update({
+      nome,
+      quando,
+      link,
+      dia_semana: dia,
+      hora,
+      a_cada_semanas: aCada,
+      referencia: aCada === 2 ? referencia : null,
+      lembretes,
+    })
     .eq("tipo", tipo)
     .select("tipo");
   if (error || !data?.length) return { ok: false, erro: "Não conseguimos salvar. Tente de novo." };

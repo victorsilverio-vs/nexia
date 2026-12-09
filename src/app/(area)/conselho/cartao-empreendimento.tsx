@@ -9,7 +9,15 @@ type Pauta = { id: string; resumo: string; dataConselho: string | null; acessos:
 type Analisado = { id: string; analisadoEm: string; parecer: string | null };
 
 /** No empreendimento, só para o admin: levar ao Conselho da Cúpula, ajustar, concluir ou retirar. */
-export function CartaoConselho({ empreendimentoId, pauta, analisados }: { empreendimentoId: string; pauta: Pauta; analisados: Analisado[] }) {
+export function CartaoConselho({
+  empreendimentoId,
+  pauta,
+  analisados,
+}: {
+  empreendimentoId: string;
+  pauta: Pauta;
+  analisados: Analisado[];
+}) {
   const router = useRouter();
   const [salvo, salvar, salvando] = useActionState(salvarNaPauta.bind(null, empreendimentoId), null);
   const [concluido, concluir, concluindo] = useActionState(
@@ -34,7 +42,13 @@ export function CartaoConselho({ empreendimentoId, pauta, analisados }: { empree
         {pauta ? <input type="hidden" name="pauta_id" value={pauta.id} /> : null}
         <label style={{ display: "flex", flexDirection: "column", gap: 4, fontWeight: 600 }}>
           Resumo para a Cúpula
-          <textarea name="resumo" rows={5} maxLength={6000} defaultValue={pauta?.resumo ?? ""} placeholder="O negócio, os números principais e o que você quer que o Conselho analise." />
+          <textarea
+            name="resumo"
+            rows={5}
+            maxLength={6000}
+            defaultValue={pauta?.resumo ?? ""}
+            placeholder="O negócio, os números principais e o que você quer que o Conselho analise."
+          />
         </label>
         <label style={{ display: "flex", flexDirection: "column", gap: 4, fontWeight: 600, maxWidth: 240 }}>
           Data do Conselho (opcional)
@@ -49,7 +63,10 @@ export function CartaoConselho({ empreendimentoId, pauta, analisados }: { empree
       {msg(salvo)}
 
       {pauta ? (
-        <form action={concluir} style={{ display: "flex", flexDirection: "column", gap: 8, borderTop: "1px solid var(--cinza-200)", paddingTop: 12 }}>
+        <form
+          action={concluir}
+          style={{ display: "flex", flexDirection: "column", gap: 8, borderTop: "1px solid var(--cinza-200)", paddingTop: 12 }}
+        >
           <label style={{ display: "flex", flexDirection: "column", gap: 4, fontWeight: 600 }}>
             Parecer do Conselho (fica só para você e a equipe)
             <textarea name="parecer" rows={3} maxLength={6000} />

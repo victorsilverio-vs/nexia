@@ -268,10 +268,35 @@ export function emailIndicacaoRecebida(
       n ? `${n}, você recebeu uma indicação` : "Você recebeu uma indicação",
       paragrafo(`Cliente: <strong>${escapar(cliente)}</strong>. Serviço: ${escapar(servico)}.`) +
         paragrafo(
-          "Os dados de contato estão na plataforma. Atualize o andamento a cada 15 dias e, ao fechar, informe o valor e anexe o comprovante.",
+          "Os dados de contato estão na plataforma. Atualize cada passo (contato, reunião, proposta, fechamento) e, ao fechar, informe em até 3 dias úteis o valor e a previsão de recebimento.",
         ),
       { texto: "Ver a indicação", url },
       "O registro na plataforma é o que garante a origem do negócio para todos.",
+    ),
+  };
+}
+
+export function emailDecisaoComissao(
+  nome: string,
+  cliente: string,
+  aceita: boolean,
+  url: string,
+): { assunto: string; html: string } {
+  const n = primeiro(nome);
+  return {
+    assunto: aceita ? "Comissão diferenciada aceita" : "Comissão diferenciada: mantida a da tabela",
+    html: moldura(
+      n ? `${n}, o Victor analisou o seu pedido` : "O Victor analisou o seu pedido",
+      paragrafo(
+        aceita
+          ? `A comissão diferenciada que você pediu no negócio com <strong>${escapar(cliente)}</strong> foi aceita.`
+          : `No negócio com <strong>${escapar(cliente)}</strong>, fica valendo a comissão da sua tabela.`,
+      ) +
+        paragrafo(
+          "O valor atualizado e o comentário estão na plataforma. A comissão é paga em até 3 dias úteis depois que o cliente pagar.",
+        ),
+      { texto: "Ver o negócio", url },
+      "A decisão fica registrada no histórico do negócio.",
     ),
   };
 }

@@ -202,12 +202,12 @@ export function PainelPix(p: {
   if (!nomes.indicador) nomes.indicador = "Quem indicou";
   return (
     <section className={n.cartao}>
-      <h2>Pagamento da Taxa de Negócio por Pix</h2>
+      <h2>Comissão por Pix</h2>
       {p.podePagar ? (
         <p className={n.dica}>
-          Pague cada parte por Pix, direto na chave indicada, por conta e ordem da VS. Depois anexe o comprovante de cada Pix:
-          quem recebe confirma aqui. Se o cliente paga em parcelas, pague a taxa proporcional a cada parcela recebida e registre
-          um Pix por vez.
+          Pague cada parte por Pix, direto na chave indicada, e anexe o comprovante de cada Pix: quem recebe confirma aqui. A
+          comissão inteira vence em 3 dias úteis do primeiro pagamento do cliente; em serviço por mensalidade, 3 dias úteis depois
+          de cada mensalidade.
         </p>
       ) : null}
       {p.podePagar

@@ -18,9 +18,7 @@ export function BotaoReprocessar({ eventoId }: { eventoId: string }) {
       >
         {pendente ? "Processando…" : "Processar de novo"}
       </button>
-      {resultado ? (
-        <span className={resultado.ok ? estilos.detalhe : estilos.erroCampo}>{resultado.mensagem}</span>
-      ) : null}
+      {resultado ? <span className={resultado.ok ? estilos.detalhe : estilos.erroCampo}>{resultado.mensagem}</span> : null}
     </span>
   );
 }

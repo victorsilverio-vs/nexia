@@ -16,7 +16,10 @@ type Linha = {
   email: string | null;
   papel: Papel;
   plano_assinatura: PlanoAssinatura | null;
-  dossies: { status: string; enviado_em: string | null; respostas: Respostas } | { status: string; enviado_em: string | null; respostas: Respostas }[] | null;
+  dossies:
+    | { status: string; enviado_em: string | null; respostas: Respostas }
+    | { status: string; enviado_em: string | null; respostas: Respostas }[]
+    | null;
 };
 
 function situacaoDossie(linha: Linha): { texto: string; destaque: boolean } {

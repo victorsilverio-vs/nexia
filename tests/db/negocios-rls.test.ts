@@ -162,6 +162,7 @@ describe("registro de negócios", () => {
       db.query<{ id: string; nome: string; tipo: string }>("select * from public.prestadores_para_indicacao()"),
     );
     expect(rows.map((r) => [r.nome, r.tipo])).toEqual([
+      ["VS Desenvolvimento Imobiliário", "vs"],
       [expect.any(String), "membro"],
       ["Paulo Crédito", "parceiro"],
     ]);
@@ -169,7 +170,7 @@ describe("registro de negócios", () => {
     const { rows: doCaio } = await b.comoUsuario(caio, (db) =>
       db.query<{ id: string }>("select id from public.prestadores_para_indicacao()"),
     );
-    expect(doCaio.map((r) => r.id)).toEqual([paulo]);
+    expect(doCaio.map((r) => r.id)).toEqual([admin, paulo]);
   });
 
   it("membro com dossiê enviado recebe indicação; com dossiê em rascunho, não", async () => {

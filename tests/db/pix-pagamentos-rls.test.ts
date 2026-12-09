@@ -52,8 +52,13 @@ describe("Taxa de Negócio por Pix direto", () => {
         [negocio, destino, comprovante],
       ),
     );
+  // O Pix libera quando o cliente paga (o prestador registra o recebimento), sem esperar a conferência da equipe.
   const conferir = () =>
-    b.comoUsuario(lola, (db) => db.query("update public.negocios set conferido_em = now() where id = $1", [negocio]));
+    b.comoUsuario(paulo, (db) =>
+      db.query("insert into public.negocios_recebimentos (negocio_id, valor, recebido_em) values ($1, 100000, current_date)", [
+        negocio,
+      ]),
+    );
 
   it("chave Pix: só o dono cadastra e altera; equipe lê; outros membros não veem", async () => {
     await cadastrarPix(ana, "ana@pix.com");
@@ -71,7 +76,7 @@ describe("Taxa de Negócio por Pix direto", () => {
     expect((await b.db.query<{ chave: string }>("select chave from public.chaves_pix")).rows[0].chave).toBe("ana@pix.com");
   });
 
-  it("o prestador só vê as chaves (VS e quem indicou) depois da conferência", async () => {
+  it("o prestador só vê as chaves (VS e quem indicou) depois que o cliente paga", async () => {
     await cadastrarPix(admin, "pix@vs.com");
     await cadastrarPix(ana, "ana@pix.com");
     await expect(pixDoNegocio(paulo)).rejects.toThrow(/sem permissão/);
@@ -96,7 +101,7 @@ describe("Taxa de Negócio por Pix direto", () => {
     expect((await pixDoNegocio(paulo)).rows.map((x) => x.destino)).toEqual(["vs"]);
   });
 
-  it("pagamento: o prestador registra depois da conferência; quem recebe confirma; o registro não muda", async () => {
+  it("pagamento: o prestador registra depois que o cliente paga; quem recebe confirma; o registro não muda", async () => {
     await cadastrarPix(admin, "pix@vs.com");
     await expect(pagar(paulo, "vs")).rejects.toThrow(/row-level security/);
     await conferir();

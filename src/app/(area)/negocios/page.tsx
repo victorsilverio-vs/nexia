@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ROTULO_STATUS_NEGOCIO, STATUS_ABERTOS, dataBR, moeda, parado } from "@/lib/negocios/regras";
-import { listarNegocios, nomesDePessoas, type Negocio } from "@/lib/negocios/servidor";
+import { calcularComissao, faseDoNegocio, ROTULO_FASE, type Fase } from "@/lib/negocios/comissao";
+import { ROTULO_STATUS_NEGOCIO, STATUS_ABERTOS, dataBR, hojeEmBrasilia, moeda, parado } from "@/lib/negocios/regras";
+import { listarNegocios, nomesDePessoas, pagosDe, perfilVS, recebimentosDe, type Negocio } from "@/lib/negocios/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { CartaoChavePix } from "@/components/pix/chave-pix";
@@ -14,14 +15,23 @@ export const metadata: Metadata = { title: "Negócios" };
 const FILTROS = [
   { valor: "abertos", rotulo: "Em andamento" },
   { valor: "parados", rotulo: "Parados há +15 dias" },
+  { valor: "comissao", rotulo: "Comissão a pagar" },
+  { valor: "atrasadas", rotulo: "Comissão em atraso" },
+  { valor: "diferenciada", rotulo: "Comissão diferenciada a decidir" },
   { valor: "conferir", rotulo: "Fechados a conferir" },
   { valor: "conferidos", rotulo: "Conferidos" },
   { valor: "todos", rotulo: "Todos" },
 ] as const;
 type Filtro = (typeof FILTROS)[number]["valor"];
 
-function filtrar(lista: Negocio[], f: Filtro, agora: Date): Negocio[] {
+function filtrar(lista: Negocio[], f: Filtro, agora: Date, fases: Map<string, Fase>): Negocio[] {
   switch (f) {
+    case "comissao":
+      return lista.filter((x) => fases.get(x.id) === "comissao_a_pagar" || fases.get(x.id) === "comissao_atrasada");
+    case "atrasadas":
+      return lista.filter((x) => fases.get(x.id) === "comissao_atrasada");
+    case "diferenciada":
+      return lista.filter((x) => x.proposta_status === "pendente");
     case "abertos":
       return lista.filter((x) => STATUS_ABERTOS.includes(x.status));
     case "parados":
@@ -35,8 +45,15 @@ function filtrar(lista: Negocio[], f: Filtro, agora: Date): Negocio[] {
   }
 }
 
-function Item({ x, nomes, papelNaLinha, agora }: { x: Negocio; nomes: Map<string, string>; papelNaLinha: string; agora: Date }) {
+type PropsItem = { x: Negocio; nomes: Map<string, string>; papelNaLinha: string; agora: Date; fase: Fase; novo?: boolean };
+
+function Item({ x, nomes, papelNaLinha, agora, fase, novo }: PropsItem) {
   const prestador = nomes.get(x.prestador_id) ?? "—";
+  // Quem indicou não vê os Pix das outras partes: para ele, basta saber se o cliente já pagou.
+  const rotuloFase =
+    papelNaLinha === "indicador" && (fase === "comissao_a_pagar" || fase === "comissao_atrasada" || fase === "comissao_paga")
+      ? "Cliente pagou"
+      : ROTULO_FASE[fase];
   const indicador = x.indicador_id
     ? (nomes.get(x.indicador_id) ?? "—")
     : x.indicador_informado
@@ -60,9 +77,18 @@ function Item({ x, nomes, papelNaLinha, agora }: { x: Negocio; nomes: Map<string
           </span>
         </span>
         <span className={n.selos}>
+          {novo ? <span className={`etiqueta ${n.novo}`}>Nova</span> : null}
           <span className="etiqueta">{ROTULO_STATUS_NEGOCIO[x.status]}</span>
-          {parado(x.status, x.status_em, agora) ? <span className={`etiqueta ${n.alerta}`}>Atualizar andamento</span> : null}
           {x.status === "fechado" ? (
+            <span className={`etiqueta ${fase === "comissao_atrasada" ? n.alerta : fase === "comissao_paga" ? n.ok : ""}`}>
+              {rotuloFase}
+            </span>
+          ) : null}
+          {x.proposta_status === "pendente" && papelNaLinha !== "indicador" ? (
+            <span className="etiqueta">Comissão diferenciada em análise</span>
+          ) : null}
+          {parado(x.status, x.status_em, agora) ? <span className={`etiqueta ${n.alerta}`}>Atualizar andamento</span> : null}
+          {x.status === "fechado" && papelNaLinha === "equipe" ? (
             <span className={`etiqueta ${x.conferido_em ? n.ok : ""}`}>{x.conferido_em ? "Conferido" : "A conferir"}</span>
           ) : null}
         </span>
@@ -77,8 +103,32 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
   const equipe = usuario.papel === "admin" || usuario.papel === "equipe";
   const supabase = await criarClienteServidor();
   const lista = await listarNegocios(supabase);
-  const nomes = await nomesDePessoas(lista.flatMap((x) => [x.prestador_id, x.indicador_id]));
+  const ids = lista.map((x) => x.id);
+  const [nomes, recebimentos, pagos, vs] = await Promise.all([
+    nomesDePessoas(lista.flatMap((x) => [x.prestador_id, x.indicador_id])),
+    recebimentosDe(supabase, ids),
+    pagosDe(supabase, ids),
+    perfilVS(supabase),
+  ]);
+  if (vs) nomes.set(vs, "VS Desenvolvimento Imobiliário");
   const agora = new Date();
+  const hoje = hojeEmBrasilia();
+  const fases = new Map<string, Fase>();
+  for (const x of lista) {
+    const rec = (recebimentos.get(x.id) ?? []).map((r) => ({ valor: r.valor, recebidoEm: r.recebido_em }));
+    const comissao =
+      x.status === "fechado" && x.valor_fechado && x.percentual_taxa !== null
+        ? calcularComissao({
+            recorrente: x.recorrente,
+            valorFechado: x.valor_fechado,
+            percentual: x.percentual_taxa,
+            parteIndicadorPct: x.parte_indicador_pct ?? 0,
+            recebimentos: rec,
+            pago: pagos.get(x.id)?.total ?? 0,
+          })
+        : null;
+    fases.set(x.id, faseDoNegocio(x.status, rec, comissao, hoje));
+  }
   const { data: minhaChave } = await supabase
     .from("chaves_pix")
     .select("tipo, chave, titular")
@@ -89,13 +139,13 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
   if (equipe) {
     const { f } = await searchParams;
     const filtro: Filtro = FILTROS.some((x) => x.valor === f) ? (f as Filtro) : "abertos";
-    const visiveis = filtrar(lista, filtro, agora);
+    const visiveis = filtrar(lista, filtro, agora, fases);
     return (
       <>
         <h1 className={estilos.titulo}>Negócios</h1>
         <p className={n.intro}>
-          Todas as indicações e negócios registrados. Confira os fechamentos: ao conferir, a Taxa de Negócio congela e o negócio o
-          prestador passa a ver as chaves Pix e paga cada parte direto.
+          Todas as indicações e negócios registrados. Quando o cliente paga, o prestador vê as chaves Pix e tem 3 dias úteis para
+          pagar a comissão, dividida entre quem indicou e a VS. Ao conferir, a comissão congela.
         </p>
         <div className={n.acoes}>
           <Link className="botao botao-primario" href="/negocios/novo?tipo=equipe">
@@ -106,14 +156,22 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
         <nav className={n.filtros} aria-label="Filtros">
           {FILTROS.map((x) => (
             <Link key={x.valor} href={`/negocios?f=${x.valor}`} aria-current={x.valor === filtro ? "page" : undefined}>
-              {x.rotulo} ({filtrar(lista, x.valor, agora).length})
+              {x.rotulo} ({filtrar(lista, x.valor, agora, fases).length})
             </Link>
           ))}
         </nav>
         {visiveis.length ? (
           <ul className={n.lista}>
             {visiveis.map((x) => (
-              <Item key={x.id} x={x} nomes={nomes} papelNaLinha="equipe" agora={agora} />
+              <Item
+                key={x.id}
+                x={x}
+                nomes={nomes}
+                papelNaLinha="equipe"
+                agora={agora}
+                fase={fases.get(x.id)!}
+                novo={x.prestador_id === usuario.id && !x.visto_prestador_em}
+              />
             ))}
           </ul>
         ) : (
@@ -132,7 +190,8 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
       <h1 className={estilos.titulo}>Negócios</h1>
       <p className={n.intro}>
         Registre aqui toda indicação que fizer e todo cliente que chegar a você pela NEXIA. A data do registro garante a origem do
-        negócio, e quem indica recebe a parte dele quando o negócio fecha.
+        negócio. Quem atende informa cada passo; quando o cliente paga, a comissão vence em 3 dias úteis e quem indicou recebe a
+        parte dele por Pix.
       </p>
       <div className={n.acoes}>
         <Link className="botao botao-primario" href="/negocios/novo?tipo=indiquei">
@@ -155,7 +214,15 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
         {recebidos.length ? (
           <ul className={n.lista}>
             {recebidos.map((x) => (
-              <Item key={x.id} x={x} nomes={nomes} papelNaLinha="prestador" agora={agora} />
+              <Item
+                key={x.id}
+                x={x}
+                nomes={nomes}
+                papelNaLinha="prestador"
+                agora={agora}
+                fase={fases.get(x.id)!}
+                novo={!x.visto_prestador_em}
+              />
             ))}
           </ul>
         ) : (
@@ -168,7 +235,7 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
         {indicados.length ? (
           <ul className={n.lista}>
             {indicados.map((x) => (
-              <Item key={x.id} x={x} nomes={nomes} papelNaLinha="indicador" agora={agora} />
+              <Item key={x.id} x={x} nomes={nomes} papelNaLinha="indicador" agora={agora} fase={fases.get(x.id)!} />
             ))}
           </ul>
         ) : (
