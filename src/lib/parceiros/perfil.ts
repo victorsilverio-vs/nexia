@@ -9,6 +9,8 @@ export const SERVICOS_PARCEIRO = [
   { valor: "corretagem", rotulo: "Corretagem e imobiliária" },
   { valor: "credito", rotulo: "Crédito e financiamento" },
   { valor: "fundos", rotulo: "Fundos e investidores (funding)" },
+  { valor: "incorporacao", rotulo: "Incorporação (parceria em empreendimentos)" },
+  { valor: "estruturacao", rotulo: "Estruturação econômica de negócios" },
   { valor: "arquitetura", rotulo: "Projeto de arquitetura e urbanismo" },
   { valor: "engenharia", rotulo: "Engenharia e projetos complementares" },
   { valor: "construcao", rotulo: "Construção" },
