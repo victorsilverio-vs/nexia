@@ -86,7 +86,11 @@ describe("registro de negócios", () => {
   it("cada um vê só os seus; o indicador não altera; a equipe vê tudo", async () => {
     const { rows } = await inserir(ana, { ...base, prestador_id: paulo, indicador_id: ana });
     const id = rows[0].id;
-    await inserir(paulo, { ...base, cliente_nome: "Cliente direto", prestador_id: paulo, indicador_informado: "Bia, da live" });
+    // Registro da equipe (indicação da VS, sem indicador). O prestador não registra mais o que recebeu.
+    await inserir(lola, { ...base, cliente_nome: "Cliente direto", prestador_id: paulo, indicador_informado: "Bia, da live" });
+    await expect(inserir(paulo, { ...base, cliente_nome: "Duplicado", prestador_id: paulo })).rejects.toThrow(
+      /row-level security/,
+    );
     expect((await ver(ana)).rows).toHaveLength(1);
     expect((await ver(paulo)).rows).toHaveLength(2);
     expect((await ver(bia)).rows).toHaveLength(0);
@@ -123,7 +127,7 @@ describe("registro de negócios", () => {
     await mudar(lola, id, "indicado_em = '2026-12-11'");
     expect((await linha(id)).rows[0].percentual_taxa).toBe("2.00");
     // Serviço fora da Matriz: 5%. Indicação da VS (sem indicador): nada a dividir.
-    const { rows: r2 } = await inserir(paulo, { ...base, servico: "Consultoria", prestador_id: paulo });
+    const { rows: r2 } = await inserir(lola, { ...base, servico: "Consultoria", prestador_id: paulo });
     await mudar(paulo, r2[0].id, "status = 'fechado', valor_fechado = 5000, fechado_em = '2026-12-20'");
     expect((await linha(r2[0].id)).rows[0]).toMatchObject({
       percentual_taxa: "5.00",

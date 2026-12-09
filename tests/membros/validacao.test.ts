@@ -48,7 +48,10 @@ describe("edição de perfil", () => {
 describe("cadastro de parceiro", () => {
   it("parceiro não precisa de plano", () => {
     const r = validarCadastro(form({ nome: "Paulo Crédito", email: "paulo@credito.com", tipo: "parceiro", plano: "advisor" }));
-    expect(r).toEqual({ ok: true, dados: { nome: "Paulo Crédito", email: "paulo@credito.com", whatsapp: null, plano: null, tipo: "parceiro" } });
+    expect(r).toEqual({
+      ok: true,
+      dados: { nome: "Paulo Crédito", email: "paulo@credito.com", whatsapp: null, plano: null, tipo: "parceiro" },
+    });
     const m = validarCadastro(form({ nome: "Ana Souza", email: "ana@exemplo.com" }));
     expect(m.ok).toBe(false);
   });

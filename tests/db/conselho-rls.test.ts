@@ -24,15 +24,24 @@ describe("pauta do Conselho da Cúpula", () => {
         "insert into public.empreendimentos (nome, cidade, uf, etapa_atual) values ('Gleba Norte', 'Goiânia', 'GO', 2) returning id",
       );
       emp = rows[0].id;
-      await db.query("insert into public.participacoes (membro_id, empreendimento_id, papel) values ($1, $2, 'titular')", [ana, emp]);
+      await db.query("insert into public.participacoes (membro_id, empreendimento_id, papel) values ($1, $2, 'titular')", [
+        ana,
+        emp,
+      ]);
       await db.query("insert into public.membros_cupula (perfil_id) values ($1)", [bruno]);
     });
   });
 
-  const pauta = (quem: string) => b.comoUsuario(quem, (db) => db.query<{ nome: string; apresentado_por: string; resumo: string }>("select * from public.pauta_do_conselho()"));
+  const pauta = (quem: string) =>
+    b.comoUsuario(quem, (db) =>
+      db.query<{ nome: string; apresentado_por: string; resumo: string }>("select * from public.pauta_do_conselho()"),
+    );
   const levar = (quem: string) =>
     b.comoUsuario(quem, (db) =>
-      db.query<{ id: string }>("insert into public.conselho_pauta (empreendimento_id, resumo) values ($1, 'Loteamento de 12 ha') returning id", [emp]),
+      db.query<{ id: string }>(
+        "insert into public.conselho_pauta (empreendimento_id, resumo) values ($1, 'Loteamento de 12 ha') returning id",
+        [emp],
+      ),
     );
 
   it("só o admin leva ao Conselho", async () => {
@@ -63,7 +72,9 @@ describe("pauta do Conselho da Cúpula", () => {
       db.query("insert into public.conselho_acessos (pauta_id, perfil_id) values ($1, $2)", [rows[0].id, carla]).catch((e) => e),
     );
     expect(String(direto)).toMatch(/permission denied/);
-    await b.comoUsuario(admin, (db) => db.query("update public.conselho_pauta set analisado_em = now(), parecer = 'Seguir' where id = $1", [rows[0].id]));
+    await b.comoUsuario(admin, (db) =>
+      db.query("update public.conselho_pauta set analisado_em = now(), parecer = 'Seguir' where id = $1", [rows[0].id]),
+    );
     expect((await pauta(bruno)).rows).toHaveLength(0);
     expect((await b.comoUsuario(admin, (db) => db.query("select * from public.conselho_acessos"))).rows).toHaveLength(1);
     // Depois de analisado, pode voltar à pauta outra vez.

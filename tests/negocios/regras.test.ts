@@ -30,15 +30,10 @@ describe("negócios: regras", () => {
     expect(parado("fechado", "2026-01-01T00:00:00Z", agora)).toBe(false);
   });
 
-  it("registro: quem indica escolhe o prestador; quem recebeu conta quem indicou", () => {
-    const r = lerNovoNegocio(fd({ cliente_nome: "Alfa", servico: "Crédito" }), "indiquei");
+  it("registro: quem indica escolhe o prestador; cliente de fora ou membro", () => {
+    const r = lerNovoNegocio(fd({ cliente_nome: "Alfa", servico: "Crédito" }));
     expect(r.ok === false && r.erros.prestador).toBeTruthy();
-    const r2 = lerNovoNegocio(fd({ cliente_nome: "Alfa", servico: "Crédito" }), "recebi");
-    expect(r2.ok === false && r2.erros.indicador_informado).toBeTruthy();
-    const ok = lerNovoNegocio(
-      fd({ prestador: "p1", cliente_nome: " Alfa ", servico: "Crédito", indicador_informado: "ignorado" }),
-      "indiquei",
-    );
+    const ok = lerNovoNegocio(fd({ prestador: "p1", cliente_tipo: "externo", cliente_nome: " Alfa ", servico: "Crédito" }));
     expect(ok).toEqual({
       ok: true,
       dados: {
@@ -47,9 +42,19 @@ describe("negócios: regras", () => {
         clienteContato: "",
         servico: "Crédito",
         descricao: "",
-        indicadorInformado: "",
+        clienteMembroId: null,
       },
     });
+    const id = "11111111-2222-3333-4444-555555555555";
+    // Membro como cliente: nome vem do cadastro, contato só depois do aceite.
+    const m = lerNovoNegocio(
+      fd({ prestador: "p1", cliente_tipo: "membro", cliente_membro: id, cliente_contato: "ignorado", servico: "Crédito" }),
+    );
+    expect(m.ok && m.dados).toMatchObject({ clienteMembroId: id, clienteContato: "" });
+    const semMembro = lerNovoNegocio(fd({ prestador: "p1", cliente_tipo: "membro", servico: "Crédito" }));
+    expect(semMembro.ok === false && semMembro.erros.cliente_membro).toBeTruthy();
+    const mesmo = lerNovoNegocio(fd({ prestador: id, cliente_tipo: "membro", cliente_membro: id, servico: "Crédito" }));
+    expect(mesmo.ok === false && mesmo.erros.cliente_membro).toBeTruthy();
   });
 
   it("andamento: fechado exige valor e data até hoje; perdido exige motivo", () => {

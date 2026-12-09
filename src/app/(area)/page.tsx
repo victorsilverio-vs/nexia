@@ -8,7 +8,7 @@ import { progresso as progressoPlano } from "@/lib/execucao/regras";
 import { detalharItens } from "@/lib/execucao/servidor";
 import { carregarSalas, proximaDaSala } from "@/lib/encontros";
 import { linkAgendamento } from "@/lib/site";
-import { contarIndicacoesNovas } from "@/lib/negocios/servidor";
+import { contarIndicacoesNovas, indicacoesComoCliente } from "@/lib/negocios/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "./paginas.module.css";
 
@@ -54,6 +54,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       ? await supabase.from("acordos_comerciais").select("id", { count: "exact", head: true }).eq("status", "enviado")
       : { count: 0 };
   const indicacoesNovas = usuario.papel === "equipe" ? 0 : await contarIndicacoesNovas(supabase, usuario.id);
+  const aResponder = membro ? (await indicacoesComoCliente(supabase)).filter((x) => x.aceite === "pendente").length : 0;
   const plano = progressoPlano(itensPlano.map((i) => i.status));
   const salas = parceiro ? [] : await carregarSalas(supabase);
   const cartaoEncontros = salas.length ? (
@@ -95,6 +96,18 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           <p>
             <Link className="botao botao-primario" href="/negocios">
               Ver em Negócios
+            </Link>
+          </p>
+        </section>
+      ) : null}
+
+      {aResponder ? (
+        <section className="cartao" style={{ marginBottom: 16 }}>
+          <h2>{aResponder === 1 ? "Indicaram você para um parceiro" : `Indicaram você para ${aResponder} parceiros`}</h2>
+          <p>Seu contato só vai para quem vai atender depois que você aceitar.</p>
+          <p>
+            <Link className="botao botao-primario" href="/negocios#para-voce">
+              Responder
             </Link>
           </p>
         </section>

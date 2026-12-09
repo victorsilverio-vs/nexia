@@ -276,6 +276,30 @@ export function emailIndicacaoRecebida(
   };
 }
 
+export function emailIndicadoComoCliente(
+  nome: string,
+  indicador: string,
+  servico: string,
+  pedeAceite: boolean,
+  url: string,
+): { assunto: string; html: string } {
+  const n = primeiro(nome);
+  return {
+    assunto: pedeAceite ? "Indicaram você para um parceiro da NEXIA" : "A VS indicou um parceiro para você",
+    html: moldura(
+      n ? `${n}, indicaram você` : "Indicaram você",
+      paragrafo(`${escapar(indicador)} indicou você para: <strong>${escapar(servico)}</strong>.`) +
+        paragrafo(
+          pedeAceite
+            ? "Seu contato só vai para quem vai atender depois que você aceitar. Se preferir não ser contatado agora, é só recusar."
+            : "Quem vai atender já recebeu o seu contato e deve falar com você em breve.",
+        ),
+      { texto: pedeAceite ? "Responder" : "Ver na plataforma", url },
+      "Você recebeu este e-mail porque é membro da NEXIA.",
+    ),
+  };
+}
+
 export function emailDecisaoComissao(
   nome: string,
   cliente: string,

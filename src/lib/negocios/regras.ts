@@ -89,26 +89,34 @@ export type NovoNegocio = {
   clienteContato: string;
   servico: string;
   descricao: string;
-  indicadorInformado: string;
+  /** Cliente que é membro da NEXIA (null = cliente de fora). */
+  clienteMembroId: string | null;
 };
 
 export type Leitura<T> = { ok: true; dados: T } | { ok: false; erro: string; erros: Record<string, string> };
 
-/** Formulário de registro (quem recebeu ou quem indica). */
-export function lerNovoNegocio(fd: FormData, tipo: "recebi" | "indiquei"): Leitura<NovoNegocio> {
+/**
+ * Formulário de registro. Quem registra é sempre quem indica (ou a equipe): o cliente pode ser alguém de fora
+ * ou um membro da NEXIA. Membro: o nome vem do cadastro e o contato só vai depois do aceite dele.
+ */
+export function lerNovoNegocio(fd: FormData): Leitura<NovoNegocio> {
+  const membro = fd.get("cliente_tipo") === "membro";
+  const idMembro = texto(fd, "cliente_membro", 60);
   const dados: NovoNegocio = {
-    prestadorId: tipo === "indiquei" ? texto(fd, "prestador", 60) || null : null,
-    clienteNome: texto(fd, "cliente_nome", 200),
-    clienteContato: texto(fd, "cliente_contato", 200),
+    prestadorId: texto(fd, "prestador", 60) || null,
+    clienteNome: membro ? "Membro da NEXIA" : texto(fd, "cliente_nome", 200),
+    clienteContato: membro ? "" : texto(fd, "cliente_contato", 200),
     servico: texto(fd, "servico", 200),
     descricao: texto(fd, "descricao", 2000),
-    indicadorInformado: tipo === "recebi" ? texto(fd, "indicador_informado", 200) : "",
+    clienteMembroId: membro && /^[0-9a-f-]{36}$/i.test(idMembro) ? idMembro : null,
   };
   const erros: Record<string, string> = {};
-  if (tipo === "indiquei" && !dados.prestadorId) erros.prestador = "Escolha para quem é a indicação.";
-  if (dados.clienteNome.length < 2) erros.cliente_nome = "Informe o nome do cliente ou da empresa.";
+  if (!dados.prestadorId) erros.prestador = "Escolha para quem é a indicação.";
+  if (membro && !dados.clienteMembroId) erros.cliente_membro = "Escolha o membro.";
+  if (!membro && dados.clienteNome.length < 2) erros.cliente_nome = "Informe o nome do cliente ou da empresa.";
   if (dados.servico.length < 2) erros.servico = "Informe o serviço.";
-  if (tipo === "recebi" && !dados.indicadorInformado) erros.indicador_informado = "Conte quem indicou (ou “equipe NEXIA”).";
+  if (dados.clienteMembroId && dados.clienteMembroId === dados.prestadorId)
+    erros.cliente_membro = "O cliente não pode ser quem vai atender.";
   if (Object.keys(erros).length) return { ok: false, erro: "Confira os campos destacados.", erros };
   return { ok: true, dados };
 }

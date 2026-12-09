@@ -39,7 +39,14 @@ describe("perfil do parceiro", () => {
     const r = validarPerfilParceiro(form({ nome_publico: "X" }));
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(Object.keys(r.erros).sort()).toEqual(["condicao_membros", "contato_whatsapp", "descricao", "nome_publico", "servicos", "ufs"]);
+    expect(Object.keys(r.erros).sort()).toEqual([
+      "condicao_membros",
+      "contato_whatsapp",
+      "descricao",
+      "nome_publico",
+      "servicos",
+      "ufs",
+    ]);
   });
 
   it("descarta serviços e estados inventados; Brasil todo dispensa estados", () => {
@@ -82,7 +89,10 @@ describe("vitrine", () => {
   });
 
   it("filtra por serviço e estado; atuação nacional entra em qualquer estado", () => {
-    const lista = [linha({ perfil_id: "go" }), linha({ perfil_id: "br", atuacao_nacional: true, ufs: [], servicos: ["juridico"] })];
+    const lista = [
+      linha({ perfil_id: "go" }),
+      linha({ perfil_id: "br", atuacao_nacional: true, ufs: [], servicos: ["juridico"] }),
+    ];
     expect(filtrarVitrine(lista, { uf: "SP" }).map((p) => p.perfil_id)).toEqual(["br"]);
     expect(filtrarVitrine(lista, { uf: "GO" }).map((p) => p.perfil_id)).toEqual(["go", "br"]);
     expect(filtrarVitrine(lista, { servico: "credito" }).map((p) => p.perfil_id)).toEqual(["go"]);

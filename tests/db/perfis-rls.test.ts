@@ -43,9 +43,7 @@ describe("perfis: RLS", () => {
   const idsVisiveis = (rows: { id: string }[]) => rows.map((r) => r.id).sort();
 
   it("visitante sem login não lê nenhum perfil", async () => {
-    await expect(b.comoAnonimo((db) => db.query("select * from public.perfis"))).rejects.toThrow(
-      /permission denied/,
-    );
+    await expect(b.comoAnonimo((db) => db.query("select * from public.perfis"))).rejects.toThrow(/permission denied/);
   });
 
   it("membro lê só o próprio perfil", async () => {
@@ -111,13 +109,11 @@ describe("perfis: RLS", () => {
   });
 
   it("ninguém insere nem apaga perfis pela API", async () => {
+    await expect(b.comoUsuario(admin, (db) => db.query("delete from public.perfis where id = $1", [membroA]))).rejects.toThrow(
+      /permission denied/,
+    );
     await expect(
-      b.comoUsuario(admin, (db) => db.query("delete from public.perfis where id = $1", [membroA])),
-    ).rejects.toThrow(/permission denied/);
-    await expect(
-      b.comoUsuario(admin, (db) =>
-        db.query("insert into public.perfis (id) values ('00000000-0000-0000-0000-000000000001')"),
-      ),
+      b.comoUsuario(admin, (db) => db.query("insert into public.perfis (id) values ('00000000-0000-0000-0000-000000000001')")),
     ).rejects.toThrow(/permission denied/);
   });
 

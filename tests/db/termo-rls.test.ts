@@ -44,7 +44,9 @@ describe("termo de adesão: dados, aceites e códigos", () => {
         membroA,
       ]),
     );
-    const { rows } = await b.db.query<{ condicao_promocional: string }>("select condicao_promocional from public.dados_contratuais");
+    const { rows } = await b.db.query<{ condicao_promocional: string }>(
+      "select condicao_promocional from public.dados_contratuais",
+    );
     expect(rows[0].condicao_promocional).toMatch(/Fundador/);
   });
 
@@ -67,7 +69,9 @@ describe("termo de adesão: dados, aceites e códigos", () => {
     await expect(b.comoServico((db) => db.query("update public.aceites_termo set conteudo = 'outro'"))).rejects.toThrow(
       /não podem ser alterados/,
     );
-    await expect(b.comoServico((db) => db.query("delete from public.aceites_termo"))).rejects.toThrow(/permission denied|não podem/);
+    await expect(b.comoServico((db) => db.query("delete from public.aceites_termo"))).rejects.toThrow(
+      /permission denied|não podem/,
+    );
   });
 
   it("conta excluída mantém a prova do aceite", async () => {
@@ -79,7 +83,9 @@ describe("termo de adesão: dados, aceites e códigos", () => {
       ),
     );
     await b.db.query("delete from auth.users where id = $1", [membroA]);
-    const { rows } = await b.db.query<{ perfil_id: string | null; conteudo: string }>("select perfil_id, conteudo from public.aceites_termo");
+    const { rows } = await b.db.query<{ perfil_id: string | null; conteudo: string }>(
+      "select perfil_id, conteudo from public.aceites_termo",
+    );
     expect(rows).toEqual([{ perfil_id: null, conteudo: "texto" }]);
   });
 
@@ -101,7 +107,9 @@ describe("termo de adesão: dados, aceites e códigos", () => {
       await db.query("insert into public.consentimentos (tipo, aceito) values ('gravacao', true)");
     });
     await expect(
-      b.comoUsuario(membroA, (db) => db.query("insert into public.consentimentos (tipo, aceito, opcao) values ('mapa', true, 'outdoor')")),
+      b.comoUsuario(membroA, (db) =>
+        db.query("insert into public.consentimentos (tipo, aceito, opcao) values ('mapa', true, 'outdoor')"),
+      ),
     ).rejects.toThrow(/check/);
   });
 });

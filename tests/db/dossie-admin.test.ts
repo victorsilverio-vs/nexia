@@ -40,7 +40,10 @@ describe("admin edita o dossiê na reunião", () => {
   it("quando o membro edita o próprio rascunho, não marca edição da NEXIA", async () => {
     await b.db.query("update public.dossies set status = 'rascunho' where membro_id = $1", [ana]);
     await editar(ana);
-    const { rows } = await b.db.query<{ editado_por: string | null }>("select editado_por from public.dossies where membro_id = $1", [ana]);
+    const { rows } = await b.db.query<{ editado_por: string | null }>(
+      "select editado_por from public.dossies where membro_id = $1",
+      [ana],
+    );
     expect(rows[0].editado_por).toBeNull();
   });
 });
