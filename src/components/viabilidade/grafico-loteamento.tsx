@@ -1,4 +1,4 @@
-/** Gráfico do caixa acumulado do loteamento (port de `draw()` do protótipo EVF-LOT-03), em SVG. */
+/** Gráfico do caixa acumulado do loteamento (port de `draw()` do protótipo EVF-LOT v2), em SVG. */
 import type { CenarioLot } from "@/lib/viabilidade/loteamento/motor";
 import { ylab } from "@/lib/viabilidade/formato";
 import e from "./viabilidade.module.css";
@@ -10,9 +10,21 @@ const MR = 14;
 const MT = 16;
 const MB = 34;
 
-export function GraficoLoteamento({ a, entregaUlt, mesesAteObra }: { a: CenarioLot; entregaUlt: number; mesesAteObra: number }) {
+export function GraficoLoteamento({
+  a,
+  entregaUlt,
+  inicioObra,
+  aporteMes0,
+}: {
+  a: CenarioLot;
+  entregaUlt: number;
+  /** Mês em que a obra começa (aprovação + lançamento → obra). */
+  inicioObra: number;
+  /** Fração do pré-obra aportada pelo incorporador no mês 0. */
+  aporteMes0: number;
+}) {
   const lim = Math.min(300, Math.max((a.be || 60) + 18, entregaUlt + 24));
-  const pts = [{ t: 0, acum: -a.pre, ret: 0, scp: 0 }].concat(
+  const pts = [{ t: 0, acum: -a.pre * (+aporteMes0 || 0), ret: 0, scp: 0 }].concat(
     a.rows.slice(0, lim).map((r) => ({ t: r.t, acum: r.acum, ret: r.terrSaldo, scp: r.saldoSCP })),
   );
   const iw = W - ML - MR;
@@ -31,7 +43,7 @@ export function GraficoLoteamento({ a, entregaUlt, mesesAteObra }: { a: CenarioL
   for (let k = Math.ceil(mn / passo); k * passo <= mx; k++) ticks.push(k * passo);
   const meses: number[] = [];
   for (let t = 0; t <= lim; t += lim > 120 ? 24 : 12) meses.push(t);
-  const ob0 = x(mesesAteObra);
+  const ob0 = x(inicioObra);
   const ob1 = x(entregaUlt);
   const linha = (f: (p: (typeof pts)[number]) => number) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.t)},${y(f(p))}`).join(" ");
   const temRet = pts.some((p) => p.ret > 0.5);

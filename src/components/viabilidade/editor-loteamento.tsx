@@ -61,7 +61,7 @@ const int = (caminho: string, rotulo: string, unidade: string, dica?: string): D
 });
 const rs = (caminho: string, rotulo: string, dica?: string): Def => ({ caminho, rotulo, tipo: "money", dica, dec: 0 });
 
-/** Os mesmos grupos de premissas do protótipo EVF-LOT-03, na mesma ordem. */
+/** Os mesmos grupos de premissas do protótipo EVF-LOT (v2), na mesma ordem. */
 const GRUPOS: [string, Def[]][] = [
   [
     "Terreno e quadro de áreas",
@@ -88,6 +88,12 @@ const GRUPOS: [string, Def[]][] = [
     "Cronograma e vendas",
     [
       sel("tipologia", "Tipologia"),
+      int(
+        "aprovMeses",
+        "Aprovação antes do lançamento",
+        "meses",
+        "Projetos e licenças. Com nada aprovado, use 12 a 24 meses. O lançamento vai para o mês seguinte; o pré-obra não aportado é pago nesse período (via SCP).",
+      ),
       int("mesesAteObra", "Lançamento → início da obra", "meses"),
       int("durObra", "Duração da obra (por etapa)", "meses"),
       int("etapas", "Número de etapas", "1 a 3"),
@@ -110,6 +116,14 @@ const GRUPOS: [string, Def[]][] = [
       n("precoBase", "Preço base — venda base", "R$/m²"),
       n("precoRapido", "Preço base — venda rápida", "R$/m²", "0 = igual à venda base."),
       pct("varPreco", "Variação de preço (otimista / pessimista)", "± %"),
+      pct(
+        "ptab",
+        "Correção anual da tabela",
+        "% a.a.",
+        "Reajuste do preço de venda ao longo do tempo (padrão: o mesmo INCC da obra).",
+      ),
+      pct("agioE2", "Ágio da etapa 2", "% sobre a tabela"),
+      pct("agioE3", "Ágio da etapa 3", "% sobre a tabela"),
       sel("sistema", "Sistema de amortização"),
       pct("juros", "Juros", "% a.a."),
       pct("ipca", "Correção (IPCA / IGP-M)", "% a.a."),
@@ -125,7 +139,13 @@ const GRUPOS: [string, Def[]][] = [
       pct("cobranca", "Cobrança da carteira", "% das parcelas"),
       pct("mkt", "Marketing", "% do VGV"),
       pct("pctMktLanc", "Marketing gasto no lançamento"),
-      pct("taxaAdm", "Taxa de administração", "% do VGV"),
+      pct("taxaAdm", "Taxa de administração", "% do VGV", "2% do VGV; 3% quando a VS faz a gestão integral."),
+      pct(
+        "gestao",
+        "Gestão financeira",
+        "% da receita",
+        "Sobre toda a receita recebida, até o fim da carteira (quando houver gestora).",
+      ),
       pct("manutencao", "Manutenção até o aceite", "% da obra"),
     ],
   ],
@@ -158,6 +178,7 @@ const GRUPOS: [string, Def[]][] = [
       int("cessaoMes", "Mês da cessão", "mês"),
       pct("cessaoPct", "Carteira cedida"),
       pct("cessaoTaxa", "Taxa de desconto da cessão", "% a.a."),
+      pct("incc", "Correção do custo de obra (INCC)", "% a.a.", "Corrige obra e manutenção mês a mês. Referência: 6,58% a.a."),
       pct("custoOtim", "Custo de obra otimista"),
       pct("custoPess", "Custo de obra pessimista"),
       pct("tma", "TMA", "% a.a."),
@@ -304,6 +325,19 @@ export function EditorLoteamento({
     },
     [travado],
   );
+  /** Juros próprios de um plano (taxa mensal); vazio volta ao juros geral. */
+  const jurosDoPlano = (i: number, v: number | undefined) => {
+    if (travado) return;
+    setS((atual) => ({
+      ...atual,
+      planos: atual.planos.map((p, j) => {
+        if (j !== i) return p;
+        const { juros: _antigo, ...resto } = p;
+        void _antigo;
+        return v == null ? resto : { ...resto, juros: v };
+      }),
+    }));
+  };
   const informar = (campo: "precoInf" | "qtdInf", code: string, v: number | undefined) => {
     if (travado) return;
     setS((atual) => {
@@ -420,7 +454,12 @@ export function EditorLoteamento({
           <>
             <div className={e.secao}>
               <h3>Caixa acumulado do empreendimento</h3>
-              <GraficoLoteamento a={a} entregaUlt={out.B.P.entregaUlt} mesesAteObra={S.mesesAteObra} />
+              <GraficoLoteamento
+                a={a}
+                entregaUlt={out.B.P.entregaUlt}
+                inicioObra={out.B.P.aprov + S.mesesAteObra}
+                aporteMes0={S.aporteIncorpPre}
+              />
               <div className={e.legenda}>
                 <span>
                   <i style={{ background: "var(--preto)" }} />
@@ -436,8 +475,9 @@ export function EditorLoteamento({
                 </span>
               </div>
               <p className={e.nota}>
-                Cenário {S.cenVenda.toLowerCase()} · custo {S.cenCusto.toLowerCase()} · preço {S.cenPreco.toLowerCase()}. Obra do
-                mês {S.mesesAteObra + 1} ao {out.B.P.entregaE1}
+                Cenário {S.cenVenda.toLowerCase()} · custo {S.cenCusto.toLowerCase()} · preço {S.cenPreco.toLowerCase()}.{" "}
+                {out.B.P.aprov ? `Aprovação até o mês ${out.B.P.aprov}. ` : ""}Obra do mês {out.B.P.aprov + S.mesesAteObra + 1} ao{" "}
+                {out.B.P.entregaE1}
                 {S.etapas > 1 ? " (etapa 1)" : ""}.
               </p>
             </div>
@@ -451,6 +491,8 @@ export function EditorLoteamento({
                     ["Pré-obra", mi(a.pre)],
                     ["Impostos", mi(a.imp)],
                     ["Marketing + administração", mi(a.mktadm)],
+                    ["Corretagem", mi(a.com)],
+                    ["Gestão financeira", mi(a.gest)],
                     ["Inadimplência", mi(a.inad)],
                     ["Juros SCP", mi(a.juros)],
                     ["Capital do incorporador", mi(a.cap)],
@@ -488,7 +530,7 @@ export function EditorLoteamento({
 
         <div role="tabpanel">
           {aba === "prem" ? (
-            <Premissas S={S} out={out} desab={desab} mudar={mudar} grupo={grupo} />
+            <Premissas S={S} out={out} desab={desab} mudar={mudar} jurosDoPlano={jurosDoPlano} grupo={grupo} />
           ) : aba === "cen" ? (
             <Cenarios S={S} out={out} cenario={cenario} />
           ) : aba === "flx" ? (
@@ -532,12 +574,14 @@ function Premissas({
   out,
   desab,
   mudar,
+  jurosDoPlano,
   grupo,
 }: {
   S: EstudoLoteamento;
   out: ResultadoLot;
   desab: boolean;
   mudar: (caminho: string, v: unknown) => void;
+  jurosDoPlano: (i: number, v: number | undefined) => void;
   grupo: (g: [string, Def[]]) => React.ReactNode;
 }) {
   const pls = S.planos.reduce((s, p) => s + p.pct, 0);
@@ -688,6 +732,7 @@ function Premissas({
                 <th>Entrada (% do preço)</th>
                 <th>Parcelas</th>
                 <th>Desconto à vista</th>
+                <th>Juros do plano (% a.m.)</th>
                 <th>1ª parcela (lote de R$ 100 mil)</th>
               </tr>
             </thead>
@@ -742,6 +787,19 @@ function Premissas({
                         dec={1}
                         desabilitado={desab}
                         aoMudar={(v) => mudar(`planos.${i}.desconto`, v)}
+                      />
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                  <td>
+                    {i > 0 ? (
+                      <EntradaOpcional
+                        rotulo={`${p.nome}: juros do plano`}
+                        dica="geral"
+                        valor={p.juros == null ? undefined : p.juros * 100}
+                        desabilitado={desab}
+                        aoMudar={(v) => jurosDoPlano(i, v == null ? undefined : v / 100)}
                       />
                     ) : (
                       "—"
@@ -866,7 +924,7 @@ const COLUNAS_FLUXO: [string, (r: LinhaFluxo) => string][] = [
   ["Receita contratada", (r) => brl(r.receita)],
   ["Receita do incorporador", (r) => brl(r.incorp)],
   ["Obra", (r) => brl(-r.obra)],
-  ["Despesas", (r) => brl(-(r.imp + r.cob + r.com + r.mkt + r.adm + r.manut + r.pre))],
+  ["Despesas", (r) => brl(-(r.imp + r.cob + r.com + r.mkt + r.adm + r.manut + r.pre + r.gest))],
   ["Retido do terrenista", (r) => brl(r.terrDevido - r.terrPago)],
   ["Fluxo operacional", (r) => brl(r.fluxo)],
   ["Acumulado", (r) => brl(r.acum)],
@@ -883,7 +941,15 @@ function Fluxo({ S, out, todos, alternar }: { S: EstudoLoteamento; out: Resultad
   const ult = out.B.P.entregaUlt;
   const lim = todos ? 300 : Math.min(300, Math.max((a.be || 60) + 24, ult + 30));
   const fase = (t: number) =>
-    t <= S.mesesAteObra ? "Lançamento" : t <= ult ? "Obra" : t <= ult + S.mesesTVO ? "Aceite" : "Carteira";
+    t <= out.B.P.aprov
+      ? "Aprovação"
+      : t <= out.B.P.aprov + S.mesesAteObra
+        ? "Lançamento"
+        : t <= ult
+          ? "Obra"
+          : t <= ult + S.mesesTVO
+            ? "Aceite"
+            : "Carteira";
   return (
     <>
       <div className={e.novo} style={{ marginBottom: 12 }}>
@@ -891,7 +957,11 @@ function Fluxo({ S, out, todos, alternar }: { S: EstudoLoteamento; out: Resultad
           {todos ? "Mostrar só o período principal" : "Mostrar os 300 meses"}
         </button>
         <span className={e.nota} style={{ margin: 0 }}>
-          Cenário em análise. Mês 0: pré-obra de {brl(a.pre)}.
+          Cenário em análise. Pré-obra de {brl(a.pre)}
+          {out.B.P.aprov && S.aporteIncorpPre < 1
+            ? `: ${pc(S.aporteIncorpPre)} no mês 0 e o restante ao longo dos ${out.B.P.aprov} meses de aprovação`
+            : " no mês 0"}
+          .
         </span>
       </div>
       <div className={e.rolagem}>
@@ -1022,7 +1092,7 @@ function Orcamento({
       </div>
 
       <div className={e.secao}>
-        <h3>Pré-obra (sai no mês 0)</h3>
+        <h3>Pré-obra (parte aportada no mês 0; o restante ao longo da aprovação)</h3>
         <div className={e.rolagem}>
           <table className={e.tabela}>
             <thead>

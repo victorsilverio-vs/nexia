@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest";
 import { run, vazio, type EstudoLoteamento } from "@/lib/viabilidade/loteamento/motor";
 import { avisos, normalizar, vereditoLot } from "@/lib/viabilidade/loteamento/premissas";
 
-/** Motor original do protótipo (referencia/prototipo-viabilidade-loteamento.html), rodado à parte. */
-function motorOriginal() {
-  const html = readFileSync(join(__dirname, "../../referencia/prototipo-viabilidade-loteamento.html"), "utf8");
+/** Motor original do protótipo (referencia/prototipo-viabilidade-loteamento.html, v2), rodado à parte. */
+function motorOriginal(arquivo = "prototipo-viabilidade-loteamento.html") {
+  const html = readFileSync(join(__dirname, "../../referencia", arquivo), "utf8");
   const ini = html.indexOf("/* Motor de viabilidade de loteamento");
   const fim = html.indexOf("const $=s=>document");
   const codigo = html.slice(ini, fim).trimEnd().replace(/\{$/, ""); // o bloco da tela começa logo depois
@@ -17,6 +17,22 @@ function motorOriginal() {
   return { LotEngine: ctx.LotEngine as { run: (p: unknown) => Record<string, unknown> }, ESTIVA: ctx.ESTIVA };
 }
 const orig = motorOriginal();
+/** Versão 1 (EVF-LOT-03), guardada para provar que estudos antigos não mudam. */
+const v1 = motorOriginal("prototipo-viabilidade-loteamento-v1.html");
+/** Tira os campos que só existem na v2 (gestão financeira) para comparar com a v1. */
+/** Maior diferença relativa entre dois objetos de mesma forma (estrutura diferente = Infinity). */
+function diferenca(a: unknown, b: unknown): number {
+  if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) / Math.max(1, Math.abs(b));
+  if (a && b && typeof a === "object" && typeof b === "object") {
+    const ka = Object.keys(a);
+    const kb = Object.keys(b);
+    if (ka.length !== kb.length) return Infinity;
+    return Math.max(0, ...kb.map((k) => diferenca((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])));
+  }
+  return a === b ? 0 : Infinity;
+}
+const semV2 = (x: unknown): unknown =>
+  JSON.parse(JSON.stringify(x), (k, v) => (k === "gest" || k === "vgv" || k === "aprov" ? undefined : v));
 const copia = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
 /** Gleba de 30 ha em duas etapas, para exercitar todo o motor. */
@@ -92,6 +108,63 @@ const variacoes: [string, (e: EstudoLoteamento) => void][] = [
   ["estudo em branco", (e) => Object.assign(e, vazio())],
 ];
 
+/** Recursos da v2 (dez/2026). */
+const variacoesV2: [string, (e: EstudoLoteamento) => void][] = [
+  [
+    "aprovação de 18 meses + pré-obra parcial",
+    (e) => Object.assign(e, { aprovMeses: 18, aporteIncorpPre: 0.3, scpLimite: 5_000_000 }),
+  ],
+  [
+    "INCC na obra + tabela corrigida + ágios",
+    (e) =>
+      Object.assign(e, {
+        incc: 0.0658,
+        ptab: 0.05,
+        agioE2: 0.1,
+        agioE3: 0.2,
+        etapas: 3,
+        infraE1: 0.5,
+        infraE2: 0.3,
+        infraE3: 0.2,
+      }),
+  ],
+  [
+    "juros por plano (Price) + gestão financeira",
+    (e) => {
+      Object.assign(e, { sistema: "Price", juros: 0.1, gestao: 0.02 });
+      e.planos[1].juros = 0;
+      e.planos[3].juros = 0.0085;
+    },
+  ],
+  [
+    "juros por plano (Progressiva) + investidores na aprovação",
+    (e) => {
+      Object.assign(e, { aprovMeses: 6, invLotes: 20, ipca: 0.04 });
+      e.planos[2].juros = 0.01;
+    },
+  ],
+  [
+    "tudo junto, cenário lento e pessimista",
+    (e) => {
+      Object.assign(e, {
+        aprovMeses: 12,
+        aporteIncorpPre: 0,
+        incc: 0.06,
+        ptab: 0.06,
+        agioE2: 0.1,
+        gestao: 0.02,
+        cessao: "Sim",
+        cessaoMes: 40,
+        diferirTerr: "Sim",
+        caucao: 0.15,
+        cenVenda: "Lento",
+        cenCusto: "Pessimista",
+      });
+      e.planos[1].juros = 0;
+    },
+  ],
+];
+
 describe("motor do loteamento igual ao protótipo", () => {
   it.each(variacoes)("%s", (_n, mudar) => {
     const e = base();
@@ -102,12 +175,50 @@ describe("motor do loteamento igual ao protótipo", () => {
     expect(copia(nosso.B.cal)).toEqual(copia((deles.B as Record<string, unknown>).cal));
   });
 
+  it.each(variacoesV2)("v2: %s", (_n, mudar) => {
+    const e = base();
+    mudar(e);
+    const nosso = run(e);
+    const deles = orig.LotEngine.run(copia(e));
+    for (const k of ["all", "active", "A", "T", "O", "pre"] as const) expect(copia(nosso[k])).toEqual(copia(deles[k]));
+    expect(copia(nosso.B.cal)).toEqual(copia((deles.B as Record<string, unknown>).cal));
+  });
+
+  it.each(variacoes)("estudo antigo não muda (igual à v1): %s", (_n, mudar) => {
+    const e = base();
+    mudar(e);
+    const nosso = run(e);
+    const antigo = v1.LotEngine.run(copia(e));
+    // Mesmos números da v1; só a ordem das somas muda (diferença na 15ª casa).
+    for (const k of ["all", "active", "A", "T", "O", "pre"] as const)
+      expect(diferenca(semV2(nosso[k]), semV2(antigo[k]))).toBeLessThan(1e-9);
+  });
+
   it("estudo em branco é igual ao do protótipo", () => {
     expect(vazio()).toEqual(orig.ESTIVA);
   });
 });
 
 describe("dados salvos, avisos e veredito", () => {
+  it("avisa quando a área da tabela de venda não bate com o quadro de áreas", () => {
+    const e = base();
+    const m = (x: EstudoLoteamento) => avisos(x, run(x)).map((a) => a.m);
+    expect(m(e).some((t) => t.includes("tabela de venda soma"))).toBe(true);
+    // Viário de projeto que fecha a conta: sem aviso.
+    const a = run(e).A;
+    e.viarioProj = a.viario + (a.lotes - run(e).T.I21);
+    expect(m(e).some((t) => t.includes("tabela de venda soma"))).toBe(false);
+  });
+
+  it("juros do plano: guarda quando informado e some quando vazio", () => {
+    const e = base();
+    e.planos[3].juros = 0.0085;
+    const n = normalizar(copia(e));
+    expect(n.planos[3].juros).toBe(0.0085);
+    expect("juros" in n.planos[1]).toBe(false);
+    expect(normalizar({ ...copia(e), planos: [{}, { juros: "x" }, {}, {}] }).planos[1]).not.toHaveProperty("juros");
+  });
+
   it("normalizar preserva um estudo válido e descarta lixo", () => {
     const e = base();
     e.precoInf = { PAV: 130 };

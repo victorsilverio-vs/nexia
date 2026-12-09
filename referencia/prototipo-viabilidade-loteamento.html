@@ -136,7 +136,9 @@ footer .sig{font-size:10px;letter-spacing:.5em;text-transform:uppercase;color:#f
 <footer><span class="sig">Ecossistema <b>Victor Silvério™</b></span></footer>
 
 <script>
-/* Motor de viabilidade de loteamento — réplica em JS da EVF-LOT-03 (Ecossistema VS).
+/* Motor de viabilidade de loteamento — réplica em JS da EVF-LOT (Ecossistema VS), v2 (dez/2026):
+   meses de aprovação antes do lançamento, INCC na obra, tabela corrigida + ágio por etapa,
+   juros por plano de pagamento e taxa de gestão financeira.
    Horizonte de 300 meses, 27 cenários (venda × custo de obra × preço). */
 (function (root) {
   const H = 300;
@@ -290,8 +292,10 @@ footer .sig{font-size:10px;letter-spacing:.5em;text-transform:uppercase;color:#f
   }
 
   function planos(P) {
-    const jm = Math.pow(1 + num(P.juros), 1 / 12) - 1;
+    const jmG = Math.pow(1 + num(P.juros), 1 / 12) - 1;
     return (P.planos || []).map(pl => {
+      const own = pl.juros != null && pl.juros !== '' && isFinite(pl.juros);
+      const jm = own ? Number(pl.juros) : jmG, jy = own ? Math.pow(1 + jm, 12) - 1 : num(P.juros);
       const n = num(pl.n), sist = P.sistema;
       let a = 0, b = 0;
       if (n > 0) {
@@ -299,7 +303,7 @@ footer .sig{font-size:10px;letter-spacing:.5em;text-transform:uppercase;color:#f
         else if (sist === 'SAC') { a = 1 / n + jm; b = jm / n; }
         else a = 1 / n;
       }
-      const fator = sist === 'Progressiva' ? (1 + num(P.ipca)) * (1 + num(P.juros)) : 1 + num(P.ipca);
+      const fator = sist === 'Progressiva' ? (1 + num(P.ipca)) * (1 + jy) : 1 + num(P.ipca);
       return { ...pl, a, b, fator };
     });
   }
@@ -356,7 +360,8 @@ footer .sig{font-size:10px;letter-spacing:.5em;text-transform:uppercase;color:#f
     const Q = { ...P };
     Q.terrFinPct_eff = P.terrModalidade === 'Permuta financeira' ? num(P.terrFinPct) : 0;
     Q.terrFisPct_eff = P.terrModalidade === 'Permuta física' ? num(P.terrFisPct) : 0;
-    Q.entregaE1 = num(P.mesesAteObra) + num(P.durObra);
+    Q.aprov = Math.max(0, Math.round(num(P.aprovMeses)));
+    Q.entregaE1 = Q.aprov + num(P.mesesAteObra) + num(P.durObra);
     Q.entregaUlt = Q.entregaE1 + (num(P.etapas) - 1) * num(P.intervalo);
     Q.cessaoAtiva = P.cessao === 'Sim' ? 1 : 0;
     Q.descMes = Math.pow(1 + num(P.cessaoTaxa), 1 / 12) - 1;
@@ -377,20 +382,22 @@ footer .sig{font-size:10px;letter-spacing:.5em;text-transform:uppercase;color:#f
     const N = num(P.etapas), I = num(P.intervalo);
     const share = [num(P.infraE1), num(P.infraE2), num(P.infraE3)];
     // calendários
-    const cal = { mkt: [0], adm: [0], obra: [0], man: [0] };
+    const cal = { mkt: [0], adm: [0], obra: [0], man: [0], incc: [1], tab: [1] };
+    const agio = [0, num(P.agioE2), num(P.agioE3)];
     const T = Tunit;
     for (let t = 1; t <= H; t++) {
       let mk = 0, ob = 0, mn = 0;
       for (let e = 1; e <= 3; e++) {
         if (e > N) continue;
-        const off = (e - 1) * I, g = (T.etapas[e - 1].G + (e === 1 ? T.E30 : 0)) / Math.max(1, T.E31);
+        const off = P.aprov + (e - 1) * I, g = (T.etapas[e - 1].G + (e === 1 ? T.E30 : 0)) / Math.max(1, T.E31);
         mk += g * (num(P.pctMktLanc) * (t === off + 1 ? 1 : 0) + (1 - num(P.pctMktLanc)) / 12 * ((t >= off + 2 && t <= off + 13) ? 1 : 0));
         const m = t - off - num(P.mesesAteObra);
         if (m >= 1 && m <= num(P.durObra)) ob += share[e - 1] * (obraCv[Math.max(1, m)] || 0);
-        const ent = off + P.entregaE1, tv = Math.max(1, num(P.mesesTVO));
+        const ent = (e - 1) * I + P.entregaE1, tv = Math.max(1, num(P.mesesTVO));
         if (t > ent && t <= ent + tv) mn += share[e - 1] / tv;
       }
       cal.mkt.push(mk); cal.adm.push(t <= P.entregaUlt ? 1 / P.entregaUlt : 0); cal.obra.push(ob); cal.man.push(mn);
+      cal.incc.push(Math.pow(1 + num(P.incc), t / 12)); cal.tab.push(Math.pow(1 + num(P.ptab), (t - 1) / 12));
     }
     // receitas por cenário de venda (por R$/m² equivalente)
     const rec = [0, 1, 2].map(s => {
@@ -401,7 +408,7 @@ footer .sig{font-size:10px;letter-spacing:.5em;text-transform:uppercase;color:#f
         for (let t = 1; t <= H; t++) {
           let v = 0;
           if (e <= N) {
-            const k = t - (e - 1) * I;
+            const k = t - P.aprov - (e - 1) * I;
             const c1 = k < 1 ? 0 : (k > 60 ? 1 : cv.cum[Math.max(1, k) - 1]);
             const lib = (e - 1) * I + P.entregaE1 + num(P.mesesTVO);
             const c2 = num(P.caucao) === 0 ? 1 : (t <= lib ? 1 - num(P.caucao) : Math.min(1, 1 - num(P.caucao) + num(P.caucao) * (t - lib) / Math.max(1, num(P.mesesLibCaucao))));
@@ -413,8 +420,8 @@ footer .sig{font-size:10px;letter-spacing:.5em;text-transform:uppercase;color:#f
       const m2 = [0], lots = [0];
       for (let t = 1; t <= H; t++) {
         let a = 0, b = 0;
-        for (let e = 0; e < 3; e++) { const d = cum[e][t] - cum[e][t - 1]; a += d * T.etapas[e].G; b += d * T.etapas[e].F; }
-        m2.push(a); lots.push(b);
+        for (let e = 0; e < 3; e++) { const d = cum[e][t] - cum[e][t - 1]; a += d * T.etapas[e].G * (1 + agio[e]); b += d * T.etapas[e].F; }
+        m2.push(a * cal.tab[t]); lots.push(b);
       }
       const ent = m2.map(v => v * P.fatorEntrada);
       const parc = new Array(H + 1).fill(0), parcC = new Array(H + 1).fill(0);
@@ -433,7 +440,8 @@ footer .sig{font-size:10px;letter-spacing:.5em;text-transform:uppercase;color:#f
       const vp = new Array(H + 2).fill(0), cart = new Array(H + 2).fill(0);
       for (let t = H - 1; t >= 0; t--) { vp[t] = (parcC[t + 1] + vp[t + 1]) / (1 + P.descMes); cart[t] = parc[t + 1] + cart[t + 1]; }
       cart[H] = 0;
-      return { cv, cum, m2, lots, ent, parc, parcC, vp, cart };
+      const vgv = m2.reduce((x, y) => x + y, 0) + T.E30;
+      return { cv, cum, m2, lots, ent, parc, parcC, vp, cart, vgv };
     });
     return { P, A, T: Tunit, O, cal, rec, obraCv };
   }
@@ -455,13 +463,14 @@ footer .sig{font-size:10px;letter-spacing:.5em;text-transform:uppercase;color:#f
     const pre = preObra(P, O).total;
     const c58 = P.terrFinPct_eff, c30 = num(P.inad), defer = P.diferirTerr === 'Sim';
     const rows = [];
-    let Q = -pre, Vp = 0, AAp = 0, AGp = 0;
+    const ap = num(P.aporteIncorpPre), nA = Math.max(1, P.aprov);
+    let Q = -pre * ap, Vp = 0, AAp = 0, AGp = 0;
     const AB = [-pre * num(P.aporteIncorpPre)], AE = [-num(P.avaliacao) + (P.terrModalidade === 'Compra' ? num(P.compraValor) : 0)];
     const Qs = [Q], Rs = [Math.max(0, -Q)];
-    const S = { vgvNom: 0, capX: 0, scp: 0, cessao: 0, juros: 0, cedidasNom: 0, obra: 0, imp: 0, com: 0, mktadm: 0, cob: 0, inad: 0, repasse: 0, manut: 0, carteira: 0, renda: 0 };
+    const S = { gest: 0, vgvNom: 0, capX: 0, scp: 0, cessao: 0, juros: 0, cedidasNom: 0, obra: 0, imp: 0, com: 0, mktadm: 0, cob: 0, inad: 0, repasse: 0, manut: 0, carteira: 0, renda: 0 };
     for (let t = 1; t <= H; t++) {
       const Bv = mult * R.ent[t], Cv = mult * R.parc[t];
-      const Dv = t === 1 ? (num(P.invLotes) > 0 ? 1 : 0) * T.E30 * mult * (1 - num(P.invDesc)) : 0;
+      const Dv = t === P.aprov + 1 ? (num(P.invLotes) > 0 ? 1 : 0) * T.E30 * mult * (1 - num(P.invDesc)) : 0;
       const Ev = Bv + Cv + Dv;
       const ced = (P.cessaoAtiva && t > num(P.cessaoMes)) ? num(P.cessaoPct) * mult * R.parcC[t] : 0;
       const F = (1 - c58) * (Bv + Dv + (Cv - ced) * (1 - c30));
@@ -469,13 +478,14 @@ footer .sig{font-size:10px;letter-spacing:.5em;text-transform:uppercase;color:#f
       const Hh = num(P.impostos) * (F + G);
       const Ii = num(P.cobranca) * (1 - c58) * (Cv - ced) * (1 - c30);
       const J = num(P.comDinheiro) * mult * R.m2[t];
-      const K = num(P.mkt) * (mult * T.E31) * cal.mkt[t];
-      const L = num(P.taxaAdm) * (mult * T.E31) * cal.adm[t];
-      const M = infra * cal.obra[t];
-      const Nn = num(P.manutencao) * infra * cal.man[t];
-      const Oo = t === 1 ? pre * (1 - num(P.aporteIncorpPre)) : 0;
+      const K = num(P.mkt) * (mult * R.vgv) * cal.mkt[t];
+      const L = num(P.taxaAdm) * (mult * R.vgv) * cal.adm[t];
+      const M = infra * cal.obra[t] * cal.incc[t];
+      const Nn = num(P.manutencao) * infra * cal.man[t] * cal.incc[t];
+      const Oo = (t >= 1 && t <= nA) ? pre * (1 - ap) / nA : 0;
+      const Gs = num(P.gestao) * (Bv + Dv + (Cv - ced) * (1 - c30));
       const AD = c58 * (Bv + Dv + Cv * (1 - c30));
-      const Pbase = F + G - Hh - Ii - J - K - L - M - Nn - Oo;
+      const Pbase = F + G - Hh - Ii - J - K - L - M - Nn - Oo - Gs;
       const AH = defer ? (t >= P.entregaUlt ? Math.min(AGp + AD, Math.max(0, AAp + Pbase + AD)) : 0) : AD;
       const Pp = Pbase + (defer ? AD - AH : 0);
       const AG = AGp + AD - AH;
@@ -494,11 +504,11 @@ footer .sig{font-size:10px;letter-spacing:.5em;text-transform:uppercase;color:#f
       const AEv = AH + ((t === P.entregaE1 && P.terrModalidade === 'Permuta física') ? T.E34 * mult : 0);
       AE.push(AEv);
       const AC = (1 - c58) * ced * (1 - c30);
-      S.vgvNom += Ev; S.capX += X; S.scp += U; S.cessao += G; S.juros += Sj; S.cedidasNom += AC; S.obra += M; S.imp += Hh; S.com += J; S.mktadm += K + L; S.cob += Ii; S.inad += Cv * c30; S.repasse += AH; S.manut += Nn;
+      S.gest += Gs; S.vgvNom += Ev; S.capX += X; S.scp += U; S.cessao += G; S.juros += Sj; S.cedidasNom += AC; S.obra += M; S.imp += Hh; S.com += J; S.mktadm += K + L; S.cob += Ii; S.inad += Cv * c30; S.repasse += AH; S.manut += Nn;
       if (t > P.entregaUlt) S.carteira += Cv;
       if (t > P.entregaUlt && t <= P.entregaUlt + 12) S.renda += Pp / 12;
       Qs.push(Q); Rs.push(Rr);
-      if (keep) rows.push({ t, vendasR: mult * R.m2[t], lotes: R.lots[t], ent: Bv, parc: Cv, inv: Dv, receita: Ev, incorp: F, cessao: G, imp: Hh, cob: Ii, com: J, mkt: K, adm: L, obra: M, manut: Nn, pre: Oo, fluxo: Pp, acum: Q, expo: Rr, juros: Sj, aporteSCP: U, saldoSCP: V, amort: W, aporteInc: X, distrib: Z, caixa: AA, fluxoInc: Z - X, terrDevido: AD, terrPago: AH, terrSaldo: AG, inad: Cv * c30, carteira: mult * R.cart[t] });
+      if (keep) rows.push({ t, gest: Gs, vendasR: mult * R.m2[t], lotes: R.lots[t], ent: Bv, parc: Cv, inv: Dv, receita: Ev, incorp: F, cessao: G, imp: Hh, cob: Ii, com: J, mkt: K, adm: L, obra: M, manut: Nn, pre: Oo, fluxo: Pp, acum: Q, expo: Rr, juros: Sj, aporteSCP: U, saldoSCP: V, amort: W, aporteInc: X, distrib: Z, caixa: AA, fluxoInc: Z - X, terrDevido: AD, terrPago: AH, terrSaldo: AG, inad: Cv * c30, carteira: mult * R.cart[t] });
       Vp = V; AAp = AA; AGp = AG;
     }
     const lucro = AB.reduce((a, b) => a + b, 0);
@@ -506,11 +516,11 @@ footer .sig{font-size:10px;letter-spacing:.5em;text-transform:uppercase;color:#f
     for (let t = 0; t <= H; t++) if (Rs[t] >= expo - 0.01) { pico = t; break; }
     let be; if (Qs[H] < 0) be = null; else { let mx = 0; for (let t = 0; t <= H; t++) if (Qs[t] < 0) mx = t; be = mx + 1; }
     const im = irr(AB), mm = mirr(AB, P.tmaMes, P.tmaMes), ti = irr(AE);
-    const cap = pre * num(P.aporteIncorpPre) + S.capX;
+    const cap = pre * ap + S.capX;
     return {
-      s, ci, pi, mult, vgvVista: mult * T.E31, vgvNom: S.vgvNom, cap, scp: S.scp, cessao: S.cessao, juros: S.juros, desagio: S.cedidasNom - S.cessao,
+      s, ci, pi, mult, gest: S.gest, vgvVista: mult * R.vgv, vgvNom: S.vgvNom, cap, scp: S.scp, cessao: S.cessao, juros: S.juros, desagio: S.cedidasNom - S.cessao,
       obra: S.obra, imp: S.imp, com: S.com, mktadm: S.mktadm, cob: S.cob, inad: S.inad, repasse: S.repasse, manut: S.manut, pre,
-      lucro, margem: S.vgvNom ? lucro / S.vgvNom : 0, margemVista: mult * T.E31 ? lucro / (mult * T.E31) : 0, retorno: cap ? lucro / cap : null,
+      lucro, margem: S.vgvNom ? lucro / S.vgvNom : 0, margemVista: mult * R.vgv ? lucro / (mult * R.vgv) : 0, retorno: cap ? lucro / cap : null,
       tirM: im, tirA: im == null ? null : Math.pow(1 + im, 12) - 1, vpl: npv(P.tmaMes, AB), mtirA: mm == null ? null : Math.pow(1 + mm, 12) - 1,
       expo, pico, be, carteira: S.carteira, renda: S.renda, scpResidual: Vp,
       terrVPL: npv(P.tmaMes, AE), terrTIR: ti == null ? null : Math.pow(1 + ti, 12) - 1, terrAE: AE,
@@ -541,6 +551,7 @@ footer .sig{font-size:10px;letter-spacing:.5em;text-transform:uppercase;color:#f
 const ESTIVA = {
   nome: '', local: '',
   cenVenda: 'Base', cenCusto: 'Base', cenPreco: 'Base', tipologia: 'Loteamento aberto',
+  aprovMeses: 0, incc: 0, ptab: 0, agioE2: 0, agioE3: 0, gestao: 0,
   mesesAteObra: 3, durObra: 24, etapas: 1, intervalo: 18, mesesTVO: 6,
   durLento: 36, durBase: 18, durRapido: 9, pctLanc: 0.4,
   sistema: 'Progressiva', juros: 0.08, ipca: 0.045, inad: 0.03,
@@ -591,15 +602,15 @@ const S=[
   ['comuns','Áreas comuns (condomínio)','num','m²'],['minPub','Mínimo de áreas públicas (lei)','pct','% loteável'],['largVia','Largura total da via','num','m'],['largCalc','Largura de cada calçada','num','m'],
   ['frente','Frente do lote padrão','num','m'],['fundo','Fundo do lote padrão','num','m'],['fatorForma','Fator de forma da gleba','num','0,94–0,99'],['perimetro','Perímetro (condomínio)','num','m','0 = estimado']]],
  ['Cronograma e vendas',[
-  ['tipologia','Tipologia','sel','',['Loteamento aberto','Condomínio de lotes']],['mesesAteObra','Lançamento → início da obra','num','meses'],['durObra','Duração da obra (por etapa)','num','meses'],['etapas','Número de etapas','num','1 a 3'],
+  ['tipologia','Tipologia','sel','',['Loteamento aberto','Condomínio de lotes']],['aprovMeses','Aprovação antes do lançamento','num','meses','Projetos e licenças. O lançamento vai para o mês seguinte; o pré-obra não aportado é pago nesse período (via SCP)'],['mesesAteObra','Lançamento → início da obra','num','meses'],['durObra','Duração da obra (por etapa)','num','meses'],['etapas','Número de etapas','num','1 a 3'],
   ['intervalo','Intervalo entre etapas','num','meses'],['mesesTVO','Entrega → aceite (TVO)','num','meses'],['durLento','Venda lenta','num','meses'],['durBase','Venda base','num','meses'],['durRapido','Venda rápida','num','meses'],
   ['pctLanc','Vendido no mês do lançamento','pct','% dos lotes'],['invLotes','Lotes a investidores (pré-lançamento)','num','lotes'],['invDesc','Desconto ao investidor','pct','%'],['caucao','Lotes caucionados','pct','% dos lotes'],['mesesLibCaucao','Venda dos caucionados após aceite','num','meses']]],
  ['Preço e financiamento ao comprador',[
-  ['precoLento','Preço base R$/m² — venda lenta','num','R$/m²','0 = igual à venda base'],['precoBase','Preço base R$/m² — venda base','num','R$/m²'],['precoRapido','Preço base R$/m² — venda rápida','num','R$/m²','0 = igual à venda base'],['varPreco','Variação de preço (otim./pess.)','pct','±'],
+  ['precoLento','Preço base R$/m² — venda lenta','num','R$/m²','0 = igual à venda base'],['precoBase','Preço base R$/m² — venda base','num','R$/m²'],['precoRapido','Preço base R$/m² — venda rápida','num','R$/m²','0 = igual à venda base'],['varPreco','Variação de preço (otim./pess.)','pct','±'],['ptab','Correção anual da tabela','pct','% a.a.','Reajuste do preço de venda ao longo do tempo (ex.: INCC)'],['agioE2','Ágio da etapa 2','pct','% sobre a tabela'],['agioE3','Ágio da etapa 3','pct','% sobre a tabela'],
   ['sistema','Sistema de amortização','sel','',['Progressiva','Price','SAC']],['juros','Juros (a.a.)','pct','% a.a.'],['ipca','Correção (IPCA/IGP-M)','pct','% a.a.'],['inad','Inadimplência sobre parcelas','pct','%']]],
  ['Despesas sobre a receita',[
   ['comLotes','Corretagem paga em lotes','pct','% do VGV'],['comDinheiro','Corretagem em dinheiro','pct','% das vendas'],['impostos','Impostos (receita do incorporador)','pct','%'],['cobranca','Cobrança da carteira','pct','% parcelas'],
-  ['mkt','Marketing','pct','% do VGV'],['pctMktLanc','Marketing gasto no lançamento','pct','%'],['taxaAdm','Taxa de administração','pct','% do VGV'],['manutencao','Manutenção até o aceite','pct','% da obra']]],
+  ['mkt','Marketing','pct','% do VGV'],['pctMktLanc','Marketing gasto no lançamento','pct','%'],['taxaAdm','Taxa de administração','pct','% do VGV'],['gestao','Gestão financeira','pct','% receita','Sobre toda a receita recebida, até o fim da carteira'],['manutencao','Manutenção até o aceite','pct','% da obra']]],
  ['Terreno e terrenista',[
   ['terrModalidade','Modalidade','sel','',['Permuta financeira','Permuta física','Compra']],['terrFinPct','Permuta financeira','pct','% da receita'],['terrFisPct','Permuta física','pct','% dos lotes'],['compraValor','Valor de compra','num','R$'],
   ['avaliacao','Avaliação do terreno hoje','num','R$'],['itbi','ITBI','pct','%'],['integraliza','Integraliza na SPE (gera ITBI)','sel','',['Não','Sim']],['comissaoTerreno','Comissão de intermediação','num','R$'],
@@ -607,7 +618,7 @@ const S=[
  ['Funding e retorno',[
   ['aporteIncorpPre','Pré-obra aportado pelo incorporador','pct','%'],['scpJuros','SCP — juros','pct','% a.m.'],['scpCarencia','SCP — início da amortização','num','mês'],['scpLimite','SCP — limite de captação','num','R$'],
   ['cessao','Cessão de carteira','sel','',['Não','Sim']],['cessaoMes','Mês da cessão','num','mês'],['cessaoPct','Carteira cedida','pct','%'],['cessaoTaxa','Taxa de desconto da cessão','pct','% a.a.'],
-  ['custoOtim','Custo de obra otimista','pct','%'],['custoPess','Custo de obra pessimista','pct','%'],['tma','TMA','pct','% a.a.']]],
+  ['incc','Correção do custo de obra (INCC)','pct','% a.a.','Corrige obra e manutenção mês a mês'],['custoOtim','Custo de obra otimista','pct','%'],['custoPess','Custo de obra pessimista','pct','%'],['tma','TMA','pct','% a.a.']]],
  ['Infraestrutura — seletores técnicos',[
   ['metodo','Método do orçamento','sel','',['Detalhado','Paramétrico']],['custoParam','Custo paramétrico','num','R$/m² lot.'],['fatorRegional','Fator regional de custo','num','×'],['pavimento','Pavimentação','sel','',Object.keys(LotEngine.REF.pav)],
   ['guia','Meio-fio','sel','',Object.keys(LotEngine.REF.guia)],['calcadas','Calçadas pelo loteador','sel','',['Não','Sim']],['eletrica','Rede elétrica','sel','',['Aérea','Subterrânea']],['extMT','Extensão de média tensão externa','num','ml'],
@@ -634,7 +645,7 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 
 function renderPrem(){
  const lot=`<div class="sec"><h3>Tabela de venda (lotes por tipo e etapa)</h3><div class="scroll"><table id="tLot"><thead><tr><th>Tipo de lote</th><th>Etapa</th><th>Qtd.</th><th>Área (m²)</th><th>Ágio / deságio (%)</th><th>Preço do lote</th><th></th></tr></thead><tbody>${P.lotes.map((r,i)=>`<tr data-i="${i}"><td><input class="t" data-c="nome" value="${esc(r.nome)}" aria-label="Tipo"></td><td><input data-c="etapa" value="${r.etapa}" aria-label="Etapa"></td><td><input data-c="qtd" value="${r.qtd}" aria-label="Quantidade"></td><td><input data-c="area" value="${String(r.area).replace('.',',')}" aria-label="Área"></td><td><input data-c="agio" value="${nf2.format(r.agio*100)}" aria-label="Ágio"></td><td class="pv"></td><td><button class="btn" data-del="${i}" aria-label="Remover linha">×</button></td></tr>`).join('')}</tbody></table></div><div class="acts" style="margin-top:10px"><button class="btn" id="addLot">Adicionar tipo de lote</button></div></div>`;
- const pl=`<div class="sec"><h3>Planos de pagamento</h3><div class="scroll"><table id="tPl"><thead><tr><th>Plano</th><th>% das vendas</th><th>Entrada (% do preço)</th><th>Parcelas</th><th>Desconto à vista</th><th>1ª parcela (lote de R$ 100 mil)</th></tr></thead><tbody>${P.planos.map((p,i)=>`<tr data-i="${i}"><td>${esc(p.nome)}</td><td><input data-c="pct" value="${nf1.format(p.pct*100)}"></td><td>${p.n>0||i>0?`<input data-c="entrada" value="${nf1.format(p.entrada*100)}">`:'100%'}</td><td>${i>0?`<input data-c="n" value="${p.n}">`:'—'}</td><td>${i===0?`<input data-c="desconto" value="${nf1.format((p.desconto||0)*100)}">`:'—'}</td><td class="p1"></td></tr>`).join('')}</tbody></table></div><p class="note" id="plSum"></p></div>`;
+ const pl=`<div class="sec"><h3>Planos de pagamento</h3><div class="scroll"><table id="tPl"><thead><tr><th>Plano</th><th>% das vendas</th><th>Entrada (% do preço)</th><th>Parcelas</th><th>Desconto à vista</th><th>Juros do plano (% a.m.)</th><th>1ª parcela (lote de R$ 100 mil)</th></tr></thead><tbody>${P.planos.map((p,i)=>`<tr data-i="${i}"><td>${esc(p.nome)}</td><td><input data-c="pct" value="${nf1.format(p.pct*100)}"></td><td>${p.n>0||i>0?`<input data-c="entrada" value="${nf1.format(p.entrada*100)}">`:'100%'}</td><td>${i>0?`<input data-c="n" value="${p.n}">`:'—'}</td><td>${i===0?`<input data-c="desconto" value="${nf1.format((p.desconto||0)*100)}">`:'—'}</td><td>${i>0?`<input data-c="juros" placeholder="geral" value="${p.juros!=null&&p.juros!==''?nf2.format(p.juros*100):''}">`:'—'}</td><td class="p1"></td></tr>`).join('')}</tbody></table></div><p class="note" id="plSum"></p></div>`;
  $('#p_prem').innerHTML=S.slice(0,3).map(g=>`<div class="sec"><h3>${esc(g[0])}</h3><div class="grid">${g[1].map(field).join('')}</div></div>`).join('')+lot+pl+S.slice(3,6).map(g=>`<div class="sec"><h3>${esc(g[0])}</h3><div class="grid">${g[1].map(field).join('')}</div></div>`).join('');
  $('#p_orc').innerHTML=`<div class="sec"><h3>${esc(S[6][0])}</h3><div class="grid">${S[6][1].map(field).join('')}</div></div><div id="orcT"></div>`;
 }
@@ -644,7 +655,7 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.k){const k=t.dataset.k;P[k]=t.tagName==='SELECT'?t.value:(isPct.has(k)?parse(t.value)/100:parse(t.value));recalc();return}
  const tr=t.closest('tr');if(!tr||!t.dataset.c)return;const i=+tr.dataset.i,c=t.dataset.c;
  if(tr.closest('#tLot')){P.lotes[i][c]=c==='nome'?t.value:(c==='agio'?parse(t.value)/100:parse(t.value));recalc()}
- else if(tr.closest('#tPl')){P.planos[i][c]=c==='n'?parse(t.value):parse(t.value)/100;recalc()}
+ else if(tr.closest('#tPl')){if(c==='juros'&&t.value.trim()===''){delete P.planos[i].juros}else P.planos[i][c]=c==='n'?parse(t.value):parse(t.value)/100;recalc()}
  else if(tr.closest('#tOrc')){const code=tr.dataset.code,m=c==='q'?(P.qtdInf=P.qtdInf||{}):(P.precoInf=P.precoInf||{});if(t.value.trim()==='')delete m[code];else m[code]=parse(t.value);recalc()}
 });
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -680,10 +691,10 @@ function update(){
  $('#pname').value!==P.nome&&document.activeElement.id!=='pname'&&($('#pname').value=P.nome||'');
  $('#ploc').value!==P.local&&document.activeElement.id!=='ploc'&&($('#ploc').value=P.local||'');
  document.title=(P.nome||'Viabilidade de Loteamento').slice(0,60);
- $('#kvInc').innerHTML=[['VGV nominal contratado',RK(a.vgvNom)],['Infraestrutura',RK(a.obra)],['Pré-obra',RK(a.pre)],['Impostos',RK(a.imp)],['Marketing + adm.',RK(a.mktadm)],['Inadimplência',RK(a.inad)],['Juros SCP',RK(a.juros)],['Capital do incorporador',RK(a.cap)],['Carteira após a entrega',RK(a.carteira)]].map(x=>`<span>${x[0]}</span><span>${x[1]}</span>`).join('');
+ $('#kvInc').innerHTML=[['VGV nominal contratado',RK(a.vgvNom)],['Infraestrutura',RK(a.obra)],['Pré-obra',RK(a.pre)],['Impostos',RK(a.imp)],['Marketing + adm.',RK(a.mktadm)],['Corretagem',RK(a.com)],['Gestão financeira',RK(a.gest)],['Inadimplência',RK(a.inad)],['Juros SCP',RK(a.juros)],['Capital do incorporador',RK(a.cap)],['Carteira após a entrega',RK(a.carteira)]].map(x=>`<span>${x[0]}</span><span>${x[1]}</span>`).join('');
  $('#kvTer').innerHTML=(P.terrModalidade==='Compra'?[['Preço de compra',RK(P.compraValor)]]:[['Recebido nominal',RK(a.terrRecebido)],['VPL à TMA',RK(a.terrVPL)],['TIR a.a.',a.terrTIR==null?'—':PC(a.terrTIR)]]).concat([['Repasse',P.diferirTerr==='Sim'&&P.terrModalidade==='Permuta financeira'?'após o break-even':'mensal']]).map(x=>`<span>${x[0]}</span><span>${x[1]}</span>`).join('');
  // gráfico
- $('#csub').textContent=`Cenário ${P.cenVenda.toLowerCase()} · custo ${P.cenCusto.toLowerCase()} · preço ${P.cenPreco.toLowerCase()}. Obra do mês ${P.mesesAteObra+1} ao ${B.P.entregaE1}${+P.etapas>1?' (etapa 1)':''}.`;
+ $('#csub').textContent=`Cenário ${P.cenVenda.toLowerCase()} · custo ${P.cenCusto.toLowerCase()} · preço ${P.cenPreco.toLowerCase()}. ${B.P.aprov?`Aprovação até o mês ${B.P.aprov}. `:''}Obra do mês ${B.P.aprov+P.mesesAteObra+1} ao ${B.P.entregaE1}${+P.etapas>1?' (etapa 1)':''}.`;
  draw();
  }
  // tabela de lotes: preço
@@ -697,14 +708,14 @@ function update(){
   return `<div><h3 style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin-bottom:8px">${t}</h3><div class="scroll"><table><thead><tr><th>Venda / custo</th><th>Preço base</th><th>Otimista</th><th>Pessimista</th></tr></thead><tbody>${[0,1,2].flatMap(s=>[0,1,2].map(c=>`<tr><td>${sN[s]} / ${cN[c].toLowerCase()}</td>${[0,1,2].map(p=>{const r=out.find(s,c,p),v=r[k];let w=mx>mn&&v!=null?(v-mn)/(mx-mn):0;if(inv)w=1-w;const act=sN[s]===P.cenVenda&&cN[c]===P.cenCusto&&cN[p]===P.cenPreco;return `<td class="c" style="background:color-mix(in srgb,#e7bc21 ${Math.round(w*45)}%,transparent);${act?'outline:2px solid var(--ink);outline-offset:-2px':''}${k==='vpl'&&v<0?';color:var(--bad)':''}">${f(v)}</td>`}).join('')}</tr>`)).join('')}</tbody></table></div></div>`}).join('')}</div>`;
  // fluxo
  const rows=a.rows,lim=showAll?300:Math.min(300,Math.max((a.be||60)+24,B.P.entregaUlt+30));
- const ph=t=>t<=P.mesesAteObra?'Lançamento':t<=B.P.entregaUlt?'Obra':t<=B.P.entregaUlt+P.mesesTVO?'Aceite':'Carteira';
- const cols=[['Mês',r=>r.t],['Fase',r=>ph(r.t)],['Lotes vendidos',r=>nf1.format(r.lotes)],['Receita contratada',r=>R(r.receita)],['Receita do incorporador',r=>R(r.incorp)],['Obra',r=>R(-r.obra)],['Despesas',r=>R(-(r.imp+r.cob+r.com+r.mkt+r.adm+r.manut+r.pre))],['Retido do terrenista',r=>R(r.terrDevido-r.terrPago)],['Fluxo operacional',r=>R(r.fluxo)],['Acumulado',r=>R(r.acum)],['Saldo SCP',r=>R(r.saldoSCP)],['Repasse pago ao terrenista',r=>R(r.terrPago)],['Saldo devido ao terrenista',r=>R(r.terrSaldo)],['Fluxo do incorporador',r=>R(r.fluxoInc)]];
- $('#p_flx').innerHTML=`<div class="acts" style="margin-bottom:12px"><button class="btn" id="bAll">${showAll?'Mostrar só o período principal':'Mostrar os 300 meses'}</button><span class="note">Cenário ativo. Mês 0: pré-obra de ${R(a.pre)}.</span></div><div class="scroll"><table><thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,lim).map(r=>`<tr>${cols.map(c=>`<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ const ph=t=>t<=B.P.aprov?'Aprovação':t<=B.P.aprov+P.mesesAteObra?'Lançamento':t<=B.P.entregaUlt?'Obra':t<=B.P.entregaUlt+P.mesesTVO?'Aceite':'Carteira';
+ const cols=[['Mês',r=>r.t],['Fase',r=>ph(r.t)],['Lotes vendidos',r=>nf1.format(r.lotes)],['Receita contratada',r=>R(r.receita)],['Receita do incorporador',r=>R(r.incorp)],['Obra',r=>R(-r.obra)],['Despesas',r=>R(-(r.imp+r.cob+r.com+r.mkt+r.adm+r.manut+r.pre+r.gest))],['Retido do terrenista',r=>R(r.terrDevido-r.terrPago)],['Fluxo operacional',r=>R(r.fluxo)],['Acumulado',r=>R(r.acum)],['Saldo SCP',r=>R(r.saldoSCP)],['Repasse pago ao terrenista',r=>R(r.terrPago)],['Saldo devido ao terrenista',r=>R(r.terrSaldo)],['Fluxo do incorporador',r=>R(r.fluxoInc)]];
+ $('#p_flx').innerHTML=`<div class="acts" style="margin-bottom:12px"><button class="btn" id="bAll">${showAll?'Mostrar só o período principal':'Mostrar os 300 meses'}</button><span class="note">Cenário ativo. Pré-obra de ${R(a.pre)}${B.P.aprov&&+P.aporteIncorpPre<1?`: ${PC(+P.aporteIncorpPre,0)} no mês 0 e o restante ao longo dos ${B.P.aprov} meses de aprovação`:' no mês 0'}.</span></div><div class="scroll"><table><thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,lim).map(r=>`<tr>${cols.map(c=>`<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
  // orçamento
  const O=out.O,gi=LotEngine.GROUP_NAMES;
  $('#orcT').innerHTML=`<div class="sec"><h3>Infraestrutura — orçamento detalhado</h3><p class="note">Quantidades e preços de referência (nacionais, out/2026: validar com cotação local). Digite na coluna "informado" para substituir; apague para voltar ao automático.</p><div class="scroll"><table id="tOrc"><thead><tr><th>Item</th><th>Unid.</th><th>Qtd. auto</th><th>Qtd. informada</th><th>Preço ref.</th><th>Preço informado</th><th>Total</th></tr></thead><tbody>${O.items.map(i=>`<tr data-code="${i.code}"><td class="txt">${esc(i.nome)}</td><td>${i.un}</td><td>${nf1.format(i.qAuto)}</td><td><input data-c="q" value="${P.qtdInf&&P.qtdInf[i.code]!=null?String(P.qtdInf[i.code]).replace('.',','):''}" placeholder="auto"></td><td>${nf2.format(i.pRef*(P.fatorRegional||1))}</td><td><input data-c="p" value="${P.precoInf&&P.precoInf[i.code]!=null?String(P.precoInf[i.code]).replace('.',','):''}" placeholder="ref."></td><td>${R(i.total)}</td></tr>`).join('')}<tr><td class="txt">Administração de obra (${PC(P.pAdmObra)})</td><td></td><td></td><td></td><td></td><td></td><td>${R(O.adm)}</td></tr><tr><td class="txt">Contingência (${PC(P.pContingencia)})</td><td></td><td></td><td></td><td></td><td></td><td>${R(O.cont)}</td></tr><tr class="tot"><td>Total detalhado</td><td></td><td></td><td></td><td></td><td></td><td>${R(O.detalhado)}</td></tr><tr><td class="txt">Total paramétrico (${R(P.custoParam)}/m² loteável)</td><td></td><td></td><td></td><td></td><td></td><td>${R(O.parametrico)}</td></tr><tr class="tot"><td>Adotado (${esc(P.metodo)})</td><td></td><td></td><td></td><td></td><td></td><td>${R(O.adotado)}</td></tr></tbody></table></div>
  <p class="note">${R(O.adotado/Math.max(1,T.C21))} por lote · ${R(O.adotado/Math.max(1,A.ext))} por metro de via · ${nf2.format(O.adotado/Math.max(1,T.I21))} R$/m² de lote.</p></div>
- <div class="sec"><h3>Pré-obra (sai no mês 0)</h3><div class="scroll"><table id="tPre"><thead><tr><th>Item</th><th>Unid.</th><th>Qtd.</th><th>Preço ref.</th><th>Preço informado</th><th>Total</th></tr></thead><tbody>${O.pre.map(i=>`<tr data-code="${i.code}"><td class="txt">${esc(i.nome)}</td><td>${i.un}</td><td>${nf1.format(i.q)}</td><td>${nf2.format(i.pRef)}</td><td><input data-c="p" value="${P.precoInf&&P.precoInf[i.code]!=null?String(P.precoInf[i.code]).replace('.',','):''}" placeholder="ref."></td><td>${R(i.total)}</td></tr>`).join('')}<tr><td class="txt">Terreno (compra), ITBI e comissão</td><td></td><td></td><td></td><td></td><td>${R(out.pre.total-O.preTotal)}</td></tr><tr class="tot"><td>Total pré-obra</td><td></td><td></td><td></td><td></td><td>${R(out.pre.total)}</td></tr></tbody></table></div></div>
+ <div class="sec"><h3>Pré-obra (parte aportada no mês 0; o restante ao longo da aprovação)</h3><div class="scroll"><table id="tPre"><thead><tr><th>Item</th><th>Unid.</th><th>Qtd.</th><th>Preço ref.</th><th>Preço informado</th><th>Total</th></tr></thead><tbody>${O.pre.map(i=>`<tr data-code="${i.code}"><td class="txt">${esc(i.nome)}</td><td>${i.un}</td><td>${nf1.format(i.q)}</td><td>${nf2.format(i.pRef)}</td><td><input data-c="p" value="${P.precoInf&&P.precoInf[i.code]!=null?String(P.precoInf[i.code]).replace('.',','):''}" placeholder="ref."></td><td>${R(i.total)}</td></tr>`).join('')}<tr><td class="txt">Terreno (compra), ITBI e comissão</td><td></td><td></td><td></td><td></td><td>${R(out.pre.total-O.preTotal)}</td></tr><tr class="tot"><td>Total pré-obra</td><td></td><td></td><td></td><td></td><td>${R(out.pre.total)}</td></tr></tbody></table></div></div>
  <div class="sec"><h3>Custo por grupo de serviço e cronograma</h3><div class="scroll"><table><thead><tr><th>Grupo</th><th>Custo</th><th>% do total</th><th>Início (% prazo)</th><th>Fim (% prazo)</th></tr></thead><tbody>${LotEngine.GROUPS.map(g=>`<tr><td>${gi[g]}</td><td>${R(O.groups[g])}</td><td>${PC(O.adotado?O.groups[g]/O.adotado:0)}</td><td>${PC(P.curvaObra[g][0],0)}</td><td>${PC(P.curvaObra[g][1],0)}</td></tr>`).join('')}</tbody></table></div></div>`;
  // pré-obra inputs share tOrc handler
  for(const tr of document.querySelectorAll('#tPre tbody tr[data-code]'))tr.closest('table').id='tPre';
@@ -718,13 +729,13 @@ document.addEventListener('input',e=>{const tr=e.target.closest('#tPre tr');if(!
 /* ---------- gráfico ---------- */
 function draw(){if(!last||!(last.A.gleba>0&&last.T.C21>0&&+P.precoBase>0))return;const a=last.active,B=last.B,W=svg.clientWidth,Hh=svg.clientHeight;if(!W||!Hh)return;
  const lim=Math.min(300,Math.max((a.be||60)+18,B.P.entregaUlt+24));
- const pts=[{t:0,acum:-a.pre,ret:0,scp:0}].concat(a.rows.slice(0,lim).map(r=>({t:r.t,acum:r.acum,ret:r.terrSaldo,scp:r.saldoSCP})));
+ const pts=[{t:0,acum:-a.pre*(+P.aporteIncorpPre||0),ret:0,scp:0}].concat(a.rows.slice(0,lim).map(r=>({t:r.t,acum:r.acum,ret:r.terrSaldo,scp:r.saldoSCP})));
  const narrow=W<520,ml=narrow?52:78,mr=14,mt=16,mb=34,iw=W-ml-mr,ih=Hh-mt-mb;
  let mn=Math.min(...pts.map(p=>Math.min(p.acum,-p.scp))),mx=Math.max(...pts.map(p=>Math.max(p.acum,p.ret)));mn=Math.min(mn,0);mx=Math.max(mx,0);const pad=(mx-mn)*.08||1;mn-=pad;mx+=pad;
  const x=t=>ml+t/lim*iw,y=v=>mt+(mx-v)/(mx-mn)*ih;
  const step=[1e4,2e4,5e4,1e5,2e5,5e5,1e6,2e6,5e6].find(s=>(mx-mn)/s<=(narrow?4:6))||1e7;let ticks='';
  for(let v=Math.ceil(mn/step)*step;v<=mx;v+=step)ticks+=`<line x1="${ml}" x2="${W-mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${v===0?'stroke-width="1.5" stroke="var(--soft)"':''}/><text x="${ml-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--soft)">${RK(v).replace('R$ ','')}</text>`;
- const ob0=x(P.mesesAteObra),ob1=x(B.P.entregaUlt);
+ const ob0=x(B.P.aprov+P.mesesAteObra),ob1=x(B.P.entregaUlt);
  const xt=[];for(let t=0;t<=lim;t+=lim>120?24:12)xt.push(`<text x="${x(t)}" y="${Hh-10}" text-anchor="middle" font-size="12" fill="var(--soft)">${t}</text>`);
  const ret=pts.some(p=>p.ret>0.5)?`<path d="M${x(0)},${y(0)} ${pts.map(p=>`L${x(p.t)},${y(p.ret)}`).join(' ')} L${x(lim)},${y(0)}Z" fill="#e7bc21" fill-opacity=".55"/>`:'';
  const scp=pts.some(p=>p.scp>0.5)?`<path d="${pts.map((p,i)=>`${i?'L':'M'}${x(p.t)},${y(-p.scp)}`).join(' ')}" fill="none" stroke="#8a8781" stroke-width="2" stroke-dasharray="5 4"/>`:'';
@@ -737,7 +748,7 @@ const ro=new ResizeObserver(draw);ro.observe(svg);
 
 function init(){renderPrem();$('#pname').value=P.nome||'';$('#ploc').value=P.local||'';
  $('#p_dados').innerHTML=`<div class="sec"><h3>Guardar e reaproveitar</h3><p class="note">As premissas ficam salvas neste navegador. Para guardar um estudo ou abrir outro projeto, copie o texto das premissas e cole-o de volta aqui quando quiser.</p><div class="acts" style="margin:12px 0"><button class="btn y" id="bCopy">Copiar premissas</button><button class="btn" id="bLoad">Carregar o texto colado</button><button class="btn" id="bReset">Limpar (começar em branco)</button></div><p class="note" id="msg" aria-live="polite"></p><textarea id="ta" aria-label="Premissas em texto" placeholder="Cole aqui as premissas copiadas"></textarea></div>
- <div class="sec"><h3>Base de cálculo</h3><p class="note">Motor mensal de 300 meses com os 27 cruzamentos venda × custo × preço, igual à planilha EVF-LOT-03: recebíveis por plano com reajuste anual, SCP com juros capitalizados, cessão de carteira, caução, permuta física ou financeira e diferimento do repasse ao terrenista. Conferido contra a planilha EVF-LOT-03: os 27 cenários batem até o centavo.</p></div>`;
+ <div class="sec"><h3>Base de cálculo</h3><p class="note">Motor mensal de 300 meses com os 27 cruzamentos venda × custo × preço, igual à planilha EVF-LOT: recebíveis por plano com reajuste anual e juros próprios por plano, meses de aprovação antes do lançamento (pré-obra financiado pela SCP), custo de obra corrigido pelo INCC, tabela corrigida com ágio por etapa, taxa de gestão financeira, SCP com juros capitalizados, cessão de carteira, caução, permuta física ou financeira e diferimento do repasse ao terrenista. Versão 2 (dez/2026), conferida contra a planilha do Condomínio Anchieta (EVF-LOT-4).</p></div>`;
  update();let t;try{t=sessionStorage.getItem('vs-lot-tab')}catch(e){}if(t)showTab(t)}
 init();
 }
