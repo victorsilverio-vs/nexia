@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { hojeEmBrasilia } from "@/lib/negocios/regras";
 import { pessoasParaEquipe, servicosDaMinhaMatriz } from "@/lib/negocios/servidor";
+import { criarClienteServico } from "@/lib/supabase/servico";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import estilos from "../../paginas.module.css";
@@ -32,15 +33,25 @@ export default async function PaginaNovoNegocio({
   let prestadores: Pessoa[] = [];
   let indicadores: Pessoa[] = [];
   let sugestoes: string[] = [];
+  let nomes: Pessoa[] = [];
 
   if (tipo === "indiquei") {
     const { data } = await supabase.rpc("prestadores_para_indicacao");
     prestadores = ((data ?? []) as { id: string; nome: string; tipo: string }[]).map((p) => ({
       id: p.id,
-      nome: `${p.nome} (${p.tipo === "parceiro" ? "parceiro" : "membro"})`,
+      nome: p.nome,
+      tipo: p.tipo === "parceiro" ? "parceiro" : "membro",
     }));
   } else if (tipo === "recebi") {
-    sugestoes = await servicosDaMinhaMatriz(supabase, usuario.id);
+    // Só nomes (sem contato), para ajudar a escrever quem indicou. A equipe confere depois.
+    const [s, todos] = await Promise.all([servicosDaMinhaMatriz(supabase, usuario.id), pessoasParaEquipe(criarClienteServico())]);
+    sugestoes = s;
+    nomes = [
+      { id: "equipe", nome: "Equipe NEXIA" },
+      { id: "live", nome: "Live NEXIA" },
+      { id: "board", nome: "Board NEXIA" },
+      ...todos.filter((p) => p.id !== usuario.id),
+    ];
   } else {
     const todos = await pessoasParaEquipe(supabase);
     prestadores = todos;
@@ -68,6 +79,7 @@ export default async function PaginaNovoNegocio({
           prestadores={prestadores}
           indicadores={indicadores}
           sugestoes={sugestoes}
+          nomes={nomes}
           prestadorInicial={prestadores.some((p) => p.id === prestador) ? prestador! : ""}
           hoje={hojeEmBrasilia()}
         />

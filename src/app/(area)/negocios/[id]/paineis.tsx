@@ -1,5 +1,6 @@
 "use client";
 
+import { BuscaPessoa } from "@/components/busca-pessoa/busca-pessoa";
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ROTULO_STATUS_NEGOCIO, STATUS_NEGOCIO, type StatusNegocio } from "@/lib/negocios/regras";
@@ -223,14 +224,14 @@ export function PainelEquipe(p: {
       <form action={enviar} className={n.cartao} style={{ margin: 0, padding: 0, border: "none" }}>
         <label className={n.campo}>
           Quem indicou
-          <select name="indicador" defaultValue={p.indicadorId}>
-            <option value="">Equipe NEXIA (VS)</option>
-            {p.pessoas.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.nome}
-              </option>
-            ))}
-          </select>
+          <span className={n.dica}>Em branco: Equipe NEXIA (VS).</span>
+          <BuscaPessoa
+            name="indicador"
+            opcoes={p.pessoas}
+            modo="id"
+            idInicial={p.indicadorId ?? ""}
+            placeholder="Equipe NEXIA (VS)"
+          />
         </label>
         <label className={n.campo}>
           Data da indicação

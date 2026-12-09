@@ -1,0 +1,35 @@
+.caixa {
+  position: relative;
+}
+
+.caixa input {
+  width: 100%;
+}
+
+.lista {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--branco);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--raio-cartao);
+  box-shadow: 0 6px 18px rgb(10 10 10 / 12%);
+  max-height: 280px;
+  overflow-y: auto;
+  font-weight: 400;
+}
+
+.lista li {
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.ativo {
+  background: var(--claro);
+  box-shadow: inset 3px 0 0 var(--amarelo);
+}

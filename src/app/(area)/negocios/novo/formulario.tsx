@@ -1,24 +1,28 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { BuscaPessoa } from "@/components/busca-pessoa/busca-pessoa";
 import { registrarNegocio, type Resultado } from "../acoes";
 import n from "../negocios.module.css";
 
-export type Pessoa = { id: string; nome: string };
+export type Pessoa = { id: string; nome: string; tipo?: "membro" | "parceiro" };
 
 type Props = {
   tipo: "recebi" | "indiquei" | "equipe";
   prestadores: Pessoa[];
   indicadores: Pessoa[];
   sugestoes: string[];
+  /** Nomes de membros e parceiros, para sugerir em "quem indicou" (tipo "recebi"). */
+  nomes: Pessoa[];
   prestadorInicial: string;
   hoje: string;
 };
 
-export function FormularioNovo({ tipo, prestadores, indicadores, sugestoes, prestadorInicial, hoje }: Props) {
+export function FormularioNovo({ tipo, prestadores, indicadores, sugestoes, nomes, prestadorInicial, hoje }: Props) {
   const [estado, enviar, pendente] = useActionState<Resultado | null, FormData>(registrarNegocio.bind(null, tipo), null);
   const router = useRouter();
+  const [para, setPara] = useState<"membro" | "parceiro" | "">(prestadores.find((p) => p.id === prestadorInicial)?.tipo ?? "");
   const erros = estado && !estado.ok ? (estado.erros ?? {}) : {};
 
   useEffect(() => {
@@ -29,17 +33,45 @@ export function FormularioNovo({ tipo, prestadores, indicadores, sugestoes, pres
 
   return (
     <form action={enviar} className={n.cartao}>
-      {tipo !== "recebi" ? (
+      {tipo === "indiquei" ? (
+        <>
+          <fieldset className={n.campo}>
+            <legend>A indicação é para</legend>
+            <div className={n.escolhaTipo}>
+              {(["membro", "parceiro"] as const).map((t) => (
+                <label key={t}>
+                  <input type="radio" name="para" value={t} checked={para === t} onChange={() => setPara(t)} required />
+                  {t === "membro" ? "Um membro" : "Um parceiro do Hub"}
+                </label>
+              ))}
+            </div>
+            <span className={n.dica}>
+              {para === "parceiro"
+                ? "Aparecem os parceiros com perfil publicado no Hub."
+                : para === "membro"
+                  ? "Aparecem os membros que já enviaram o dossiê."
+                  : "Escolha para ver os nomes."}
+            </span>
+          </fieldset>
+          {para ? (
+            <label className={n.campo}>
+              {para === "membro" ? "Qual membro?" : "Qual parceiro?"}
+              <BuscaPessoa
+                key={para}
+                name="prestador"
+                opcoes={prestadores.filter((p) => p.tipo === para)}
+                modo="id"
+                idInicial={prestadorInicial}
+                required
+              />
+              {erro("prestador")}
+            </label>
+          ) : null}
+        </>
+      ) : tipo === "equipe" ? (
         <label className={n.campo}>
-          {tipo === "indiquei" ? "Para quem é a indicação?" : "Prestador (quem vai atender o cliente)"}
-          <select name="prestador" defaultValue={prestadorInicial} required>
-            <option value="">Escolha…</option>
-            {prestadores.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nome}
-              </option>
-            ))}
-          </select>
+          Prestador (quem vai atender o cliente)
+          <BuscaPessoa name="prestador" opcoes={prestadores} modo="id" idInicial={prestadorInicial} required />
           {erro("prestador")}
         </label>
       ) : null}
@@ -48,14 +80,8 @@ export function FormularioNovo({ tipo, prestadores, indicadores, sugestoes, pres
         <>
           <label className={n.campo}>
             Quem indicou
-            <select name="indicador" defaultValue="">
-              <option value="">Equipe NEXIA (VS)</option>
-              {indicadores.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nome}
-                </option>
-              ))}
-            </select>
+            <span className={n.dica}>Em branco: Equipe NEXIA (VS).</span>
+            <BuscaPessoa name="indicador" opcoes={indicadores} modo="id" placeholder="Equipe NEXIA (VS)" />
             {erro("indicador")}
           </label>
           <label className={n.campo}>
@@ -94,7 +120,7 @@ export function FormularioNovo({ tipo, prestadores, indicadores, sugestoes, pres
         <label className={n.campo}>
           Quem indicou o cliente?
           <span className={n.dica}>Nome do membro ou parceiro, ou “equipe NEXIA”, “live de quarta”… A equipe confere.</span>
-          <input name="indicador_informado" maxLength={200} required />
+          <BuscaPessoa name="indicador_informado" opcoes={nomes} modo="texto" required />
           {erro("indicador_informado")}
         </label>
       ) : null}

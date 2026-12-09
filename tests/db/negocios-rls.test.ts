@@ -172,6 +172,20 @@ describe("registro de negócios", () => {
     expect(doCaio.map((r) => r.id)).toEqual([paulo]);
   });
 
+  it("membro com dossiê enviado recebe indicação; com dossiê em rascunho, não", async () => {
+    await expect(inserir(ana, { ...base, servico: "Consultoria", prestador_id: bia, indicador_id: ana })).rejects.toThrow(
+      /row-level security/,
+    );
+    const lista = async () =>
+      (await b.comoUsuario(ana, (db) => db.query<{ id: string }>("select id from public.prestadores_para_indicacao()"))).rows.map(
+        (r) => r.id,
+      );
+    expect(await lista()).not.toContain(bia);
+    await b.db.query("update public.dossies set status = 'enviado', enviado_em = now() where membro_id = $1", [bia]);
+    expect(await lista()).toContain(bia);
+    await inserir(ana, { ...base, servico: "Consultoria", prestador_id: bia, indicador_id: ana });
+  });
+
   it("comprovante: só o prestador envia na própria pasta; indicador não lê", async () => {
     const enviar = (quem: string, nome: string) =>
       b.comoUsuario(quem, (db) => db.query("insert into storage.objects (bucket_id, name) values ('negocios', $1)", [nome]));
