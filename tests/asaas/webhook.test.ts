@@ -62,7 +62,7 @@ describe("links da NEXIA", () => {
   it("reconhece os 6 links e só eles", () => {
     expect(idLinkAsaas("https://www.asaas.com/c/78l36cbtjrquuc7l")).toBe("78l36cbtjrquuc7l");
     expect(faixaPorLinkAsaas("78l36cbtjrquuc7l")?.rotulo).toBe("Lançamento 50%");
-    expect(faixaPorLinkAsaas("d1mal9ojfe9q9jxp")?.rotulo).toBe("Lançamento 10%");
+    expect(faixaPorLinkAsaas("dgril81tu2fwupb8")?.rotulo).toBe("Lançamento 20%");
     expect(faixaPorLinkAsaas("a29sevxpmglinqwy")?.ciclo).toBe("mensal");
     expect(faixaPorLinkAsaas("outro-produto")).toBeNull();
     expect(faixaPorLinkAsaas(null)).toBeNull();

@@ -37,7 +37,8 @@ export const AGENDA: Faixa[] = [
     parcelas: 3,
   },
   {
-    inicio: "2026-12-10T00:00:00-03:00",
+    // 50% estendido até quinta 10/12 às 23h59 (queda de energia em SP durante a live); a escada anda um dia.
+    inicio: "2026-12-11T00:00:00-03:00",
     destino: "https://www.asaas.com/c/qp5drpqryp8ccnd8",
     rotulo: "Lançamento 40%",
     ciclo: "lancamento_3m",
@@ -45,7 +46,7 @@ export const AGENDA: Faixa[] = [
     parcelas: 3,
   },
   {
-    inicio: "2026-12-11T00:00:00-03:00",
+    inicio: "2026-12-12T00:00:00-03:00",
     destino: "https://www.asaas.com/c/b0ycmo4shgsbcj8h",
     rotulo: "Lançamento 30%",
     ciclo: "lancamento_3m",
@@ -53,19 +54,11 @@ export const AGENDA: Faixa[] = [
     parcelas: 3,
   },
   {
-    inicio: "2026-12-12T00:00:00-03:00",
+    inicio: "2026-12-13T00:00:00-03:00",
     destino: "https://www.asaas.com/c/dgril81tu2fwupb8",
     rotulo: "Lançamento 20%",
     ciclo: "lancamento_3m",
     valorTotal: 1192.8,
-    parcelas: 3,
-  },
-  {
-    inicio: "2026-12-13T00:00:00-03:00",
-    destino: "https://www.asaas.com/c/d1mal9ojfe9q9jxp",
-    rotulo: "Lançamento 10%",
-    ciclo: "lancamento_3m",
-    valorTotal: 1341.9,
     parcelas: 3,
   },
   {
