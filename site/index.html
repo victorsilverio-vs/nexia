@@ -231,10 +231,9 @@ html[data-fase="venda"] .fase-live{display:none}
 (function(){
   var F=[
     {i:"2026-12-09T20:30:00-03:00",d:50,t:745.5},
-    {i:"2026-12-10T00:00:00-03:00",d:40,t:894.6},
-    {i:"2026-12-11T00:00:00-03:00",d:30,t:1043.7},
-    {i:"2026-12-12T00:00:00-03:00",d:20,t:1192.8},
-    {i:"2026-12-13T00:00:00-03:00",d:10,t:1341.9},
+    {i:"2026-12-11T00:00:00-03:00",d:40,t:894.6},
+    {i:"2026-12-12T00:00:00-03:00",d:30,t:1043.7},
+    {i:"2026-12-13T00:00:00-03:00",d:20,t:1192.8},
     {i:"2026-12-14T00:00:00-03:00",d:0,t:497}
   ];
   var agora=window.NEXIA_AGORA||new Date(), atual=null, prox=null;
@@ -251,7 +250,7 @@ html[data-fase="venda"] .fase-live{display:none}
     var fim=new Date(new Date(prox.i).getTime()-60000);
     var hoje=fim.toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"})===agora.toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"});
     var dia=hoje?"hoje":fim.toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit"});
-    set("of-prazo","Esta condição vale até "+dia+", às 23h59."+(prox.d>0?" Depois o desconto cai para "+prox.d+"%.":" Depois, preço normal."));
+    set("of-prazo","Esta condição vale até "+dia+", às 23h59."+(prox.d>0?" Depois o desconto cai para "+prox.d+"%.":" Depois, R$ 497 por mês."));
   }
 })();
 </script>
