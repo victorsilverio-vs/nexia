@@ -17,11 +17,22 @@ type Props = {
   /** Membros que podem ser o cliente da indicação (só nomes). */
   membros: Pessoa[];
   prestadorInicial: string;
+  /** Vem do botão da lista: "Indicar cliente externo" ou "Indicar um membro". */
+  clienteInicial: "externo" | "membro" | "";
   hoje: string;
 };
 
-export function FormularioNovo({ tipo, prestadores, indicadores, sugestoes, membros, prestadorInicial, hoje }: Props) {
-  const [cliente, setCliente] = useState<"externo" | "membro" | "">("");
+export function FormularioNovo({
+  tipo,
+  prestadores,
+  indicadores,
+  sugestoes,
+  membros,
+  prestadorInicial,
+  clienteInicial,
+  hoje,
+}: Props) {
+  const [cliente, setCliente] = useState<"externo" | "membro" | "">(clienteInicial);
   const [estado, enviar, pendente] = useActionState<Resultado | null, FormData>(registrarNegocio.bind(null, tipo), null);
   const router = useRouter();
   const [para, setPara] = useState<"membro" | "parceiro" | "vs" | "">(

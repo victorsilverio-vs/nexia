@@ -49,8 +49,9 @@ describe("negócios como CRM compartilhado", () => {
     b.comoUsuario(quem, (db) =>
       db.query<{ tipo: string }>("select tipo from public.negocios_eventos where negocio_id = $1 order by em, tipo", [negocio]),
     );
-  const fechar = () => mudar(paulo, "status = 'fechado', valor_fechado = 100000, fechado_em = current_date");
-  const receber = (quem = paulo, data = "current_date") =>
+  const fechar = () =>
+    mudar(paulo, "status = 'fechado', valor_fechado = 100000, fechado_em = (now() at time zone 'America/Sao_Paulo')::date");
+  const receber = (quem = paulo, data = "(now() at time zone 'America/Sao_Paulo')::date") =>
     b.comoUsuario(quem, (db) =>
       db.query(`insert into public.negocios_recebimentos (negocio_id, valor, recebido_em) values ($1, 30000, ${data})`, [
         negocio,
@@ -67,7 +68,7 @@ describe("negócios como CRM compartilhado", () => {
 
   it("cada passo fica na linha do tempo, com data; prestador e quem indicou veem", async () => {
     await mudar(paulo, "status = 'em_contato'");
-    await mudar(paulo, "status = 'reuniao_marcada', reuniao_em = current_date + 3");
+    await mudar(paulo, "status = 'reuniao_marcada', reuniao_em = (now() at time zone 'America/Sao_Paulo')::date + 3");
     await mudar(paulo, "status = 'proposta_enviada'");
     await fechar();
     const tipos = (await eventos(ana)).rows.map((e) => e.tipo);
@@ -79,7 +80,7 @@ describe("negócios como CRM compartilhado", () => {
   it("recebimento: só em negócio fechado, sem data futura; depois dele o prestador não muda o fechamento", async () => {
     await expect(receber()).rejects.toThrow(/só negócio fechado/);
     await fechar();
-    await expect(receber(paulo, "current_date + 5")).rejects.toThrow(/no futuro/);
+    await expect(receber(paulo, "(now() at time zone 'America/Sao_Paulo')::date + 5")).rejects.toThrow(/no futuro/);
     await expect(receber(ana)).rejects.toThrow(/row-level security/);
     await receber();
     await expect(mudar(paulo, "valor_fechado = 50000")).rejects.toThrow(/o cliente já pagou/);
@@ -137,9 +138,10 @@ describe("negócios como CRM compartilhado", () => {
     );
     const id = rows[0].id;
     await b.comoUsuario(admin, (db) =>
-      db.query("update public.negocios set status = 'fechado', valor_fechado = 20000, fechado_em = current_date where id = $1", [
-        id,
-      ]),
+      db.query(
+        "update public.negocios set status = 'fechado', valor_fechado = 20000, fechado_em = (now() at time zone 'America/Sao_Paulo')::date where id = $1",
+        [id],
+      ),
     );
     const { rows: n } = await b.db.query<{ percentual_taxa: string; parte_indicador_pct: string }>(
       "select percentual_taxa::text, parte_indicador_pct::text from public.negocios where id = $1",
@@ -147,9 +149,10 @@ describe("negócios como CRM compartilhado", () => {
     );
     expect(n[0]).toEqual({ percentual_taxa: "10.00", parte_indicador_pct: "100.00" });
     await b.comoUsuario(admin, (db) =>
-      db.query("insert into public.negocios_recebimentos (negocio_id, valor, recebido_em) values ($1, 20000, current_date)", [
-        id,
-      ]),
+      db.query(
+        "insert into public.negocios_recebimentos (negocio_id, valor, recebido_em) values ($1, 20000, (now() at time zone 'America/Sao_Paulo')::date)",
+        [id],
+      ),
     );
     const { rows: pix } = await b.comoUsuario(admin, (db) =>
       db.query<{ destino: string }>("select destino from public.pix_do_negocio($1)", [id]),
@@ -159,7 +162,7 @@ describe("negócios como CRM compartilhado", () => {
       b.comoUsuario(admin, (db) =>
         db.query(
           `insert into public.negocios_pagamentos (negocio_id, destino, valor, pago_em, comprovante)
-           values ($1, 'vs', 100, current_date, $2)`,
+           values ($1, 'vs', 100, (now() at time zone 'America/Sao_Paulo')::date, $2)`,
           [id, `${admin}/${id}/pix.pdf`],
         ),
       ),

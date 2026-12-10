@@ -55,9 +55,10 @@ describe("Taxa de Negócio por Pix direto", () => {
   // O Pix libera quando o cliente paga (o prestador registra o recebimento), sem esperar a conferência da equipe.
   const conferir = () =>
     b.comoUsuario(paulo, (db) =>
-      db.query("insert into public.negocios_recebimentos (negocio_id, valor, recebido_em) values ($1, 100000, current_date)", [
-        negocio,
-      ]),
+      db.query(
+        "insert into public.negocios_recebimentos (negocio_id, valor, recebido_em) values ($1, 100000, (now() at time zone 'America/Sao_Paulo')::date)",
+        [negocio],
+      ),
     );
 
   it("chave Pix: só o dono cadastra e altera; equipe lê; outros membros não veem", async () => {

@@ -158,8 +158,11 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
           pagar a comissão, dividida entre quem indicou e a VS. Ao conferir, a comissão congela.
         </p>
         <div className={n.acoes}>
-          <Link className="botao botao-primario" href="/negocios/novo?tipo=equipe">
-            Registrar indicação
+          <Link className="botao botao-primario" href="/negocios/novo?cliente=externo">
+            Indicar cliente externo
+          </Link>
+          <Link className="botao botao-primario" href="/negocios/novo?cliente=membro">
+            Indicar um membro
           </Link>
         </div>
         {usuario.papel === "admin" ? <CartaoChavePix atual={chave} admin /> : null}
@@ -205,8 +208,11 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
         por Pix.
       </p>
       <div className={n.acoes}>
-        <Link className="botao botao-primario" href="/negocios/novo?tipo=indiquei">
-          Indicar um cliente
+        <Link className="botao botao-primario" href="/negocios/novo?cliente=externo">
+          Indicar cliente externo
+        </Link>
+        <Link className="botao botao-primario" href="/negocios/novo?cliente=membro">
+          Indicar um membro
         </Link>
       </div>
       {paraVoce.length ? (

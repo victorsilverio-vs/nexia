@@ -18,14 +18,16 @@ describe("/assinar: link do momento (horário de Brasília)", () => {
   it("vira à meia-noite de Brasília, não à de Londres", () => {
     // 10/12 01:00 em UTC ainda é 9/12 22:00 em Brasília
     expect(em("2026-12-10T01:00:00Z")).toBe("Lançamento 50%");
-    expect(em("2026-12-10T03:00:00Z")).toBe("Lançamento 40%");
+    expect(em("2026-12-10T03:00:00Z")).toBe("Lançamento 50%");
+    expect(em("2026-12-10T23:59:59-03:00")).toBe("Lançamento 50%");
+    expect(em("2026-12-11T00:00:00-03:00")).toBe("Lançamento 40%");
   });
 
   it("um link por dia até 13/12", () => {
-    expect(em("2026-12-10T12:00:00-03:00")).toBe("Lançamento 40%");
-    expect(em("2026-12-11T12:00:00-03:00")).toBe("Lançamento 30%");
-    expect(em("2026-12-12T12:00:00-03:00")).toBe("Lançamento 20%");
-    expect(em("2026-12-13T23:59:59-03:00")).toBe("Lançamento 10%");
+    expect(em("2026-12-10T12:00:00-03:00")).toBe("Lançamento 50%");
+    expect(em("2026-12-11T12:00:00-03:00")).toBe("Lançamento 40%");
+    expect(em("2026-12-12T12:00:00-03:00")).toBe("Lançamento 30%");
+    expect(em("2026-12-13T23:59:59-03:00")).toBe("Lançamento 20%");
   });
 
   it("a partir de 14/12, assinatura mensal para sempre", () => {
@@ -51,13 +53,13 @@ describe("oferta da página de assinatura", async () => {
     const o = ofertaVigente(new Date("2026-12-09T21:00:00-03:00"))!;
     expect(o.faixa.rotulo).toBe("Lançamento 50%");
     expect(o.parcela).toBe(248.5);
-    expect(o.terminaEm?.toISOString()).toBe(new Date("2026-12-10T00:00:00-03:00").toISOString());
+    expect(o.terminaEm?.toISOString()).toBe(new Date("2026-12-11T00:00:00-03:00").toISOString());
     expect(o.proxima).toEqual({ rotulo: "Lançamento 40%", parcela: 298.2 });
   });
 
   it("dia 13: último dia, depois vem a mensal de R$ 497", () => {
     const o = ofertaVigente(new Date("2026-12-13T10:00:00-03:00"))!;
-    expect(o.parcela).toBe(447.3);
+    expect(o.parcela).toBe(397.6);
     expect(o.proxima).toEqual({ rotulo: "Assinatura mensal R$ 497", parcela: 497 });
   });
 
