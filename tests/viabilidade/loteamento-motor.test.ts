@@ -3,7 +3,8 @@ import { join } from "node:path";
 import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 import { run, vazio, type EstudoLoteamento } from "@/lib/viabilidade/loteamento/motor";
-import { avisos, normalizar, vereditoLot } from "@/lib/viabilidade/loteamento/premissas";
+import { avisos, exemplo, normalizar, vereditoLot } from "@/lib/viabilidade/loteamento/premissas";
+import { estudoInicial } from "@/lib/viabilidade/estudos";
 
 /** Motor original do protótipo (referencia/prototipo-viabilidade-loteamento.html, v2), rodado à parte. */
 function motorOriginal(arquivo = "prototipo-viabilidade-loteamento.html") {
@@ -192,6 +193,17 @@ describe("motor do loteamento igual ao protótipo", () => {
     // Mesmos números da v1; só a ordem das somas muda (diferença na 15ª casa).
     for (const k of ["all", "active", "A", "T", "O", "pre"] as const)
       expect(diferenca(semV2(nosso[k]), semV2(antigo[k]))).toBeLessThan(1e-9);
+  });
+
+  it("exemplo fictício: mesmo resultado do protótipo, sem avisos e viável", () => {
+    const e = exemplo();
+    const nosso = run(e);
+    const deles = orig.LotEngine.run(copia(e));
+    for (const k of ["all", "active", "A", "T", "O", "pre"] as const) expect(copia(nosso[k])).toEqual(copia(deles[k]));
+    expect(avisos(e, nosso)).toEqual([]);
+    expect(vereditoLot(e, nosso, false).c).toBe("good");
+    expect(normalizar(copia(e))).toEqual(e);
+    expect(estudoInicial("loteamento", "exemplo", "x")).toEqual(e);
   });
 
   it("estudo em branco é igual ao do protótipo", () => {

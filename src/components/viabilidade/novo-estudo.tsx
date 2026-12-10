@@ -7,8 +7,8 @@ import type { TipoEstudo } from "@/lib/viabilidade/estudos";
 import e from "./viabilidade.module.css";
 
 const TIPOS: TipoEstudo[] = ["edificio", "loteamento", "hotel"];
-/** Tipos com exemplo pronto (TIPOS_ESTUDO[t].exemplo). Loteamento ainda não tem. */
-const COM_EXEMPLO: TipoEstudo[] = ["edificio", "hotel"];
+/** Tipos com exemplo pronto (TIPOS_ESTUDO[t].exemplo). */
+const COM_EXEMPLO: TipoEstudo[] = ["edificio", "loteamento", "hotel"];
 const NOME: Record<TipoEstudo, string> = { edificio: "edifício", loteamento: "loteamento", hotel: "hotel" };
 
 export function NovoEstudo({ empreendimentoId }: { empreendimentoId: string }) {
