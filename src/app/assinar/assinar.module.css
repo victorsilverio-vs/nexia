@@ -236,3 +236,303 @@
   font-size: 18px;
   color: var(--cinza-700);
 }
+
+.garantia {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.secaoCurta {
+  padding: 48px 0;
+}
+
+.tituloSecao {
+  margin: -16px 0 8px;
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.1;
+}
+
+.linhaSecao {
+  margin: 0 0 28px;
+  color: #4a4740;
+}
+
+/* Abas das telas */
+.abas {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -24px 24px;
+  padding: 0 24px 4px;
+}
+
+.abas::-webkit-scrollbar {
+  display: none;
+}
+
+.aba {
+  flex: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 10px 16px;
+  border: 1px solid #c9c4b8;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--preto);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.aba[aria-selected="true"] {
+  background: var(--preto);
+  border-color: var(--preto);
+  color: var(--claro);
+}
+
+.aba:focus-visible {
+  outline: 3px solid var(--amarelo);
+  outline-offset: 2px;
+}
+
+.painelTela {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+
+.textoTela h3 {
+  margin: 0 0 8px;
+  font-size: 24px;
+}
+
+.textoTela p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: #4a4740;
+}
+
+.textoTela .dicaAmpliar {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #8c8880;
+}
+
+.imagemTela {
+  display: block;
+  padding: 0;
+  border: 1px solid #d8d3c8;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fff;
+  cursor: zoom-in;
+  box-shadow: 0 12px 32px rgb(10 10 10 / 12%);
+}
+
+.imagemTela img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.imagemEstreita {
+  max-width: 300px;
+  justify-self: center;
+}
+
+.ampliada {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(10 10 10 / 92%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 12px 12px;
+  cursor: zoom-out;
+}
+
+.imagemAmpliada {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.fecharAmpliada {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font: inherit;
+  font-weight: 700;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--amarelo);
+  color: var(--preto);
+  cursor: pointer;
+}
+
+/* As 7 etapas */
+.etapas {
+  list-style: none;
+  margin: -12px 0 20px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.etapas li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.etapas span {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--preto);
+  color: var(--amarelo);
+  font-weight: 700;
+}
+
+.linhaEtapas {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* A regra da sociedade */
+.faixaSociedade {
+  background: var(--amarelo);
+  color: var(--preto);
+  padding: 40px 0;
+}
+
+.faixaSociedade p {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.55;
+  max-width: 880px;
+}
+
+/* Quem conduz */
+.quemConduz {
+  background: var(--preto);
+  color: var(--claro);
+  padding: 72px 0;
+}
+
+.quemConduz h2 {
+  margin: 0;
+  font-size: clamp(32px, 5vw, 48px);
+}
+
+.cargo {
+  margin: 4px 0 36px;
+  font-size: 19px;
+  color: #cfcbc2;
+}
+
+.numeros {
+  list-style: none;
+  margin: 0 0 32px;
+  padding: 0;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.numeros li {
+  border-top: 3px solid var(--amarelo);
+  padding-top: 14px;
+}
+
+.numeros strong {
+  display: block;
+  font-size: 34px;
+  line-height: 1.1;
+  color: var(--amarelo);
+}
+
+.numeros span {
+  display: block;
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #cfcbc2;
+}
+
+.estados {
+  margin: 0;
+  font-size: 16px;
+  color: #8c8880;
+}
+
+/* Dúvidas */
+.duvidas {
+  max-width: 820px;
+  border-top: 1px solid #d8d3c8;
+}
+
+.duvidas details {
+  border-bottom: 1px solid #d8d3c8;
+}
+
+.duvidas summary {
+  cursor: pointer;
+  padding: 18px 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.duvidas p {
+  margin: 0 0 18px;
+  font-size: 17px;
+  line-height: 1.55;
+  color: #4a4740;
+}
+
+.duvidas a {
+  color: var(--preto);
+  font-weight: 700;
+}
+
+/* Fechamento */
+.fechamento {
+  background: var(--preto);
+  color: var(--claro);
+  padding: 64px 0;
+  border-bottom: 1px solid #222;
+}
+
+.fechamento h2 {
+  margin: 0 0 28px;
+  font-size: clamp(28px, 4.5vw, 44px);
+  line-height: 1.1;
+  max-width: 820px;
+}
+
+.prazoFechamento {
+  margin: 14px 0 0;
+  font-size: 15px;
+  color: #cfcbc2;
+}
+
+@media (min-width: 900px) {
+  .painelTela {
+    grid-template-columns: 300px 1fr;
+    gap: 40px;
+  }
+}
