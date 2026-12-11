@@ -150,13 +150,24 @@ export default async function PaginaAssinar({ searchParams }: { searchParams: Pr
                 {lancamento ? `Condição de lançamento · ${desconto}% de desconto` : "Assinatura NEXIA"}
               </p>
               <h1>Você não precisa incorporar sozinho.</h1>
+            </div>
+
+            <div className={estilos.heroDetalhes}>
               <p className={estilos.sub}>
                 A NEXIA é a plataforma de assessoria em desenvolvimento imobiliário do Ecossistema VS, com olhar de sócio, do
                 terreno ao resultado.
               </p>
+              <ul className={estilos.entrega}>
+                <li>Reunião individual com Victor e plano de ação nas 7 etapas</li>
+                <li>Viabilidade com 27 cenários, estudo de mercado e business plan</li>
+                <li>Live toda quarta e board quinzenal de acompanhamento</li>
+              </ul>
+              <p className={estilos.credencial}>
+                Conduzida por Victor Silvério: 20+ anos no mercado imobiliário e 200+ projetos em 9 estados.
+              </p>
             </div>
 
-            <div className={estilos.cartaoPreco}>
+            <div className={`${estilos.cartaoPreco} ${estilos.heroCartao}`}>
               {lancamento ? (
                 <>
                   <p className={estilos.chamadaDesconto}>Hoje você entra com {desconto}% de desconto</p>
@@ -167,7 +178,8 @@ export default async function PaginaAssinar({ searchParams }: { searchParams: Pr
                     3x de <strong>{moeda(parcela)}</strong>
                   </p>
                   <p className={estilos.total}>
-                    Total de {moeda(faixa.valorTotal!)} pelos 3 primeiros meses. Depois, {moeda(497)} por mês, sem fidelidade.
+                    <strong>Total de {moeda(faixa.valorTotal!)}</strong> pelos 3 primeiros meses. Depois, {moeda(497)} por mês,
+                    sem fidelidade.
                   </p>
                 </>
               ) : (
