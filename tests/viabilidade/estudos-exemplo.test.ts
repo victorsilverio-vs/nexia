@@ -7,6 +7,6 @@ describe("botões de exemplo", () => {
       Object.entries(TIPOS_ESTUDO)
         .filter(([, t]) => t.exemplo)
         .map(([k]) => k),
-    ).toEqual(["edificio", "hotel"]);
+    ).toEqual(["edificio", "loteamento", "hotel"]);
   });
 });

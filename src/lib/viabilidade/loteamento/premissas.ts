@@ -71,6 +71,36 @@ export function normalizar(bruto: unknown): EstudoLoteamento {
   return e;
 }
 
+/**
+ * Exemplo fictício (números inventados, não é projeto real): loteamento aberto de 15 ha numa cidade do interior,
+ * 345 lotes em uma etapa. Áreas fecham com o quadro (35% públicas) e não geram aviso.
+ */
+export function exemplo(): EstudoLoteamento {
+  return {
+    ...vazio(),
+    nome: "Exemplo — Loteamento Jardim das Águas",
+    local: "Cidade fictícia, interior",
+    gleba: 150000,
+    app: 12000,
+    aprovMeses: 6,
+    durObra: 18,
+    precoLento: 370,
+    precoBase: 390,
+    precoRapido: 410,
+    lotes: [
+      { nome: "Lote padrão 250 m²", etapa: 1, qtd: 300, area: 250, agio: 0 },
+      { nome: "Lote esquina 300 m²", etapa: 1, qtd: 30, area: 300, agio: 0.1 },
+      { nome: "Lote frente praça 380 m²", etapa: 1, qtd: 15, area: 380, agio: 0.15 },
+    ],
+    planos: [
+      { nome: "À vista", pct: 0.1, entrada: 1, n: 0, desconto: 0.1 },
+      { nome: "Plano A", pct: 0.2, entrada: 0.1, n: 60 },
+      { nome: "Plano B", pct: 0.5, entrada: 0.1, n: 120 },
+      { nome: "Plano C", pct: 0.2, entrada: 0.1, n: 180 },
+    ],
+  };
+}
+
 /** Falta o mínimo para calcular? (mesma regra do protótipo: gleba, lotes na tabela e preço base). */
 export function faltando(e: EstudoLoteamento, r: ResultadoLot): string[] {
   return [

@@ -7,7 +7,7 @@ import * as loteamento from "./loteamento/premissas";
 
 export const TIPOS_ESTUDO = {
   edificio: { rotulo: "Edifício (incorporação vertical)", curto: "Edifício", disponivel: true, exemplo: true },
-  loteamento: { rotulo: "Loteamento ou condomínio de lotes", curto: "Loteamento", disponivel: true, exemplo: false },
+  loteamento: { rotulo: "Loteamento ou condomínio de lotes", curto: "Loteamento", disponivel: true, exemplo: true },
   hotel: { rotulo: "Hotel, resort ou pousada", curto: "Hotel", disponivel: true, exemplo: true },
 } as const;
 export type TipoEstudo = keyof typeof TIPOS_ESTUDO;
@@ -25,9 +25,9 @@ export type LinhaEstudo = {
 
 export const COLUNAS_ESTUDO = "id, empreendimento_id, tipo, nome, dados, travado, travado_em, atualizado_em";
 
-/** Dados iniciais de um estudo novo. Edifício (ECO) e hotel (Fazenda Poço Velho) têm exemplo pronto. */
+/** Dados iniciais de um estudo novo. Edifício (ECO), loteamento (fictício) e hotel (Fazenda Poço Velho) têm exemplo pronto. */
 export function estudoInicial(tipo: TipoEstudo, modelo: "branco" | "exemplo", nome: string): { nome: string } {
-  if (tipo === "loteamento") return { ...vazioLot(), nome };
+  if (tipo === "loteamento") return modelo === "exemplo" ? loteamento.exemplo() : { ...vazioLot(), nome };
   if (tipo === "hotel") return modelo === "exemplo" ? hotel.exemplo() : { ...hotel.vazio(), nome };
   const e = modelo === "exemplo" ? edificio.exemplo() : edificio.vazio();
   if (modelo === "branco") e.nome = nome;
