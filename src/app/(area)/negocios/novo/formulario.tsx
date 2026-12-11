@@ -51,16 +51,31 @@ export function FormularioNovo({
 
   return (
     <form action={enviar} className={n.cartao}>
-      <fieldset className={n.campo}>
-        <legend>Quem é o cliente?</legend>
-        <div className={n.escolhaTipo}>
-          {(["externo", "membro"] as const).map((t) => (
-            <label key={t}>
-              <input type="radio" name="cliente_tipo" value={t} checked={cliente === t} onChange={() => setCliente(t)} required />
-              {t === "externo" ? "Uma pessoa ou empresa de fora" : "Um membro da NEXIA"}
-            </label>
-          ))}
-        </div>
+      {clienteInicial ? (
+        // Veio de um dos botões ("Indicar cliente externo" / "Indicar um membro"): não pergunta de novo.
+        <input type="hidden" name="cliente_tipo" value={clienteInicial} />
+      ) : null}
+      <fieldset className={n.campo} hidden={clienteInicial === "externo"}>
+        {clienteInicial ? null : (
+          <>
+            <legend>Quem é o cliente?</legend>
+            <div className={n.escolhaTipo}>
+              {(["externo", "membro"] as const).map((t) => (
+                <label key={t}>
+                  <input
+                    type="radio"
+                    name="cliente_tipo"
+                    value={t}
+                    checked={cliente === t}
+                    onChange={() => setCliente(t)}
+                    required
+                  />
+                  {t === "externo" ? "Uma pessoa ou empresa de fora" : "Um membro da NEXIA"}
+                </label>
+              ))}
+            </div>
+          </>
+        )}
         {cliente === "membro" ? (
           <span className={n.dica}>
             {tipo === "equipe"
