@@ -6,6 +6,7 @@ import {
   emailNegocioParado,
   emailViradaLancamento,
   emailInicioCobranca,
+  emailLinkAsaasComProblema,
   emailLembreteEncontro,
   emailResumoEquipe,
   emailResumoMesa,
@@ -19,7 +20,9 @@ import {
   buscarAssinaturaAsaas,
   cobrancasPendentesAsaas,
   criarAssinaturaAsaas,
+  situacaoLinkAsaas,
 } from "@/lib/asaas/api";
+import { linksParaConferir, problemaDoLink } from "@/lib/assinatura/agenda";
 import { MENSALIDADES_COM_DESCONTO_INDICADO } from "@/lib/indicacoes/desconto";
 import { MENSALIDADE, dataBrasilia, horaDaVirada, primeiroVencimento } from "@/lib/assinatura/virada";
 import {
@@ -501,11 +504,38 @@ async function resumosDiarios(db: SupabaseClient, data: string, r: Relatorio): P
   }
 }
 
+/**
+ * Alarme dos links de pagamento: o link da faixa vigente da /assinar e os das próximas 48 h precisam estar ativos
+ * no Asaas. Se não estiverem, o admin recebe um e-mail (no máximo um por link e problema por dia).
+ */
+async function conferirLinksDePagamento(db: SupabaseClient, agora: Date, r: Relatorio): Promise<void> {
+  if (!process.env.ASAAS_API_KEY) return;
+  const { data } = agoraEmBrasilia(agora);
+  for (const link of linksParaConferir(agora)) {
+    let problema: string | null;
+    try {
+      problema = problemaDoLink(link, await situacaoLinkAsaas(link.codigo));
+    } catch {
+      console.error("[lembretes] não deu para conferir link de pagamento", { rotulo: link.rotulo });
+      continue;
+    }
+    if (!problema) continue;
+    console.error("[lembretes] link de pagamento com problema", { rotulo: link.rotulo });
+    const msg = emailLinkAsaasComProblema(link.rotulo, problema, `${origemPublica()}/assinar`);
+    for (const p of await pessoasPorPapel(db, "admin"))
+      await enviarUmaVez(db, r, p, "link_asaas", `link_asaas:${link.codigo}:${problema.slice(0, 20)}:${data}`, msg);
+  }
+}
+
 /** Roda tudo o que cabe neste momento. Chamada de hora em hora pela Vercel (vercel.json). Nunca lança erro. */
 export async function rodarLembretes(agora = new Date()): Promise<Relatorio> {
   const db = criarClienteServico();
   const r: Relatorio = { enviados: 0, jaEnviados: 0, falhas: 0 };
-  const etapas: [string, () => Promise<void>][] = [["encontros", () => lembretesDeEncontros(db, agora, r)]];
+  const etapas: [string, () => Promise<void>][] = [
+    ["encontros", () => lembretesDeEncontros(db, agora, r)],
+    // De hora em hora, a qualquer hora: a troca de faixa da /assinar acontece à meia-noite.
+    ["links de pagamento", () => conferirLinksDePagamento(db, agora, r)],
+  ];
   const { data, hora } = agoraEmBrasilia(agora);
   if (hora >= HORA_DOS_RESUMOS) {
     etapas.push(

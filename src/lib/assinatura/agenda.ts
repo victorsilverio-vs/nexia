@@ -118,3 +118,50 @@ export function ofertaVigente(agora: Date, agenda: Faixa[] = AGENDA): Oferta | n
       : null,
   };
 }
+
+/** Código do link de pagamento do Asaas (https://www.asaas.com/c/<código>), ou null se o destino não é um link do Asaas. */
+export function codigoLinkAsaas(destino: string): string | null {
+  const m = /^https:\/\/www\.asaas\.com\/c\/([A-Za-z0-9]{4,40})$/.exec(destino);
+  return m ? m[1] : null;
+}
+
+export type LinkParaConferir = { codigo: string; rotulo: string; inicio: Date; fim: Date | null };
+
+/** Quanto antes de uma faixa começar o link dela já é conferido (dá tempo de reativar). */
+export const ANTECEDENCIA_CONFERENCIA_MS = 48 * 3_600_000;
+
+/**
+ * Links do Asaas que precisam estar ativos: o da faixa vigente e os das faixas que começam nas próximas 48 h.
+ * O alarme confere cada um de hora em hora.
+ */
+export function linksParaConferir(agora: Date, agenda: Faixa[] = AGENDA): LinkParaConferir[] {
+  const lista: LinkParaConferir[] = [];
+  agenda.forEach((faixa, i) => {
+    const codigo = codigoLinkAsaas(faixa.destino);
+    if (!codigo) return;
+    const inicio = new Date(faixa.inicio);
+    const fim = agenda[i + 1] ? new Date(agenda[i + 1].inicio) : null;
+    const vigente = inicio <= agora && (!fim || agora < fim);
+    const embreve = inicio > agora && inicio.getTime() - agora.getTime() <= ANTECEDENCIA_CONFERENCIA_MS;
+    if (vigente || embreve) lista.push({ codigo, rotulo: faixa.rotulo, inicio, fim });
+  });
+  return lista;
+}
+
+export type SituacaoLinkAsaas = { ativo: boolean; apagado: boolean; encerraEm: string | null };
+
+/**
+ * O que está errado com o link, em português, ou null se está tudo certo. Problema: desativado, apagado ou
+ * com data de encerramento antes do último dia da faixa (o Asaas desliga o link sozinho nessa data).
+ */
+export function problemaDoLink(link: LinkParaConferir, s: SituacaoLinkAsaas | null): string | null {
+  if (!s) return "não consegui conferir no Asaas (o link não foi encontrado)";
+  if (s.apagado) return "o link foi apagado no Asaas";
+  if (!s.ativo) return "o link está desativado no Asaas";
+  if (s.encerraEm && link.fim) {
+    const ultimoDia = new Date(link.fim.getTime() - 60_000).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    if (s.encerraEm < ultimoDia)
+      return `o link tem data de encerramento em ${s.encerraEm.split("-").reverse().join("/")}, antes do fim da faixa`;
+  }
+  return null;
+}

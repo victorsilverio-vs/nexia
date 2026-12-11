@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENDA, faixaVigente } from "@/lib/assinatura/agenda";
+import { AGENDA, codigoLinkAsaas, faixaVigente, linksParaConferir, problemaDoLink } from "@/lib/assinatura/agenda";
 
 const em = (iso: string) => faixaVigente(new Date(iso)).rotulo;
 
@@ -69,5 +69,33 @@ describe("oferta da página de assinatura", async () => {
     expect(o.parcela).toBe(497);
     expect(o.terminaEm).toBeNull();
     expect(o.proxima).toBeNull();
+  });
+});
+
+describe("alarme dos links de pagamento", () => {
+  const em = (s: string) => new Date(s);
+
+  it("só reconhece links do Asaas", () => {
+    expect(codigoLinkAsaas("https://www.asaas.com/c/78l36cbtjrquuc7l")).toBe("78l36cbtjrquuc7l");
+    expect(codigoLinkAsaas("https://chat.whatsapp.com/H298uWOEuJZ1dox3rUaKmJ")).toBeNull();
+  });
+
+  it("confere o link vigente e os que começam nas próximas 48 h", () => {
+    const l = linksParaConferir(em("2026-12-10T22:30:00-03:00"));
+    expect(l.map((x) => x.rotulo)).toEqual(["Lançamento 50%", "Lançamento 40%", "Lançamento 30%"]);
+    expect(linksParaConferir(em("2026-12-06T12:00:00-03:00"))).toEqual([]);
+    expect(linksParaConferir(em("2026-12-08T12:00:00-03:00")).map((x) => x.rotulo)).toEqual(["Lançamento 50%"]);
+    expect(linksParaConferir(em("2026-12-20T12:00:00-03:00")).map((x) => x.rotulo)).toEqual(["Assinatura mensal R$ 497"]);
+  });
+
+  it("aponta link desativado, apagado, não encontrado ou que encerra antes do fim da faixa", () => {
+    const [cinquenta] = linksParaConferir(em("2026-12-10T22:30:00-03:00"));
+    const ok = { ativo: true, apagado: false, encerraEm: null };
+    expect(problemaDoLink(cinquenta, ok)).toBeNull();
+    expect(problemaDoLink(cinquenta, { ...ok, encerraEm: "2026-12-10" })).toBeNull();
+    expect(problemaDoLink(cinquenta, { ...ok, encerraEm: "2026-12-09" })).toMatch(/09\/12\/2026/);
+    expect(problemaDoLink(cinquenta, { ...ok, ativo: false })).toMatch(/desativado/);
+    expect(problemaDoLink(cinquenta, { ...ok, apagado: true })).toMatch(/apagado/);
+    expect(problemaDoLink(cinquenta, null)).toMatch(/não foi encontrado/);
   });
 });

@@ -23,6 +23,25 @@ export async function buscarClienteAsaas(clienteId: string): Promise<ClienteAsaa
   };
 }
 
+/** Situação de um link de pagamento. null quando o Asaas não acha o link (404); lança erro nas outras falhas. */
+export async function situacaoLinkAsaas(
+  codigo: string,
+): Promise<{ ativo: boolean; apagado: boolean; encerraEm: string | null } | null> {
+  const { base, headers } = configAsaas();
+  const resposta = await fetch(`${base}/paymentLinks/${encodeURIComponent(codigo)}`, {
+    headers,
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (resposta.status === 404) return null;
+  if (!resposta.ok) throw await erroAsaas(resposta, "buscar link de pagamento");
+  const l = (await resposta.json()) as { active?: unknown; deleted?: unknown; endDate?: unknown };
+  return {
+    ativo: l.active === true,
+    apagado: l.deleted === true,
+    encerraEm: typeof l.endDate === "string" && /^\d{4}-\d{2}-\d{2}/.test(l.endDate) ? l.endDate.slice(0, 10) : null,
+  };
+}
+
 function configAsaas() {
   const chave = process.env.ASAAS_API_KEY;
   if (!chave) throw new Error("ASAAS_API_KEY não configurada");

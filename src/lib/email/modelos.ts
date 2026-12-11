@@ -511,3 +511,20 @@ export function emailContatoOportunidade(
     ),
   };
 }
+
+export function emailLinkAsaasComProblema(rotulo: string, problema: string, url: string): { assunto: string; html: string } {
+  return {
+    assunto: `Atenção: link de pagamento "${rotulo}" com problema`,
+    html: moldura(
+      "Link de pagamento com problema",
+      paragrafo(
+        `A página /assinar usa (ou vai usar em breve) o link <strong>${escapar(rotulo)}</strong>, e ${escapar(problema)}.`,
+      ) +
+        paragrafo(
+          "Quem clicar em Garantir minha vaga não vai conseguir pagar. No Asaas, abra Links de pagamento, ative o link e confira que não há data de encerramento nem limite de vendas.",
+        ),
+      { texto: "Abrir a página /assinar", url },
+      "Aviso automático da NEXIA. Ele se repete uma vez por dia enquanto o problema continuar.",
+    ),
+  };
+}
