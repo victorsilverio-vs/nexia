@@ -9,7 +9,7 @@ import { BotaoImprimir } from "@/components/planejamento/botao-imprimir";
 import { BUCKET_BP, faltando, normalizar } from "@/lib/business-plan/conteudo";
 import { numerosDoEstudo } from "@/lib/business-plan/numeros";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
-import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
+import { PAPEIS_DE_EMPREENDIMENTO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import type { TipoEstudo } from "@/lib/viabilidade/estudos";
 import estilos from "@/components/business-plan/pagina-documento.module.css";
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Business plan" };
 const ID = /^[0-9a-f-]{36}$/i;
 
 export default async function PaginaDocumento({ params }: { params: Promise<{ id: string; bpId: string }> }) {
-  await exigirUsuarioComTermo(PAPEIS_DE_MEMBRO);
+  await exigirUsuarioComTermo(PAPEIS_DE_EMPREENDIMENTO);
   const { id, bpId } = await params;
   if (!ID.test(id) || !ID.test(bpId)) notFound();
 

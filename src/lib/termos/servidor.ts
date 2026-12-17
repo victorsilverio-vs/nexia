@@ -28,6 +28,9 @@ export async function termoAceito(supabase: SupabaseClient, perfilId: string, de
 /** Telas da área de membro (dossiê, plano, empreendimentos, Conselho): o parceiro não entra. */
 export const PAPEIS_DE_MEMBRO = ["admin", "equipe", "membro"] as const satisfies readonly Papel[];
 
+/** Empreendimentos: também o parceiro convidado (só lê e comenta; o RLS garante). */
+export const PAPEIS_DE_EMPREENDIMENTO = [...PAPEIS_DE_MEMBRO, "parceiro"] as const satisfies readonly Papel[];
+
 /**
  * Para telas de membro e parceiro: exige login e o aceite do termo vigente do papel
  * (Adesão para membro, Parceria para parceiro). Equipe e admin passam direto.

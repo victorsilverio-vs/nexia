@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ETAPAS } from "@/lib/empreendimentos/do-dossie";
-import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
+import { PAPEIS_DE_EMPREENDIMENTO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "../paginas.module.css";
 import estilosE from "./empreendimentos.module.css";
@@ -10,7 +10,7 @@ import { PesquisaDeCidade } from "./pesquisa-cidade";
 export const metadata: Metadata = { title: "Empreendimentos" };
 
 export default async function PaginaEmpreendimentos() {
-  const usuario = await exigirUsuarioComTermo(PAPEIS_DE_MEMBRO);
+  const usuario = await exigirUsuarioComTermo(PAPEIS_DE_EMPREENDIMENTO);
   const supabase = await criarClienteServidor();
   // RLS: o membro recebe só os dele; equipe e admin recebem todos.
   const { data } = await supabase
@@ -18,7 +18,8 @@ export default async function PaginaEmpreendimentos() {
     .select("id, nome, cidade, uf, etapa_atual, ideia, participacoes(perfis(nome))")
     .order("criado_em", { ascending: false });
   const lista = data ?? [];
-  const membro = usuario.papel === "membro";
+  // Membro e parceiro convidado veem só os seus; a equipe vê todos, com os nomes.
+  const membro = usuario.papel === "membro" || usuario.papel === "parceiro";
 
   return (
     <>
@@ -43,12 +44,14 @@ export default async function PaginaEmpreendimentos() {
         </ul>
       ) : (
         <p className={estilos.vazio}>
-          {membro
-            ? "Seus empreendimentos aparecem aqui depois que você envia o dossiê."
-            : "Nenhum empreendimento ainda. Eles nascem quando o membro envia o dossiê."}
+          {usuario.papel === "parceiro"
+            ? "Quando um membro convidar você para um empreendimento e você aceitar, ele aparece aqui."
+            : membro
+              ? "Seus empreendimentos aparecem aqui depois que você envia o dossiê."
+              : "Nenhum empreendimento ainda. Eles nascem quando o membro envia o dossiê."}
         </p>
       )}
-      {membro ? (
+      {usuario.papel === "membro" ? (
         <section className={estilosE.secao}>
           <h2>Pesquisar o mercado de uma cidade</h2>
           <p>

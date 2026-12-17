@@ -22,7 +22,15 @@ const SITUACAO = {
   aprovado: { r: "Aprovado", c: "good" },
 } as const;
 
-export function ListaMercado({ empreendimentoId, estudos }: { empreendimentoId: string; estudos: ItemMercado[] }) {
+export function ListaMercado({
+  empreendimentoId,
+  estudos,
+  podeCriar = true,
+}: {
+  empreendimentoId: string;
+  estudos: ItemMercado[];
+  podeCriar?: boolean;
+}) {
   const router = useRouter();
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, iniciar] = useTransition();
@@ -53,23 +61,25 @@ export function ListaMercado({ empreendimentoId, estudos }: { empreendimentoId: 
           e que produto faz sentido lançar.
         </p>
       )}
-      <div className={e.novo}>
-        <button
-          type="button"
-          className="botao botao-primario"
-          disabled={ocupado}
-          onClick={() =>
-            iniciar(async () => {
-              setErro(null);
-              const r = await criarEstudoMercado(empreendimentoId);
-              if (r.ok) router.push(`/empreendimentos/${empreendimentoId}/mercado/${r.id}`);
-              else setErro(r.erro);
-            })
-          }
-        >
-          {ocupado ? "Criando…" : "Novo estudo de mercado"}
-        </button>
-      </div>
+      {podeCriar ? (
+        <div className={e.novo}>
+          <button
+            type="button"
+            className="botao botao-primario"
+            disabled={ocupado}
+            onClick={() =>
+              iniciar(async () => {
+                setErro(null);
+                const r = await criarEstudoMercado(empreendimentoId);
+                if (r.ok) router.push(`/empreendimentos/${empreendimentoId}/mercado/${r.id}`);
+                else setErro(r.erro);
+              })
+            }
+          >
+            {ocupado ? "Criando…" : "Novo estudo de mercado"}
+          </button>
+        </div>
+      ) : null}
       {erro ? (
         <p className={e.salvoErro} role="alert">
           {erro}

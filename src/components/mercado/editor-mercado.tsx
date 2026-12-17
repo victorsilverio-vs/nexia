@@ -66,6 +66,8 @@ type Props = {
   enviadoEm: string | null;
   decididoEm: string | null;
   ehAdmin: boolean;
+  /** Só leitura: quem participa mas não é o dono do empreendimento. */
+  leitura?: boolean;
   hoje: string;
   /** Tipologias do cadastro do empreendimento (rótulos), para orientar o ponto de partida. */
   cadastroTipologias?: string[];
@@ -107,6 +109,7 @@ export function EditorMercado({
   enviadoEm,
   decididoEm,
   ehAdmin,
+  leitura = false,
   hoje,
   cadastroTipologias = [],
   iaDisponivel = false,
@@ -121,7 +124,7 @@ export function EditorMercado({
   const painel = useRef<HTMLElement>(null);
 
   // Editável: em elaboração ou devolvido; enviado, só o admin ajusta. Aprovado, ninguém.
-  const editavel = status === "em_elaboracao" || status === "devolvido" || (ehAdmin && status === "enviado");
+  const editavel = !leitura && (status === "em_elaboracao" || status === "devolvido" || (ehAdmin && status === "enviado"));
   const desab = !editavel;
   const salvamento = useSalvamento(estudoId, S, inicial, !editavel, salvarEstudoMercado);
   const salvandoAlgo = salvamento.pendente || salvamento.salvando;
@@ -1306,7 +1309,7 @@ export function EditorMercado({
       )}
       <p className={e.nota}>● impede o envio · ○ recomendado, mas não impede</p>
 
-      {(status === "em_elaboracao" || status === "devolvido") && !ehAdmin ? (
+      {(status === "em_elaboracao" || status === "devolvido") && !ehAdmin && !leitura ? (
         <div className={m.acoes}>
           <button
             type="button"
@@ -1427,7 +1430,7 @@ export function EditorMercado({
               </span>
             )
           ) : null}
-          {status === "em_elaboracao" || status === "devolvido" || (ehAdmin && status === "enviado") ? (
+          {editavel ? (
             <button
               type="button"
               className="botao"

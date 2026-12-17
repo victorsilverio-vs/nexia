@@ -6,7 +6,15 @@ import { NovoEstudo } from "./novo-estudo";
 import e from "./viabilidade.module.css";
 
 /** Estudos de viabilidade do empreendimento, com o resultado do cenário escolhido recalculado pelo motor. */
-export function ListaEstudos({ empreendimentoId, estudos }: { empreendimentoId: string; estudos: LinhaEstudo[] }) {
+export function ListaEstudos({
+  empreendimentoId,
+  estudos,
+  podeCriar = true,
+}: {
+  empreendimentoId: string;
+  estudos: LinhaEstudo[];
+  podeCriar?: boolean;
+}) {
   return (
     <>
       {estudos.length ? (
@@ -48,7 +56,7 @@ export function ListaEstudos({ empreendimentoId, estudos }: { empreendimentoId: 
           preço.
         </p>
       )}
-      <NovoEstudo empreendimentoId={empreendimentoId} />
+      {podeCriar ? <NovoEstudo empreendimentoId={empreendimentoId} /> : null}
     </>
   );
 }

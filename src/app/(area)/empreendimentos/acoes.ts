@@ -131,20 +131,6 @@ export async function adicionarParticipante(
   return { ok: true, mensagem: "Participante incluído." };
 }
 
-export async function removerParticipante(empreendimentoId: string, membroId: string): Promise<Resultado> {
-  if (!(await exigirEquipe())) return { ok: false, erro: "Seu perfil não pode fazer isso." };
-  if (!ID.test(empreendimentoId) || !ID.test(membroId)) return { ok: false, erro: "Dados inválidos." };
-  const supabase = await criarClienteServidor();
-  const { error } = await supabase
-    .from("participacoes")
-    .delete()
-    .eq("empreendimento_id", empreendimentoId)
-    .eq("membro_id", membroId);
-  if (error) return { ok: false, erro: "Não conseguimos remover." };
-  revalidatePath(`/empreendimentos/${empreendimentoId}`);
-  return { ok: true };
-}
-
 /** Só o admin libera (ou retira) o business plan do membro neste empreendimento. O banco também barra. */
 export async function liberarBusinessPlan(empreendimentoId: string, liberar: boolean): Promise<Resultado> {
   const usuario = await obterUsuarioAtual();

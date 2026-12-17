@@ -70,6 +70,7 @@ export function CabecalhoEstudo({
   ehAdmin,
   salvamento,
   textoTravado,
+  leitura = false,
 }: {
   estudoId: string;
   empreendimentoId: string;
@@ -81,6 +82,8 @@ export function CabecalhoEstudo({
   ehAdmin: boolean;
   salvamento: Salvamento;
   textoTravado: string;
+  /** Só leitura (participante que não é o dono): sem Duplicar e sem Apagar. */
+  leitura?: boolean;
 }) {
   const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
@@ -119,21 +122,23 @@ export function CabecalhoEstudo({
               </span>
             )
           ) : null}
-          <button
-            type="button"
-            className="botao"
-            disabled={ocupado || pendente || salvando}
-            onClick={() => {
-              setMsg(null);
-              iniciar(async () => {
-                const res = await duplicarEstudo(estudoId);
-                if (res.ok) router.push(`/empreendimentos/${res.empreendimentoId}/viabilidade/${res.id}`);
-                else setMsg(res.erro);
-              });
-            }}
-          >
-            Duplicar
-          </button>
+          {!leitura ? (
+            <button
+              type="button"
+              className="botao"
+              disabled={ocupado || pendente || salvando}
+              onClick={() => {
+                setMsg(null);
+                iniciar(async () => {
+                  const res = await duplicarEstudo(estudoId);
+                  if (res.ok) router.push(`/empreendimentos/${res.empreendimentoId}/viabilidade/${res.id}`);
+                  else setMsg(res.erro);
+                });
+              }}
+            >
+              Duplicar
+            </button>
+          ) : null}
           {!travado ? (
             <button
               type="button"
@@ -175,7 +180,12 @@ export function CabecalhoEstudo({
           {msg}
         </p>
       ) : null}
-      {travado ? (
+      {leitura ? (
+        <div className={e.aviso}>
+          <b>Só leitura.</b> Quem altera este estudo é o dono do empreendimento. Você pode testar os cenários e deixar comentários
+          na página do empreendimento.
+        </div>
+      ) : travado ? (
         <div className={e.aviso}>
           <b>
             Estudo travado

@@ -29,7 +29,6 @@ describe("acesso a rotas por papel", () => {
     for (const rota of [
       "/dossie",
       "/planejamento",
-      "/empreendimentos/1",
       "/conselho",
       "/biblioteca",
       "/conhecimento",
@@ -40,6 +39,8 @@ describe("acesso a rotas por papel", () => {
       expect(podeAcessarRota("parceiro", rota)).toBe(false);
     }
     expect(podeAcessarRota("parceiro", "/perfil")).toBe(true);
+    // Empreendimento: só os que convidaram o parceiro (o banco filtra).
+    expect(podeAcessarRota("parceiro", "/empreendimentos/1")).toBe(true);
     expect(podeAcessarRota("parceiro", "/parceiros")).toBe(true);
     expect(podeAcessarRota("parceiro", "/termo")).toBe(true);
     expect(podeAcessarRota("membro", "/perfil")).toBe(false);
@@ -141,6 +142,7 @@ describe("menu", () => {
       "/indicar",
     ]);
     expect(menuPara("membro", { acordos: true }).map((i) => i.href)).toContain("/acordos");
+    expect(menuPara("parceiro", { empreendimentos: true }).map((i) => i.href)).toContain("/empreendimentos");
     expect(menuPara("equipe").map((i) => i.href)).toEqual([
       "/",
       "/empreendimentos",

@@ -14,6 +14,7 @@ export default async function LayoutArea({ children }: { children: React.ReactNo
   const usuario = await exigirUsuario();
   let cupula = false;
   let acordos = false;
+  let empreendimentos = false;
   let novos = 0;
   if (usuario.papel === "membro" || usuario.papel === "parceiro" || usuario.papel === "admin") {
     const supabase = await criarClienteServidor();
@@ -32,8 +33,17 @@ export default async function LayoutArea({ children }: { children: React.ReactNo
     novos = indicacoes + aResponder;
     cupula = Boolean(data);
     acordos = Boolean(count);
+    if (usuario.papel === "parceiro") {
+      const { count: emps } = await supabase
+        .from("participacoes")
+        .select("empreendimento_id", { count: "exact", head: true })
+        .eq("membro_id", usuario.id);
+      empreendimentos = Boolean(emps);
+    }
   }
-  const menu = menuPara(usuario.papel, { cupula, acordos }).map((i) => (i.href === "/negocios" ? { ...i, novos } : i));
+  const menu = menuPara(usuario.papel, { cupula, acordos, empreendimentos }).map((i) =>
+    i.href === "/negocios" ? { ...i, novos } : i,
+  );
   // Assinatura em atraso há mais de 5 dias ou cancelada há mais de 30: só a página de aviso abre.
   const assinante = usuario.papel === "membro" || usuario.papel === "parceiro";
   const acesso: Acesso = assinante ? await meuAcesso() : { tipo: "liberado" };

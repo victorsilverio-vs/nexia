@@ -6,7 +6,7 @@ import { iaConfigurada } from "@/lib/planejamento/ia";
 import { normalizar } from "@/lib/mercado/estudo";
 import { hojeEmBrasilia } from "@/lib/negocios/regras";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
-import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
+import { PAPEIS_DE_EMPREENDIMENTO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
 
 export const metadata: Metadata = { title: "Estudo de mercado" };
 // A leitura do estudo contratado e a busca de concorrentes pela IA rodam em segundo plano (after()).
@@ -15,7 +15,7 @@ export const maxDuration = 300;
 const ID = /^[0-9a-f-]{36}$/i;
 
 export default async function PaginaEstudoMercado({ params }: { params: Promise<{ id: string; estudoId: string }> }) {
-  const usuario = await exigirUsuarioComTermo(PAPEIS_DE_MEMBRO);
+  const usuario = await exigirUsuarioComTermo(PAPEIS_DE_EMPREENDIMENTO);
   const { id, estudoId } = await params;
   if (!ID.test(id) || !ID.test(estudoId)) notFound();
 
@@ -28,7 +28,7 @@ export default async function PaginaEstudoMercado({ params }: { params: Promise<
       .eq("id", estudoId)
       .eq("empreendimento_id", id)
       .maybeSingle(),
-    supabase.from("empreendimentos").select("nome, tipologias").eq("id", id).maybeSingle(),
+    supabase.from("empreendimentos").select("nome, tipologias, dono_id").eq("id", id).maybeSingle(),
   ]);
   if (!estudo || !emp) notFound();
   const rotulos = new Map(TIPOLOGIAS.map((t) => [t.valor, t.rotulo]));
@@ -46,6 +46,8 @@ export default async function PaginaEstudoMercado({ params }: { params: Promise<
       enviadoEm={estudo.enviado_em}
       decididoEm={estudo.decidido_em}
       ehAdmin={usuario.papel === "admin"}
+      // Participante que não é o dono só lê (o banco também barra).
+      leitura={usuario.papel !== "admin" && usuario.papel !== "equipe" && emp.dono_id !== usuario.id}
       hoje={hojeEmBrasilia()}
       cadastroTipologias={cadastroTipologias}
       iaDisponivel={iaConfigurada()}

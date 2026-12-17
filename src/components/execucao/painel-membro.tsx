@@ -40,7 +40,12 @@ const TIPOS_ARQUIVO = [
 
 function nomeSeguro(nome: string): string {
   const base = nome.normalize("NFD").replace(/[̀-ͯ]/g, "");
-  return base.replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/-+/g, "-").slice(-80) || "arquivo";
+  return (
+    base
+      .replace(/[^a-zA-Z0-9._-]+/g, "-")
+      .replace(/-+/g, "-")
+      .slice(-80) || "arquivo"
+  );
 }
 
 type Props = { membroId: string; itens: ItemExecucao[] };
@@ -63,8 +68,8 @@ export function PainelExecucaoMembro({ membroId, itens }: Props) {
           {p.devolvidos ? ` · ${p.devolvidos} devolvido${p.devolvidos > 1 ? "s" : ""} para ajuste` : ""}
         </p>
         <p className={estilos.legenda}>
-          Terminou uma ação? Anexe o comprovante (arquivo ou link) e clique em <strong>Concluí</strong>. A equipe NEXIA confere e confirma.
-          Ficou com dúvida ou precisa de algo? Deixe uma nota no item: dúvidas e necessidades entram na pauta do Board.
+          Terminou uma ação? Anexe o comprovante (arquivo ou link) e clique em <strong>Concluí</strong>. A equipe NEXIA confere e
+          confirma. Ficou com dúvida ou precisa de algo? Deixe uma nota no item: dúvidas e necessidades entram na pauta do Board.
         </p>
       </div>
       {etapas.map((etapa) => (
@@ -112,7 +117,10 @@ function CartaoItem({ item, membroId }: { item: ItemExecucao; membroId: string }
         <span className={`${estilos.selo} ${estilos[item.status]}`}>{ROTULO_STATUS[item.status]}</span>
       </div>
       <p className={estilos.meta}>
-        {[item.responsavel && `Responsável: ${item.responsavel}`, item.concluidoEm && `Concluído em ${dataCurta(item.concluidoEm)}`]
+        {[
+          item.responsavel && `Responsável: ${item.responsavel}`,
+          item.concluidoEm && `Concluído em ${dataCurta(item.concluidoEm)}`,
+        ]
           .filter(Boolean)
           .join(" · ")}
       </p>
@@ -202,16 +210,31 @@ function CartaoItem({ item, membroId }: { item: ItemExecucao; membroId: string }
           </button>
         ) : null}
         {podeDesfazer(item.status) ? (
-          <button type="button" className={estilos.link} disabled={pendente} onClick={() => executar(() => marcarItem(item.id, false))}>
+          <button
+            type="button"
+            className={estilos.link}
+            disabled={pendente}
+            onClick={() => executar(() => marcarItem(item.id, false))}
+          >
             Desfazer &quot;concluí&quot;
           </button>
         ) : null}
         {editavel ? (
-          <button type="button" className={estilos.link} disabled={pendente} onClick={() => setAberto(aberto === "evidencia" ? null : "evidencia")}>
+          <button
+            type="button"
+            className={estilos.link}
+            disabled={pendente}
+            onClick={() => setAberto(aberto === "evidencia" ? null : "evidencia")}
+          >
             Anexar evidência
           </button>
         ) : null}
-        <button type="button" className={estilos.link} disabled={pendente} onClick={() => setAberto(aberto === "nota" ? null : "nota")}>
+        <button
+          type="button"
+          className={estilos.link}
+          disabled={pendente}
+          onClick={() => setAberto(aberto === "nota" ? null : "nota")}
+        >
           Deixar nota
         </button>
       </div>
@@ -226,7 +249,9 @@ function CartaoItem({ item, membroId }: { item: ItemExecucao; membroId: string }
           fechar={() => setAberto(null)}
         />
       ) : null}
-      {aberto === "nota" ? <FormNota itemId={item.id} pendente={pendente} executar={executar} fechar={() => setAberto(null)} /> : null}
+      {aberto === "nota" ? (
+        <FormNota itemId={item.id} pendente={pendente} executar={executar} fechar={() => setAberto(null)} />
+      ) : null}
 
       {erro ? (
         <p className={estilos.erro} role="alert">
@@ -255,11 +280,14 @@ function FormEvidencia(props: {
   async function enviarArquivo(arquivo: File | undefined) {
     if (!arquivo) return;
     props.aoErro(null);
-    if (!TIPOS_ARQUIVO.includes(arquivo.type)) return props.aoErro("Envie imagem, PDF, Word, Excel ou PowerPoint. Para outros, use um link.");
+    if (!TIPOS_ARQUIVO.includes(arquivo.type))
+      return props.aoErro("Envie imagem, PDF, Word, Excel ou PowerPoint. Para outros, use um link.");
     if (arquivo.size > TAMANHO_MAX) return props.aoErro("O arquivo passa de 20 MB. Use um link (Drive, Dropbox).");
     setEnviando(true);
     const caminho = `${props.membroId}/${props.itemId}/${crypto.randomUUID()}-${nomeSeguro(arquivo.name)}`;
-    const { error } = await criarClienteNavegador().storage.from("evidencias").upload(caminho, arquivo, { contentType: arquivo.type });
+    const { error } = await criarClienteNavegador()
+      .storage.from("evidencias")
+      .upload(caminho, arquivo, { contentType: arquivo.type });
     setEnviando(false);
     if (error) return props.aoErro("Não conseguimos enviar o arquivo. Tente de novo.");
     props.executar(() => registrarArquivo(props.itemId, caminho, arquivo.name, arquivo.size), props.fechar);
@@ -283,11 +311,24 @@ function FormEvidencia(props: {
       <p className={estilos.legenda}>ou cole um link (Google Drive, Dropbox, site):</p>
       <label>
         Link
-        <input type="url" inputMode="url" value={url} maxLength={1000} placeholder="https://" onChange={(e) => setUrl(e.target.value)} />
+        <input
+          type="url"
+          inputMode="url"
+          value={url}
+          maxLength={1000}
+          placeholder="https://"
+          onChange={(e) => setUrl(e.target.value)}
+        />
       </label>
       <label>
         Descrição (opcional)
-        <input type="text" value={nome} maxLength={200} placeholder="Ex.: Planilha dos terrenos visitados" onChange={(e) => setNome(e.target.value)} />
+        <input
+          type="text"
+          value={nome}
+          maxLength={200}
+          placeholder="Ex.: Planilha dos terrenos visitados"
+          onChange={(e) => setNome(e.target.value)}
+        />
       </label>
       <div className={estilos.linhaForm}>
         <button

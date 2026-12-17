@@ -528,3 +528,49 @@ export function emailLinkAsaasComProblema(rotulo: string, problema: string, url:
     ),
   };
 }
+
+export function emailConviteEmpreendimento(
+  nome: string,
+  quemConvidou: string,
+  empreendimento: string,
+  url: string,
+): { assunto: string; html: string } {
+  const n = primeiro(nome);
+  return {
+    assunto: `Convite para participar de ${empreendimento}`,
+    html: moldura(
+      n ? `${n}, você recebeu um convite` : "Você recebeu um convite",
+      paragrafo(
+        `${escapar(quemConvidou)} convidou você para participar do empreendimento <strong>${escapar(empreendimento)}</strong> na NEXIA.`,
+      ) +
+        paragrafo(
+          "Se aceitar, você passa a ver os estudos deste empreendimento e pode deixar comentários. Quem altera os estudos é quem criou o empreendimento.",
+        ),
+      { texto: "Responder ao convite", url },
+      "Você recebeu este e-mail porque participa da NEXIA.",
+    ),
+  };
+}
+
+export function emailRespostaConviteEmpreendimento(
+  nome: string,
+  convidado: string,
+  empreendimento: string,
+  aceitou: boolean,
+  url: string,
+): { assunto: string; html: string } {
+  const n = primeiro(nome);
+  return {
+    assunto: aceitou ? `${convidado} entrou em ${empreendimento}` : `${convidado} recusou o convite`,
+    html: moldura(
+      n ? `${n}, seu convite foi respondido` : "Seu convite foi respondido",
+      paragrafo(
+        aceitou
+          ? `${escapar(convidado)} aceitou o convite e agora participa de <strong>${escapar(empreendimento)}</strong>.`
+          : `${escapar(convidado)} recusou o convite para <strong>${escapar(empreendimento)}</strong>.`,
+      ),
+      { texto: "Ver o empreendimento", url },
+      "Você recebeu este e-mail porque criou este empreendimento na NEXIA.",
+    ),
+  };
+}

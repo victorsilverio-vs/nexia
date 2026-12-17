@@ -10,6 +10,7 @@ import { carregarSalas, proximaDaSala } from "@/lib/encontros";
 import { linkAgendamento } from "@/lib/site";
 import { ROTULO_STATUS_NEGOCIO, ehStatus } from "@/lib/negocios/regras";
 import { contarIndicacoesNovas, indicacoesComoCliente } from "@/lib/negocios/servidor";
+import { ConvitesEmpreendimento, type ConvitePendente } from "./empreendimentos/[id]/participantes";
 import { CartaoIndicacoes } from "@/components/indicacoes/cartao-inicio";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "./paginas.module.css";
@@ -57,6 +58,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       : { count: 0 };
   const indicacoesNovas = usuario.papel === "equipe" ? 0 : await contarIndicacoesNovas(supabase, usuario.id);
   const comoCliente = membro ? await indicacoesComoCliente(supabase) : [];
+  const convites =
+    membro || parceiro ? (((await supabase.rpc("meus_convites_empreendimento")).data ?? []) as ConvitePendente[]) : [];
   const aResponder = comoCliente.filter((x) => x.aceite === "pendente").length;
   // Depois do aceite, a indicação continua no Início enquanto o negócio está em andamento.
   const acompanhando = comoCliente.filter((x) => x.aceite === "aceito" && x.status !== "perdido" && x.status !== "fechado");
@@ -105,6 +108,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           </p>
         </section>
       ) : null}
+
+      {convites.length ? <ConvitesEmpreendimento convites={convites} /> : null}
 
       {aResponder ? (
         <section className="cartao" style={{ marginBottom: 16 }}>

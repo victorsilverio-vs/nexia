@@ -3,14 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { UFS } from "@/lib/dossie/perguntas";
 import { ETAPAS } from "@/lib/empreendimentos/do-dossie";
-import {
-  adicionarParticipante,
-  atualizarEmpreendimento,
-  liberarBusinessPlan,
-  removerParticipante,
-  solicitar,
-  type Resultado,
-} from "../acoes";
+import { adicionarParticipante, atualizarEmpreendimento, liberarBusinessPlan, solicitar, type Resultado } from "../acoes";
 import estilos from "../empreendimentos.module.css";
 
 function Mensagem({ r }: { r: Resultado | null }) {
@@ -45,7 +38,7 @@ export function FormularioSolicitacao({ empreendimentoId }: { empreendimentoId: 
             checked={tipo === "incluir_participante"}
             onChange={() => setTipo("incluir_participante")}
           />
-          Incluir sócio ou parceiro
+          Incluir alguém que não está na NEXIA
         </label>
         <label>
           <input
@@ -203,31 +196,6 @@ export function FormularioParticipante({ empreendimentoId }: { empreendimentoId:
   );
 }
 
-export function BotaoRemover({ empreendimentoId, membroId, nome }: { empreendimentoId: string; membroId: string; nome: string }) {
-  const [pendente, iniciar] = useTransition();
-  const [erro, setErro] = useState<string | null>(null);
-  return (
-    <span>
-      <button
-        type="button"
-        className={estilos.link}
-        disabled={pendente}
-        onClick={() => {
-          if (!confirm(`Tirar ${nome} deste empreendimento?`)) return;
-          iniciar(async () => {
-            const r = await removerParticipante(empreendimentoId, membroId);
-            setErro(r.ok ? null : r.erro);
-          });
-        }}
-      >
-        Remover
-      </button>
-      {erro ? <span className={estilos.erro}> {erro}</span> : null}
-    </span>
-  );
-}
-
-/** Admin libera ou retira o business plan do membro neste empreendimento. */
 export function BotaoLiberarBP({ empreendimentoId, liberado }: { empreendimentoId: string; liberado: boolean }) {
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);

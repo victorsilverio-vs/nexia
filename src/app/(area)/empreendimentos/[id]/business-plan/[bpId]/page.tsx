@@ -6,14 +6,14 @@ import { normalizar as normalizarMercado } from "@/lib/mercado/estudo";
 import { resumoParaBusinessPlan } from "@/lib/mercado/integracao";
 import { hojeEmBrasilia } from "@/lib/negocios/regras";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
-import { PAPEIS_DE_MEMBRO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
+import { PAPEIS_DE_EMPREENDIMENTO, exigirUsuarioComTermo } from "@/lib/termos/servidor";
 
 export const metadata: Metadata = { title: "Business plan" };
 
 const ID = /^[0-9a-f-]{36}$/i;
 
 export default async function PaginaBusinessPlan({ params }: { params: Promise<{ id: string; bpId: string }> }) {
-  const usuario = await exigirUsuarioComTermo(PAPEIS_DE_MEMBRO);
+  const usuario = await exigirUsuarioComTermo(PAPEIS_DE_EMPREENDIMENTO);
   const { id, bpId } = await params;
   if (!ID.test(id) || !ID.test(bpId)) notFound();
 
@@ -25,7 +25,7 @@ export default async function PaginaBusinessPlan({ params }: { params: Promise<{
       .eq("id", bpId)
       .eq("empreendimento_id", id)
       .maybeSingle(),
-    supabase.from("empreendimentos").select("nome").eq("id", id).maybeSingle(),
+    supabase.from("empreendimentos").select("nome, dono_id").eq("id", id).maybeSingle(),
     supabase.from("estudos_viabilidade").select("id, nome, tipo, dados").eq("empreendimento_id", id).order("criado_em"),
     supabase
       .from("estudos_mercado")
@@ -55,8 +55,8 @@ export default async function PaginaBusinessPlan({ params }: { params: Promise<{
       estudoInicial={bp.estudo_id}
       estudos={(estudos ?? []) as EstudoOpcao[]}
       semMarcaDagua={bp.sem_marca_dagua}
-      // Quem lê como membro participa do empreendimento (o RLS garante); a equipe só acompanha.
-      podeEditar={usuario.papel === "admin" || usuario.papel === "membro"}
+      // Edita o admin e o dono do empreendimento; os demais participantes e a equipe só acompanham (o RLS garante).
+      podeEditar={usuario.papel === "admin" || (usuario.papel === "membro" && emp.dono_id === usuario.id)}
       ehAdmin={usuario.papel === "admin"}
       urls={{ logo: url(dados.identidade.logo), referencia: url(dados.identidade.referencia) }}
       mercado={mercado}

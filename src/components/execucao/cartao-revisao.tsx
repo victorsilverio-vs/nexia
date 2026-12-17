@@ -108,7 +108,12 @@ export function CartaoRevisao({ membroId, nomeMembro, item }: Props) {
                 <button type="button" className="botao botao-primario" disabled={pendente} onClick={() => decidir("confirmado")}>
                   Confirmar
                 </button>
-                <button type="button" className="botao" disabled={pendente || comentario.trim().length < 3} onClick={() => decidir("devolvido")}>
+                <button
+                  type="button"
+                  className="botao"
+                  disabled={pendente || comentario.trim().length < 3}
+                  onClick={() => decidir("devolvido")}
+                >
                   Devolver para ajuste
                 </button>
               </>
