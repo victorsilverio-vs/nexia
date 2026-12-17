@@ -15,9 +15,11 @@ export default async function PaginaEmpreendimentos() {
   // RLS: o membro recebe só os dele; equipe e admin recebem todos.
   const { data } = await supabase
     .from("empreendimentos")
-    .select("id, nome, cidade, uf, etapa_atual, ideia, participacoes(perfis(nome))")
+    .select("id, nome, cidade, uf, etapa_atual, ideia, participacoes(perfis(nome)), estudos_mercado(id, criado_em)")
     .order("criado_em", { ascending: false });
-  const lista = data ?? [];
+  // Pesquisas preliminares ficam à parte: não são empreendimentos.
+  const lista = (data ?? []).filter((e) => !e.ideia);
+  const preliminares = (data ?? []).filter((e) => e.ideia);
   // Membro e parceiro convidado veem só os seus; a equipe vê todos, com os nomes.
   const membro = usuario.papel === "membro" || usuario.papel === "parceiro";
 
@@ -29,10 +31,7 @@ export default async function PaginaEmpreendimentos() {
           {lista.map((e) => (
             <li key={e.id}>
               <Link href={`/empreendimentos/${e.id}`} className={estilosE.linha}>
-                <strong>
-                  {e.nome}
-                  {e.ideia ? <small className={estilosE.etiquetaIdeia}>Pesquisa de cidade</small> : null}
-                </strong>
+                <strong>{e.nome}</strong>
                 {!membro ? <b className={estilosE.membros}>{nomesDosMembros(e.participacoes)}</b> : null}
                 <span>
                   {[e.cidade, e.uf].filter(Boolean).join("/") || "Local a definir"}
@@ -51,15 +50,37 @@ export default async function PaginaEmpreendimentos() {
               : "Nenhum empreendimento ainda. Eles nascem quando o membro envia o dossiê."}
         </p>
       )}
-      {usuario.papel === "membro" ? (
-        <section className={estilosE.secao}>
-          <h2>Pesquisar o mercado de uma cidade</h2>
+      {usuario.papel === "membro" || preliminares.length ? (
+        <section className={estilosE.secao} id="preliminares">
+          <h2>Pesquisas preliminares de mercado</h2>
           <p>
-            Ainda não tem empreendimento definido? Comece pelo mercado: o estudo compara os produtos da cidade e mostra qual tem
-            mais procura e a que preço. A pesquisa aparece na sua lista e, quando o projeto ganhar forma, a equipe a transforma em
-            empreendimento.
+            Ainda não tem empreendimento definido? Comece pelo mercado de uma cidade: a IA pesquisa, compara os produtos e mostra
+            o que tem procura e a que preço. A pesquisa fica com você, fora dos empreendimentos. Quando o empreendimento existir,
+            você move a pesquisa para ele.
           </p>
-          <PesquisaDeCidade />
+          {preliminares.length ? (
+            <ul className={estilosE.lista}>
+              {preliminares.map((e) => {
+                const estudos = [...((e.estudos_mercado ?? []) as { id: string; criado_em: string }[])].sort((a, b) =>
+                  a.criado_em.localeCompare(b.criado_em),
+                );
+                const href = estudos.length ? `/empreendimentos/${e.id}/mercado/${estudos[0].id}` : `/empreendimentos/${e.id}`;
+                return (
+                  <li key={e.id}>
+                    <Link href={href} className={estilosE.linha}>
+                      <strong>
+                        {[e.cidade, e.uf].filter(Boolean).join("/") || e.nome}
+                        <small className={estilosE.etiquetaIdeia}>Pesquisa preliminar</small>
+                      </strong>
+                      {!membro ? <b className={estilosE.membros}>{nomesDosMembros(e.participacoes)}</b> : null}
+                      <span>{estudos.length === 1 ? "1 estudo de mercado" : `${estudos.length} estudos de mercado`}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          {usuario.papel === "membro" ? <PesquisaDeCidade /> : null}
         </section>
       ) : null}
     </>

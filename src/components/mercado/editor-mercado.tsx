@@ -77,6 +77,8 @@ type Props = {
   cadastroTipologias?: string[];
   /** A IA está configurada no servidor (sem ela, tudo segue à mão). */
   iaDisponivel?: boolean;
+  /** Para onde volta o link do topo (a pesquisa preliminar volta para a lista, não para o empreendimento). */
+  voltar?: { href: string; rotulo: string };
 };
 
 const ETAPAS = [
@@ -118,6 +120,7 @@ export function EditorMercado({
   hoje,
   cadastroTipologias = [],
   iaDisponivel = false,
+  voltar,
 }: Props) {
   const router = useRouter();
   const [S, setS] = useState<EstudoMercado>(inicial);
@@ -1490,8 +1493,8 @@ export function EditorMercado({
 
   return (
     <div className={e.raiz}>
-      <Link href={`/empreendimentos/${empreendimentoId}`} className={e.botaoTexto} style={{ fontSize: 14 }}>
-        ← {empreendimentoNome}
+      <Link href={voltar?.href ?? `/empreendimentos/${empreendimentoId}`} className={e.botaoTexto} style={{ fontSize: 14 }}>
+        ← {voltar?.rotulo ?? empreendimentoNome}
       </Link>
       <div className={e.topo}>
         <div>
@@ -1520,7 +1523,7 @@ export function EditorMercado({
                   () => apagarEstudoMercado(estudoId),
                   "Apagado.",
                   "Apagar este estudo de mercado? Não dá para desfazer.",
-                  () => router.push(`/empreendimentos/${empreendimentoId}`),
+                  () => router.push(voltar?.href ?? `/empreendimentos/${empreendimentoId}`),
                 )
               }
             >

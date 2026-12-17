@@ -58,8 +58,9 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
   // Membro: cada ferramenta aparece na sua etapa (o RLS garante o mesmo no banco).
   const membro = !equipeOuAdmin;
   const verMercado = !membro || membroPodeUsar("mercado", emp.etapa_atual, emp.business_plan_liberado);
-  const verViabilidade = !membro || membroPodeUsar("viabilidade", emp.etapa_atual, emp.business_plan_liberado);
-  const verBP = !membro || membroPodeUsar("business_plan", emp.etapa_atual, emp.business_plan_liberado);
+  // Pesquisa preliminar só tem estudos de mercado: viabilidade e business plan ficam no empreendimento de verdade.
+  const verViabilidade = !emp.ideia && (!membro || membroPodeUsar("viabilidade", emp.etapa_atual, emp.business_plan_liberado));
+  const verBP = !emp.ideia && (!membro || membroPodeUsar("business_plan", emp.etapa_atual, emp.business_plan_liberado));
   const [{ data: participantes }, pendencias, equipe, { data: estudos }, { data: planosBP }, { data: mercado }] =
     await Promise.all([
       supabase.rpc("participantes_do_empreendimento", { p_empreendimento: id }),
@@ -182,10 +183,9 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
       <h1 className={estilos.titulo}>{emp.nome}</h1>
       {emp.ideia ? (
         <p className={estilosE.aviso}>
-          Pesquisa de cidade: ainda não é um empreendimento definido. Quando o terreno e o produto estiverem claros,
-          {membro
-            ? " a equipe NEXIA transforma esta pesquisa no empreendimento."
-            : " desmarque a pesquisa em Editar dados e ajuste o nome."}
+          Pesquisa preliminar de mercado: ainda não é um empreendimento. Abra um estudo de mercado e, quando o empreendimento
+          existir, mova a pesquisa para ele pela página do estudo.
+          {membro ? "" : " A equipe também pode desmarcar a pesquisa em Editar dados para transformá-la no empreendimento."}
         </p>
       ) : null}
 
@@ -226,7 +226,7 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
 
       {verMercado ? (
         <section className={estilosE.secao} id="mercado">
-          <h2>Estudo de mercado</h2>
+          <h2>Estudos de mercado</h2>
           {!membro && !membroPodeUsar("mercado", emp.etapa_atual, true) ? (
             <p className={estilosE.aviso}>O membro vê esta ferramenta a partir da etapa {ETAPA_MINIMA.mercado}.</p>
           ) : null}
@@ -257,7 +257,7 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
         </section>
       ) : null}
 
-      {membro && !verViabilidade ? (
+      {membro && !verViabilidade && !emp.ideia ? (
         <section className={estilosE.secao}>
           <h2>Ferramentas</h2>
           <p>

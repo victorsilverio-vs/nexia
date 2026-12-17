@@ -29,7 +29,7 @@ export function PesquisaDeCidade() {
         </label>
       </div>
       <button type="submit" className="botao botao-primario" disabled={pendente}>
-        {pendente ? "Abrindo..." : "Começar a pesquisa"}
+        {pendente ? "Abrindo..." : "Começar uma pesquisa preliminar"}
       </button>
       {estado && !estado.ok ? (
         <p className={estilos.erro} role="alert">

@@ -270,3 +270,22 @@
   gap: 8px;
   align-items: center;
 }
+
+.moverLinha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: end;
+  margin-top: 8px;
+}
+.moverLinha label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.moverLinha select {
+  min-width: 240px;
+  max-width: 100%;
+  padding: 8px;
+  font: inherit;
+}

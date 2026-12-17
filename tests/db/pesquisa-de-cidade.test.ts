@@ -31,7 +31,7 @@ describe("pesquisa de cidade (empreendimento em ideia)", () => {
       [rows[0].empreendimento_id],
     );
     expect(emp.rows[0]).toEqual({
-      nome: "Pesquisa · Araxá/MG",
+      nome: "Pesquisa preliminar · Araxá/MG",
       cidade: "Araxá",
       uf: "MG",
       bairro: "Centro",
@@ -59,5 +59,56 @@ describe("pesquisa de cidade (empreendimento em ideia)", () => {
     // Membro não marca nem desmarca ideia por conta própria (empreendimento só a equipe altera).
     await b.comoUsuario(ana, (db) => db.query("update public.empreendimentos set ideia = false"));
     expect((await b.db.query("select 1 from public.empreendimentos where not ideia")).rows).toHaveLength(0);
+  });
+
+  describe("mover a pesquisa preliminar para um empreendimento", () => {
+    const criarEmp = async (dono: string, nome = "Edifício Ana") => {
+      const { rows } = await b.db.query<{ id: string }>(
+        "insert into public.empreendimentos (nome, etapa_atual) values ($1, 2) returning id",
+        [nome],
+      );
+      await b.db.query("insert into public.participacoes (membro_id, empreendimento_id, papel) values ($1, $2, 'titular')", [
+        dono,
+        rows[0].id,
+      ]);
+      return rows[0].id;
+    };
+    const mover = (quem: string, origem: string, destino: string) =>
+      b.comoUsuario(quem, (db) =>
+        db.query<{ n: number }>("select public.mover_pesquisa_preliminar($1, $2) as n", [origem, destino]),
+      );
+
+    it("o dono move os estudos, a pesquisa vazia some e o estudo segue editável", async () => {
+      const { rows } = await abrir(ana);
+      const destino = await criarEmp(ana);
+      const r = await mover(ana, rows[0].empreendimento_id, destino);
+      expect(r.rows[0].n).toBe(1);
+      const est = await b.db.query<{ empreendimento_id: string }>("select empreendimento_id from public.estudos_mercado");
+      expect(est.rows).toEqual([{ empreendimento_id: destino }]);
+      expect((await b.db.query("select 1 from public.empreendimentos where ideia")).rows).toHaveLength(0);
+      await b.comoUsuario(ana, (db) =>
+        db.query("update public.estudos_mercado set nome = 'No edifício' where id = $1", [rows[0].estudo_id]),
+      );
+    });
+
+    it("só o dono dos dois (ou a equipe); destino precisa ser empreendimento de verdade", async () => {
+      const { rows } = await abrir(ana);
+      const origem = rows[0].empreendimento_id;
+      const deBruno = await criarEmp(bruno, "Edifício Bruno");
+      await expect(mover(ana, origem, deBruno)).rejects.toThrow(/Só o dono/);
+      await expect(mover(bruno, origem, deBruno)).rejects.toThrow(/Só o dono/);
+      const outra = (await abrir(ana, "Uberaba")).rows[0].empreendimento_id;
+      await expect(mover(ana, origem, outra)).rejects.toThrow(/Escolha um empreendimento/);
+      const destino = await criarEmp(ana);
+      await expect(mover(ana, destino, origem)).rejects.toThrow(/não encontrada/);
+      // Fora da função, o estudo não troca de empreendimento.
+      await expect(
+        b.comoUsuario(ana, (db) =>
+          db.query("update public.estudos_mercado set empreendimento_id = $1 where id = $2", [destino, rows[0].estudo_id]),
+        ),
+      ).rejects.toThrow(/não mudam|permission denied/);
+      const admin = (await b.db.query<{ id: string }>("select id from public.perfis where papel = 'admin'")).rows[0].id;
+      expect((await mover(admin, origem, deBruno)).rows[0].n).toBe(1);
+    });
   });
 });
