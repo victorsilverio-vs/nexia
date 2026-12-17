@@ -3,7 +3,6 @@
 import {
   cenarioDoIndice,
   indiceCenario,
-  VARIACOES,
   VELOCIDADES,
   type Cenario,
   type Resultado,

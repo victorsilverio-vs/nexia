@@ -95,5 +95,9 @@ describe("estudo de mercado: arquivos e tarefas da IA", () => {
     await expect(
       b.comoServico((db) => db.query("insert into public.tarefas_ia_mercado (estudo_id, tipo) values ($1, 'outra')", [estudo])),
     ).rejects.toThrow(/check/);
+    // A análise de mercado completa é um tipo aceito.
+    await b.comoServico((db) =>
+      db.query("insert into public.tarefas_ia_mercado (estudo_id, tipo) values ($1, 'analisar_mercado')", [estudo]),
+    );
   });
 });

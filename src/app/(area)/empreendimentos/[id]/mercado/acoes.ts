@@ -210,11 +210,11 @@ export async function sugerirConclusao(estudoId: string, bruto: unknown): Promis
   }
 }
 
-// ---------- IA em segundo plano: ler o estudo contratado e buscar concorrentes ----------
+// ---------- IA em segundo plano: análise de mercado, leitura do estudo contratado e busca de concorrentes ----------
 
 export type TarefaMercado = {
   id: string;
-  tipo: "ler_estudo" | "buscar_concorrentes";
+  tipo: "ler_estudo" | "buscar_concorrentes" | "analisar_mercado";
   alvo: string | null;
   status: "rodando" | "pronta" | "falhou";
   resultado: unknown;
@@ -236,7 +236,7 @@ export async function pedirIAMercado(
   bruto: unknown,
 ): Promise<Resultado<{ tarefaId: string }>> {
   const s = await sessao();
-  if (!s || !ID.test(estudoId) || !["ler_estudo", "buscar_concorrentes"].includes(tipo))
+  if (!s || !ID.test(estudoId) || !["ler_estudo", "buscar_concorrentes", "analisar_mercado"].includes(tipo))
     return { ok: false, erro: "Estudo não encontrado." };
   if (!iaConfigurada()) return { ok: false, erro: "A IA não está disponível agora. Faça à mão; nada trava." };
   const { data: pode } = await s.supabase.rpc("estudo_mercado_acesso", { p_estudo: estudoId, p_escrever: true });

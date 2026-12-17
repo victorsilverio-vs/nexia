@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { considerados, pendencias, perguntas, resumoDaOferta } from "@/lib/mercado/calculo";
+import { SECAO, considerados, pendencias, perguntas, resumoDaOferta } from "@/lib/mercado/calculo";
 import { concorrenteVazio, externoVazio, normalizar, vazio, type Concorrente } from "@/lib/mercado/estudo";
 import { trazerConcorrentes, trazerLeitura } from "@/lib/mercado/ia-aplicar";
 import { extrairRegistro, montarPedidoBusca } from "@/lib/mercado/ia-pesquisa";
@@ -22,7 +22,7 @@ describe("concorrentes sugeridos pela IA", () => {
 
   it("geram aviso de conferência na tela de concorrentes", () => {
     const e = { ...vazio(), concorrentes: [meu, ia] };
-    const p = pendencias(e).filter((x) => x.secao === 2 && /conferir/i.test(x.texto));
+    const p = pendencias(e).filter((x) => x.secao === SECAO.concorrentes && /a conferir/i.test(x.texto));
     expect(p.length).toBe(1);
     expect(p[0].grave).toBe(false);
   });

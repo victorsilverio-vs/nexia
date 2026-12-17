@@ -216,11 +216,20 @@ export function PainelTarefas({
         const titulo =
           t.tipo === "ler_estudo"
             ? `Leitura do estudo contratado (${nomeExterno(t.alvo) ?? "removido"})`
-            : "Busca de concorrentes na internet";
+            : t.tipo === "analisar_mercado"
+              ? "Análise de mercado da IA"
+              : "Busca de concorrentes na internet";
+        // A análise pronta é trazida sozinha por quem edita; quem só lê vê quando ela for trazida.
+        if (t.tipo === "analisar_mercado" && t.status === "pronta")
+          return desab ? (
+            <div key={t.id} className={m.tarefa}>
+              <b>{titulo}: pronta.</b> Ela aparece em Análise da IA quando quem edita o estudo abrir esta página.
+            </div>
+          ) : null;
         if (t.status === "rodando")
           return (
             <div key={t.id} className={m.tarefa}>
-              <b>{titulo}:</b> a IA está trabalhando. {t.tipo === "ler_estudo" ? "Leva 1 a 3 minutos." : "Leva 2 a 5 minutos."}{" "}
+              <b>{titulo}:</b> a IA está trabalhando. {t.tipo === "ler_estudo" ? "Leva 1 a 3 minutos." : "Leva de 2 a 5 minutos."}{" "}
               Pode continuar preenchendo; o resultado aparece aqui.
             </div>
           );

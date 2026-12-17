@@ -13,8 +13,9 @@ Escreva a CONCLUSÃO do estudo: o que a pesquisa mostra e que produto faz sentid
 
 Regras:
 - Português do Brasil, frases curtas, tom de sócio experiente, direto e sem economês.
-- NÚMEROS: use só os números que aparecem nos dados, exatamente como estão. Nunca calcule, estime ou invente preço, metragem, velocidade ou dado de mercado.
-- Onde a pesquisa for fraca (poucas amostras, sem fonte, sem velocidade), diga isso com clareza e o que falta pesquisar.
+- NÚMEROS: use só os números que aparecem nos dados, exatamente como estão. Não invente número novo.
+- A análise da IA traz pesquisa e estimativas. Ao usar uma estimativa, diga que é estimativa. Prefira os números dos concorrentes conferidos quando existirem.
+- Onde a pesquisa for fraca (poucas amostras, sem fonte, sem velocidade), diga isso com clareza e o que vale confirmar.
 - Compare o produto recomendado pelo membro com a mediana pesquisada e diga se o preço está justificado.
 - Se o membro quis VALIDAR um produto, diga se ele se sustenta. Se quis DESCOBRIR, diga que produto a pesquisa indica e por quê.
 - Responda às perguntas do roteiro que os dados permitem; aponte as que ficaram sem resposta.
@@ -62,6 +63,7 @@ export function montarPedidoConclusao(e: EstudoMercado, empreendimento: string, 
     `Pagamento típico (média): entrada ${pc(pg.entrada?.media, 0)}, mensais ${pc(pg.mensais?.media, 0)}, ` +
     `reforços ${pc(pg.reforcos?.media, 0)}, chaves ${pc(pg.chaves?.media, 0)}\n</oferta_calculada>\n\n` +
     `<demanda_relatada>\n${e.demanda.texto}\n</demanda_relatada>\n\n` +
+    analiseTexto(e) +
     `<recomendacao_do_membro>\n${recomendacao.join("\n") || "nenhum produto recomendado"}\n` +
     `Pagamento: entrada ${pc(cp.entrada, 0)}, mensais ${pc(cp.mensais, 0)}, reforços ${pc(cp.reforcos, 0)}, ` +
     `chaves ${pc(cp.chaves, 0)}, pós-chaves ${pc(cp.pos, 0)}\n` +
@@ -71,6 +73,30 @@ export function montarPedidoConclusao(e: EstudoMercado, empreendimento: string, 
       ? `<conclusao_atual>\n${e.conclusao.texto.trim()}\n</conclusao_atual>\nMelhore a conclusão mantendo os fatos dela.`
       : "Ainda não há conclusão escrita.");
   return { sistema: DIRETRIZES, usuario };
+}
+
+/** A análise da IA (pesquisa e estimativas), com as respostas do membro às perguntas de afinação. */
+function analiseTexto(e: EstudoMercado): string {
+  const a = e.analise;
+  if (!a) return "";
+  const linhas = a.mercado.map(
+    (x) =>
+      `${TIPOLOGIAS_MERCADO[x.tipologia]} (${x.base === "estimativa" ? "estimativa" : "pesquisa"}, confiança ${x.confianca}): ` +
+      `R$/m² ${brl(x.precoM2Min)} a ${brl(x.precoM2Max)}, provável ${brl(x.precoM2Provavel)}; ` +
+      `vende ${x.vendasMes ? num(x.vendasMes, 1) + " un./mês" : "sem leitura"}; procura ${x.demanda || "—"}, oferta ${x.oferta || "—"}`,
+  );
+  const respostas = e.afinacao
+    .filter((q) => q.naoSei || q.resposta.trim())
+    .map((q) => `${q.pergunta} ${q.naoSei ? "Não sabe." : q.resposta.trim()}`);
+  return (
+    `<analise_da_ia>\n${a.resumo}\n${linhas.join("\n")}\n` +
+    (a.seuProduto.length
+      ? `Produto do membro: ${a.seuProduto.map((c) => `${c.produto}: ${c.veredito}. ${c.comentario}`).join(" ")}\n`
+      : "") +
+    (a.alternativas.length ? `Alternativas: ${a.alternativas.map((x) => `${x.produto} (${x.porque})`).join("; ")}\n` : "") +
+    (respostas.length ? `Respostas do membro: ${respostas.join(" | ")}\n` : "") +
+    `</analise_da_ia>\n\n`
+  );
 }
 
 /** Estudos contratados conferidos pelo membro (os não conferidos não entram). */

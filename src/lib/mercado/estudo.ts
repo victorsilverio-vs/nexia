@@ -1,7 +1,8 @@
 /**
- * Estudo de mercado: o que a pessoa pesquisa e conclui. Os números derivados (R$/m², médias, velocidade)
- * saem de `calculo.ts`, nunca da IA nem de campo digitado.
+ * Estudo de mercado: o que a pessoa pesquisa e conclui. Os números derivados dos concorrentes (R$/m², médias,
+ * velocidade) saem de `calculo.ts`. A análise da IA (`analise.ts`) traz pesquisa e estimativas marcadas como tal.
  */
+import { normalizarAfinacao, normalizarAnalise, type Afinacao, type Analise } from "./analise";
 
 export const TIPOLOGIAS_MERCADO = {
   studio: "Studio / kitnet",
@@ -182,6 +183,10 @@ export type EstudoMercado = {
     texto: string;
     riscos: string;
   };
+  /** Última análise da IA (pesquisa + estimativas). Nula até a primeira. */
+  analise: Analise | null;
+  /** Perguntas da IA para afinar a análise e as respostas do membro. */
+  afinacao: Afinacao[];
 };
 
 export const MAX_CONCORRENTES = 60;
@@ -257,6 +262,8 @@ export function vazio(nome = ""): EstudoMercado {
       texto: "",
       riscos: "",
     },
+    analise: null,
+    afinacao: [],
   };
 }
 
@@ -403,5 +410,7 @@ export function normalizar(bruto: unknown): EstudoMercado {
     texto: texto(c.texto, 6000),
     riscos: texto(c.riscos, 4000),
   };
+  e.analise = normalizarAnalise(o.analise);
+  e.afinacao = normalizarAfinacao(o.afinacao);
   return e;
 }

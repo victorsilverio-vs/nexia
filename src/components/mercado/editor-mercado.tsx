@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import {
   apagarEstudoMercado,
   decidirEstudoMercado,
@@ -11,6 +11,7 @@ import {
   sugerirConclusao,
 } from "@/app/(area)/empreendimentos/[id]/mercado/acoes";
 import {
+  SECAO,
   demandaPorTipologia,
   diferencaParaMediana,
   estoque,
@@ -53,6 +54,9 @@ import e from "@/components/viabilidade/viabilidade.module.css";
 import m from "./mercado.module.css";
 import { NumCampo, SelCampo, TextoCampo } from "./campos-mercado";
 import { AnexosPartida, EstudosContratados, PainelTarefas, pedirIA, useTarefasIA } from "./ia-mercado";
+import { TelaAnalise } from "./analise-mercado";
+import { trazerAnalise } from "@/lib/mercado/ia-aplicar";
+import type { ResultadoAnalise } from "@/lib/mercado/ia-analise";
 
 export type StatusMercado = "em_elaboracao" | "enviado" | "devolvido" | "aprovado";
 
@@ -77,6 +81,7 @@ type Props = {
 
 const ETAPAS = [
   "Ponto de partida",
+  "Análise da IA",
   "Região e público",
   "Concorrentes",
   "Preço",
@@ -86,7 +91,7 @@ const ETAPAS = [
   "Conclusão",
   "Enviar",
 ];
-const RESPOSTAS = 6;
+const RESPOSTAS = SECAO.respostas;
 
 const dataBR = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "");
 const hora = (iso: string) =>
@@ -132,13 +137,35 @@ export function EditorMercado({
   const [pedindo, setPedindo] = useState(false);
   const rodandoTarefa = (tipo: string, alvo: string | null = null) =>
     tarefas.tarefas.some((t) => t.status === "rodando" && t.tipo === tipo && (alvo === null || t.alvo === alvo));
-  const pedirAIA = async (tipo: "ler_estudo" | "buscar_concorrentes", alvo: string | null, aviso: string) => {
+  const pedirAIA = async (
+    tipo: "ler_estudo" | "buscar_concorrentes" | "analisar_mercado",
+    alvo: string | null,
+    aviso: string,
+  ) => {
     setMsg(null);
     setPedindo(true);
     const erro = await pedirIA(estudoId, tipo, alvo, S, tarefas);
     setPedindo(false);
     setMsg(erro ? { ok: false, t: erro } : { ok: true, t: aviso });
   };
+
+  // A análise da IA chega direto: quem edita traz para o estudo assim que fica pronta.
+  const aplicadas = useRef(new Set<string>());
+  const { tarefas: listaTarefas, encerrar } = tarefas;
+  useEffect(() => {
+    if (!editavel) return;
+    const pronta = listaTarefas.find(
+      (t) => t.tipo === "analisar_mercado" && t.status === "pronta" && !aplicadas.current.has(t.id),
+    );
+    if (!pronta) return;
+    aplicadas.current.add(pronta.id);
+    const r = pronta.resultado as ResultadoAnalise | null;
+    if (r && typeof r === "object" && "analise" in r) {
+      setS((s) => trazerAnalise(s, r, hoje));
+      setMsg({ ok: true, t: "A análise da IA chegou. Veja em Análise da IA." });
+    }
+    void encerrar(pronta.id);
+  }, [listaTarefas, editavel, encerrar, hoje]);
 
   const calc = useMemo(() => {
     const oferta = resumoDaOferta(S.concorrentes, hoje);
@@ -218,10 +245,28 @@ export function EditorMercado({
     <>
       <h2>Ponto de partida</h2>
       <p className={e.lead}>
-        De onde você parte. Se o produto já está decidido, o estudo valida: confere se área, preço e ritmo de vendas se sustentam
-        diante da concorrência. Se ainda não sabe se vai ser studio, 2 ou 3 quartos, o estudo descobre: compara os produtos da
-        região e mostra qual tem mais procura e a que preço.
+        Conte o que você já sabe: onde, que produto imagina, por quanto pensa vender, o que ouviu de corretores. Nada aqui é
+        obrigatório além da cidade. Com isso, a IA pesquisa a região e responde: confirma ou corrige o seu preço, mostra o que tem
+        procura e aponta produtos que você talvez não tenha pensado.
       </p>
+      <div className={e.secao}>
+        <div className={e.grade}>
+          <TextoCampo
+            rotulo="Cidade"
+            valor={S.regiao.cidade}
+            max={120}
+            aoMudar={(v) => muda((s) => ({ ...s, regiao: { ...s.regiao, cidade: v } }))}
+            desab={desab}
+          />
+          <TextoCampo
+            rotulo="Bairro ou região"
+            valor={S.regiao.bairro}
+            max={120}
+            aoMudar={(v) => muda((s) => ({ ...s, regiao: { ...s.regiao, bairro: v } }))}
+            desab={desab}
+          />
+        </div>
+      </div>
       {cadastroTipologias.length ? (
         <p className={e.nota}>No cadastro do empreendimento: {cadastroTipologias.join(", ")}.</p>
       ) : null}
@@ -262,7 +307,16 @@ export function EditorMercado({
             valor={S.partida.descricao}
             aoMudar={(v) => mudaPartida("descricao", v)}
             desab={desab}
-            dica="Para quem, diferenciais, referências de empreendimentos que admira. Quanto mais claro, mais afinada a pesquisa."
+            dica="Para quem, diferenciais (lazer, acabamento, vista, vagas), referências que admira. Quanto mais claro, mais afinada a pesquisa."
+          />
+          <TextoCampo
+            rotulo="O que você já ouviu de corretores e do mercado"
+            linhas={3}
+            max={6000}
+            valor={S.demanda.texto}
+            aoMudar={(v) => muda((s) => ({ ...s, demanda: { texto: v } }))}
+            desab={desab}
+            dica="O que está vendendo, a que preço, o que o comprador pede. Vale o que você viu em anúncios também."
           />
         </div>
       </div>
@@ -936,13 +990,14 @@ export function EditorMercado({
     <>
       <h2>Respostas</h2>
       <p className={e.lead}>
-        As perguntas que todo estudo de mercado precisa responder. As respostas saem do cálculo, a partir dos concorrentes que
-        você pesquisou; quando falta dado, aparece o que pesquisar.
+        As perguntas que todo estudo de mercado precisa responder. A resposta sai do cálculo dos concorrentes que você pesquisou;
+        enquanto eles não bastam, aparece a resposta da análise da IA, marcada.
       </p>
       <ol className={m.perguntas}>
         {calc.perguntas.map((q) => (
           <li key={q.id} className={q.resposta ? m.respondida : m.aberta}>
             <b>{q.pergunta}</b>
+            {q.daIA ? <span className={m.seloResposta}>Análise da IA</span> : null}
             {q.resposta ? (
               <p>{q.resposta}</p>
             ) : (
@@ -950,6 +1005,10 @@ export function EditorMercado({
                 Falta: {q.falta}{" "}
                 <button type="button" className={e.botaoTexto} onClick={() => irPara(q.secao)}>
                   ir para {ETAPAS[q.secao]}
+                </button>{" "}
+                ou{" "}
+                <button type="button" className={e.botaoTexto} onClick={() => irPara(SECAO.analise)}>
+                  peça a análise da IA
                 </button>
               </p>
             )}
@@ -1278,7 +1337,9 @@ export function EditorMercado({
             >
               {ocupado ? "Pedindo…" : "Sugerir conclusão (IA)"}
             </button>
-            <span className={e.dica}>Só você vê este botão. A IA usa os números já calculados e não inventa dado.</span>
+            <span className={e.dica}>
+              Só você vê este botão. A IA usa os números do estudo e da análise, e diz o que é estimativa.
+            </span>
           </div>
         ) : null}
       </div>
@@ -1395,8 +1456,27 @@ export function EditorMercado({
     </>
   );
 
+  const telaAnalise = (
+    <TelaAnalise
+      S={S}
+      muda={muda}
+      desab={desab}
+      iaDisponivel={iaDisponivel}
+      rodando={pedindo || rodandoTarefa("analisar_mercado")}
+      pedir={() =>
+        void pedirAIA(
+          "analisar_mercado",
+          null,
+          "A IA começou a pesquisar. A análise aparece em Análise da IA em 2 a 5 minutos; pode continuar preenchendo.",
+        )
+      }
+      irParaConclusao={() => irPara(SECAO.conclusao)}
+    />
+  );
+
   const telas = [
     telaPartida,
+    telaAnalise,
     telaRegiao,
     telaConcorrentes,
     telaPreco,
