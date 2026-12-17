@@ -289,3 +289,28 @@
   padding: 8px;
   font: inherit;
 }
+
+.etapas li:has(> .etapaBotao) {
+  padding: 0;
+}
+.etapaBotao {
+  width: 100%;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.etapaBotao:disabled {
+  cursor: default;
+}
+.etapaBotao:not(:disabled):hover {
+  outline: 2px solid var(--amarelo);
+  outline-offset: -2px;
+}
+.dicaEtapa {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--mudo, #6b6760);
+}

@@ -70,6 +70,23 @@ async function exigirEquipe() {
   return usuario && podeCadastrarMembros(usuario.papel) ? usuario : null;
 }
 
+/** Equipe muda a etapa do empreendimento com um clique: ela libera as ferramentas daquele empreendimento. */
+export async function definirEtapaEmpreendimento(empreendimentoId: string, etapa: number): Promise<Resultado> {
+  if (!(await exigirEquipe())) return { ok: false, erro: "Seu perfil não pode fazer isso." };
+  if (!ID.test(empreendimentoId) || !Number.isInteger(etapa) || etapa < 1 || etapa > 7)
+    return { ok: false, erro: "Etapa inválida." };
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase
+    .from("empreendimentos")
+    .update({ etapa_atual: etapa })
+    .eq("id", empreendimentoId)
+    .select("id");
+  if (error || !data?.length) return { ok: false, erro: "Não conseguimos mudar a etapa." };
+  revalidatePath(`/empreendimentos/${empreendimentoId}`);
+  revalidatePath("/empreendimentos");
+  return { ok: true };
+}
+
 export async function atualizarEmpreendimento(
   empreendimentoId: string,
   _anterior: Resultado | null,

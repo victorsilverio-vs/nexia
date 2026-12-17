@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EtapaClicavel } from "./etapa";
 import { notFound } from "next/navigation";
 import { CartaoPendencia } from "@/components/pendencias/cartao";
 import estilosP from "@/components/pendencias/pendencias.module.css";
@@ -189,19 +190,27 @@ export default async function PaginaEmpreendimento({ params }: { params: Promise
         </p>
       ) : null}
 
-      <ol className={estilosE.etapas} aria-label="Etapas">
-        {ETAPAS.map((e, i) => (
-          <li
-            key={e}
-            title={`${i + 1}. ${e}`}
-            className={
-              emp.etapa_atual === i + 1 ? estilosE.atual : emp.etapa_atual && i + 1 < emp.etapa_atual ? estilosE.feita : undefined
-            }
-          >
-            {i + 1}
-          </li>
-        ))}
-      </ol>
+      {membro ? (
+        <ol className={estilosE.etapas} aria-label="Etapas">
+          {ETAPAS.map((e, i) => (
+            <li
+              key={e}
+              title={`${i + 1}. ${e}`}
+              className={
+                emp.etapa_atual === i + 1
+                  ? estilosE.atual
+                  : emp.etapa_atual && i + 1 < emp.etapa_atual
+                    ? estilosE.feita
+                    : undefined
+              }
+            >
+              {i + 1}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <EtapaClicavel empreendimentoId={id} atual={emp.etapa_atual} etapas={ETAPAS} />
+      )}
       <p>
         {emp.etapa_atual ? `Etapa ${emp.etapa_atual}: ${ETAPAS[emp.etapa_atual - 1]}` : "Etapa a definir na reunião inicial."}
       </p>
