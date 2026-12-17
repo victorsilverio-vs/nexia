@@ -160,7 +160,7 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
 
           {perfil.papel === "membro" ? (
             <section className="cartao" id="indicacao">
-              <h2>Indicação</h2>
+              <h2>Indicação e indicados</h2>
               <PainelIndicacao perfilId={perfil.id} dados={indicacao} />
             </section>
           ) : null}

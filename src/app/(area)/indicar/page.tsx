@@ -20,11 +20,13 @@ type MeuDesconto = { amigos: number; restante: number | null; valor_mensal: numb
 export default async function PaginaIndicar() {
   await exigirUsuarioComTermo(["membro", "parceiro"]);
   const supabase = await criarClienteServidor();
-  const [{ data: codigo }, { data: lista }, { data: desconto }] = await Promise.all([
+  const [{ data: codigo }, { data: lista }, { data: desconto }, { data: espera }] = await Promise.all([
     supabase.rpc("meu_codigo_indicacao"),
     supabase.rpc("minhas_indicacoes"),
     supabase.rpc("meu_desconto_indicacao"),
+    supabase.rpc("minhas_indicacoes_aguardando"),
   ]);
+  const aguardando = (espera ?? []) as { nome: string; desde: string }[];
   const url = codigo ? `${await origemDoSite()}/indicacao/${codigo}` : null;
   const indicacoes = (lista ?? []) as Indicacao[];
   const meu = ((desconto ?? []) as MeuDesconto[])[0];
@@ -88,7 +90,7 @@ export default async function PaginaIndicar() {
 
       <section className="cartao" style={{ marginBottom: 16 }}>
         <h2>Suas indicações</h2>
-        {indicacoes.length ? (
+        {indicacoes.length || aguardando.length ? (
           <table className={c.tabela}>
             <thead>
               <tr>
@@ -112,6 +114,13 @@ export default async function PaginaIndicar() {
                         ? "Ainda não conta (aguardando aprovação ou pagamento)"
                         : "Ainda não conta (sem pagamento em dia)"}
                   </td>
+                </tr>
+              ))}
+              {aguardando.map((i, n) => (
+                <tr key={`a${n}`}>
+                  <td>{i.nome}</td>
+                  <td>{dia(i.desde)}</td>
+                  <td>Abriu o seu link: aguardando o pagamento</td>
                 </tr>
               ))}
             </tbody>

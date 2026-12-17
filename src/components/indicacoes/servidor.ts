@@ -2,9 +2,17 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type Pessoa = { id: string; nome: string; papel: string };
+export type Indicado = {
+  perfilId: string | null;
+  nome: string;
+  papel: string | null;
+  origem: string;
+  desde: string;
+  situacao: "contando" | "sem_pagamento_em_dia" | "aguardando_pagamento";
+};
 export type DadosIndicacao = {
   indicadoPor: (Pessoa & { origem: string; em: string }) | null;
-  indicou: Pessoa[];
+  indicados: Indicado[];
   candidatos: Pessoa[];
 };
 
@@ -16,7 +24,7 @@ export async function carregarIndicacao(supabase: SupabaseClient, perfilId: stri
       .select("indicador_id, origem, registrado_em")
       .eq("indicado_id", perfilId)
       .maybeSingle(),
-    supabase.from("indicacoes_assinatura").select("indicado_id").eq("indicador_id", perfilId),
+    supabase.rpc("indicados_de", { p_perfil: perfilId }),
     supabase.from("perfis").select("id, nome, email, papel").in("papel", ["membro", "parceiro"]).order("nome").limit(2000),
   ]);
   const todos = (pessoas ?? []).map((p) => ({
@@ -28,7 +36,14 @@ export async function carregarIndicacao(supabase: SupabaseClient, perfilId: stri
   const indicador = dela ? porId.get(dela.indicador_id) : undefined;
   return {
     indicadoPor: dela && indicador ? { ...indicador, origem: dela.origem, em: dela.registrado_em } : null,
-    indicou: (feitas ?? []).flatMap((f) => (porId.get(f.indicado_id) ? [porId.get(f.indicado_id)!] : [])),
+    indicados: ((feitas ?? []) as Record<string, string | null>[]).map((f) => ({
+      perfilId: f.perfil_id,
+      nome: f.nome ?? "Sem nome",
+      papel: f.papel,
+      origem: f.origem ?? "equipe",
+      desde: f.desde ?? "",
+      situacao: f.situacao as Indicado["situacao"],
+    })),
     candidatos: todos.filter((p) => p.id !== perfilId),
   };
 }

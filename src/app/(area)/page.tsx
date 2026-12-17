@@ -9,6 +9,7 @@ import { detalharItens } from "@/lib/execucao/servidor";
 import { carregarSalas, proximaDaSala } from "@/lib/encontros";
 import { linkAgendamento } from "@/lib/site";
 import { contarIndicacoesNovas, indicacoesComoCliente } from "@/lib/negocios/servidor";
+import { CartaoIndicacoes } from "@/components/indicacoes/cartao-inicio";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "./paginas.module.css";
 
@@ -148,6 +149,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               Abrir
             </Link>
           </section>
+          <CartaoIndicacoes supabase={supabase} />
           <section className="cartao">
             <h2>Termo de Parceria</h2>
             <p>Sua cópia do termo aceito, com o registro do aceite.</p>
@@ -222,6 +224,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             </section>
           ) : null}
           {cartaoEncontros}
+          <CartaoIndicacoes supabase={supabase} />
           {usuario.planoAssinatura ? (
             <section className="cartao">
               <h2>Seu plano</h2>
