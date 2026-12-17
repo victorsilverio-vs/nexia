@@ -1,4 +1,4 @@
-import { SECOES, rotuloOpcao, type Pergunta, type Valores } from "@/lib/dossie/perguntas";
+import { SECOES, marcados, rotuloOpcao, type Pergunta, type Valores } from "@/lib/dossie/perguntas";
 import {
   formatarCnpj,
   formatarMoeda,
@@ -18,7 +18,9 @@ function formatar(pergunta: Pergunta, valor: unknown, links?: Record<string, str
     case "escolha":
       return rotuloOpcao(pergunta, valor);
     case "multipla":
-      return (valor as string[]).map((v) => rotuloOpcao(pergunta, v)).join(", ");
+      return marcados(valor)
+        .map((v) => rotuloOpcao(pergunta, v))
+        .join(", ");
     case "moeda":
       return formatarMoeda(Number(valor));
     case "numero":

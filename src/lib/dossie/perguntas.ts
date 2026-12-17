@@ -63,8 +63,7 @@ export type Secao = SecaoSimples | SecaoLista | SecaoConsentimentos;
 const op = (lista: [string, string][]): Opcao[] => lista.map(([valor, rotulo]) => ({ valor, rotulo }));
 const eh = (campo: string, valor: unknown) => (v: Valores) => v[campo] === valor;
 const temItens = (campo: string) => (v: Valores) => Array.isArray(v[campo]) && (v[campo] as unknown[]).length > 0;
-const inclui = (campo: string, valor: string) => (v: Valores) =>
-  Array.isArray(v[campo]) && (v[campo] as unknown[]).includes(valor);
+const inclui = (campo: string, valor: string) => (v: Valores) => marcados(v[campo]).includes(valor);
 const preenchido = (campo: string) => (v: Valores) => typeof v[campo] === "string" && v[campo] !== "";
 const preenchidoEDiferenteDe = (campo: string, valor: string) => (v: Valores) =>
   typeof v[campo] === "string" && v[campo] !== "" && v[campo] !== valor;
@@ -124,7 +123,7 @@ export const SECOES: Secao[] = [
       { id: "cidade_origem", tipo: "cidade", campoUf: "uf_origem", rotulo: "Cidade de origem" },
       {
         id: "formacao_area",
-        tipo: "escolha",
+        tipo: "multipla",
         rotulo: "Formação",
         opcoes: op([
           ["engenharia_civil", "Engenharia Civil"],
@@ -140,7 +139,14 @@ export const SECOES: Secao[] = [
           ["outra", "Outra"],
         ]),
       },
-      { id: "formacao_outra", tipo: "texto", rotulo: "Qual formação?", mostrarSe: eh("formacao_area", "outra") },
+      { id: "formacao_outra", tipo: "texto", rotulo: "Qual formação?", mostrarSe: inclui("formacao_area", "outra") },
+      {
+        id: "especializacao",
+        tipo: "texto",
+        rotulo: "Especialização",
+        ajuda:
+          "Pós-graduação, MBA ou a área em que você se especializou depois da formação. Ex.: formado em Direito e especializado em mercado imobiliário.",
+      },
       {
         // Resposta antiga (texto livre), mantida só para quem já tinha respondido antes da troca.
         id: "formacao",
@@ -151,7 +157,7 @@ export const SECOES: Secao[] = [
       },
       {
         id: "profissao_area",
-        tipo: "escolha",
+        tipo: "multipla",
         rotulo: "Profissão atual",
         obrigatoria: true,
         opcoes: op([
@@ -174,7 +180,7 @@ export const SECOES: Secao[] = [
         tipo: "texto",
         rotulo: "Qual profissão?",
         obrigatoria: true,
-        mostrarSe: eh("profissao_area", "outra"),
+        mostrarSe: inclui("profissao_area", "outra"),
       },
       {
         id: "profissao",
@@ -647,6 +653,15 @@ export type OpcaoMapa = "com_nome" | "anonimo";
 
 export function secaoPorId(id: string): Secao | undefined {
   return SECOES.find((s) => s.id === id);
+}
+
+/**
+ * Valores marcados de uma pergunta de múltipla escolha. Aceita a resposta antiga de escolha única (texto),
+ * de quando Formação e Profissão eram uma opção só.
+ */
+export function marcados(valor: unknown): string[] {
+  if (Array.isArray(valor)) return valor.filter((v): v is string => typeof v === "string");
+  return typeof valor === "string" && valor ? [valor] : [];
 }
 
 export function rotuloOpcao(pergunta: Pergunta, valor: unknown): string {

@@ -1,6 +1,6 @@
 "use client";
 
-import { reaisCurto, reaisDeMil, UFS, type Pergunta, type Valores } from "@/lib/dossie/perguntas";
+import { marcados, reaisCurto, reaisDeMil, UFS, type Pergunta, type Valores } from "@/lib/dossie/perguntas";
 import { ajustarCidade, cidadesDe } from "@/lib/dossie/municipios";
 import { formatarCnpj } from "@/lib/dossie/validacao";
 import estilos from "./dossie.module.css";
@@ -191,20 +191,20 @@ export function Campo({ pergunta, valor, aoMudar, prefixoId, valores }: Props) {
       );
 
     case "multipla": {
-      const marcados = Array.isArray(valor) ? (valor as string[]) : [];
+      const lista = marcados(valor);
       return (
         <fieldset className={estilos.campo}>
           <Rotulo pergunta={pergunta} />
           <Ajuda texto={pergunta.ajuda ?? "Marque quantas quiser."} />
           <div className={estilos.opcoes}>
             {pergunta.opcoes.map((o) => {
-              const marcado = marcados.includes(o.valor);
+              const marcado = lista.includes(o.valor);
               return (
                 <label key={o.valor} className={`${estilos.opcao} ${marcado ? estilos.marcada : ""}`}>
                   <input
                     type="checkbox"
                     checked={marcado}
-                    onChange={() => aoMudar(marcado ? marcados.filter((m) => m !== o.valor) : [...marcados, o.valor])}
+                    onChange={() => aoMudar(marcado ? lista.filter((m) => m !== o.valor) : [...lista, o.valor])}
                   />
                   {o.rotulo}
                 </label>

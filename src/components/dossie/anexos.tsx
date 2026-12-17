@@ -12,7 +12,12 @@ const TIPOS = ["image/jpeg", "image/png", "image/webp", "image/heic", "applicati
 
 function nomeSeguro(nome: string): string {
   const base = nome.normalize("NFD").replace(/[̀-ͯ]/g, "");
-  return base.replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/-+/g, "-").slice(-80) || "arquivo";
+  return (
+    base
+      .replace(/[^a-zA-Z0-9._-]+/g, "-")
+      .replace(/-+/g, "-")
+      .slice(-80) || "arquivo"
+  );
 }
 
 function tamanhoLegivel(bytes: number): string {
