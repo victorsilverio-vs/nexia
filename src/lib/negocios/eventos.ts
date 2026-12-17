@@ -11,6 +11,10 @@ export function textoEvento(tipo: string, d: Record<string, unknown>): string {
       return "O membro indicado aceitou o contato";
     case "cliente_recusou":
       return "O membro indicado preferiu não ser contatado agora";
+    case "prestador_aceitou":
+      return "Quem atende aceitou a indicação";
+    case "prestador_recusou":
+      return "Quem atende não aceitou a indicação";
     case "registrado":
       return "Indicação registrada";
     case "status": {
@@ -59,4 +63,15 @@ export function textoEvento(tipo: string, d: Record<string, unknown>): string {
     default:
       return "Atualização";
   }
+}
+
+/** Passo que o membro indicado como cliente lê na linha do tempo dele (sem valores). */
+export function textoPassoCliente(passo: string, reuniaoEm: string | null): string {
+  if (passo === "em_contato") return "Entrou em contato";
+  if (passo === "reuniao_marcada") return reuniaoEm ? `Reunião marcada para ${dataBR(reuniaoEm)}` : "Reunião marcada";
+  if (passo === "proposta_enviada") return "Proposta enviada";
+  if (passo === "em_negociacao") return "Em negociação";
+  if (passo === "fechado") return "Negócio fechado";
+  if (passo === "perdido") return "Negócio não seguiu";
+  return ehStatus(passo) ? ROTULO_STATUS_NEGOCIO[passo] : "Andamento atualizado";
 }

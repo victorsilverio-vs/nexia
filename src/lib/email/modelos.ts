@@ -279,22 +279,20 @@ export function emailIndicacaoRecebida(
 export function emailIndicadoComoCliente(
   nome: string,
   indicador: string,
+  prestador: string,
   servico: string,
-  pedeAceite: boolean,
   url: string,
 ): { assunto: string; html: string } {
   const n = primeiro(nome);
   return {
-    assunto: pedeAceite ? "Indicaram você para um parceiro da NEXIA" : "A VS indicou um parceiro para você",
+    assunto: "Indicaram você para um parceiro da NEXIA",
     html: moldura(
       n ? `${n}, indicaram você` : "Indicaram você",
-      paragrafo(`${escapar(indicador)} indicou você para: <strong>${escapar(servico)}</strong>.`) +
+      paragrafo(`${escapar(indicador)} indicou você para <strong>${escapar(prestador)}</strong>: ${escapar(servico)}.`) +
         paragrafo(
-          pedeAceite
-            ? "Seu contato só vai para quem vai atender depois que você aceitar. Se preferir não ser contatado agora, é só recusar."
-            : "Quem vai atender já recebeu o seu contato e deve falar com você em breve.",
+          "Quem vai atender aceitou a indicação e já tem o seu contato. Na plataforma você acompanha cada passo: contato, reunião, proposta e fechamento.",
         ),
-      { texto: pedeAceite ? "Responder" : "Ver na plataforma", url },
+      { texto: "Acompanhar", url },
       "Você recebeu este e-mail porque é membro da NEXIA.",
     ),
   };

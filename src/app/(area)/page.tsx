@@ -8,7 +8,7 @@ import { progresso as progressoPlano } from "@/lib/execucao/regras";
 import { detalharItens } from "@/lib/execucao/servidor";
 import { carregarSalas, proximaDaSala } from "@/lib/encontros";
 import { linkAgendamento } from "@/lib/site";
-import { ROTULO_STATUS_NEGOCIO, ehStatus } from "@/lib/negocios/regras";
+import { textoPassoCliente } from "@/lib/negocios/eventos";
 import { contarIndicacoesNovas, indicacoesComoCliente } from "@/lib/negocios/servidor";
 import { ConvitesEmpreendimento, type ConvitePendente } from "./empreendimentos/[id]/participantes";
 import { CartaoIndicacoes } from "@/components/indicacoes/cartao-inicio";
@@ -60,9 +60,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const comoCliente = membro ? await indicacoesComoCliente(supabase) : [];
   const convites =
     membro || parceiro ? (((await supabase.rpc("meus_convites_empreendimento")).data ?? []) as ConvitePendente[]) : [];
-  const aResponder = comoCliente.filter((x) => x.aceite === "pendente").length;
-  // Depois do aceite, a indicação continua no Início enquanto o negócio está em andamento.
-  const acompanhando = comoCliente.filter((x) => x.aceite === "aceito" && x.status !== "perdido" && x.status !== "fechado");
+  // Indicações em que a pessoa é o cliente: ficam no Início enquanto o negócio está em andamento.
+  const acompanhando = comoCliente.filter((x) => x.status !== "perdido" && x.status !== "fechado");
   const plano = progressoPlano(itensPlano.map((i) => i.status));
   const salas = parceiro ? [] : await carregarSalas(supabase);
   const cartaoEncontros = salas.length ? (
@@ -111,28 +110,19 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
 
       {convites.length ? <ConvitesEmpreendimento convites={convites} /> : null}
 
-      {aResponder ? (
-        <section className="cartao" style={{ marginBottom: 16 }}>
-          <h2>{aResponder === 1 ? "Indicaram você para um parceiro" : `Indicaram você para ${aResponder} parceiros`}</h2>
-          <p>Seu contato só vai para quem vai atender depois que você aceitar.</p>
-          <p>
-            <Link className="botao botao-primario" href="/negocios#para-voce">
-              Responder
-            </Link>
-          </p>
-        </section>
-      ) : null}
-
       {acompanhando.length ? (
         <section className="cartao" style={{ marginBottom: 16 }}>
           <h2>Parceiros que vão atender você</h2>
           <ul>
-            {acompanhando.slice(0, 3).map((x) => (
-              <li key={x.id}>
-                {x.servico} com {x.prestador}
-                {x.status && ehStatus(x.status) ? `: ${ROTULO_STATUS_NEGOCIO[x.status].toLowerCase()}` : ""}
-              </li>
-            ))}
+            {acompanhando.slice(0, 3).map((x) => {
+              const ultimo = x.passos.at(-1);
+              return (
+                <li key={x.id}>
+                  {x.servico} com {x.prestador}:{" "}
+                  {ultimo ? textoPassoCliente(ultimo.passo, ultimo.reuniao_em).toLowerCase() : "indicação aceita"}
+                </li>
+              );
+            })}
           </ul>
           <p>
             <Link className="botao" href="/negocios#para-voce">

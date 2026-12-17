@@ -47,44 +47,50 @@ describe("negócios: membro como cliente e registro só por quem indica", () => 
     expect((await ver(rows[0].id)).cliente_contato).toBe("contato digitado");
   });
 
-  it("membro indicado por outro membro: contato só depois do aceite; até lá o prestador não avança", async () => {
+  const responder = (quem: string, id: string, aceitar: boolean) =>
+    b.comoUsuario(quem, (db) => db.query("select public.responder_indicacao_prestador($1, $2)", [id, aceitar]));
+  const minhas = () =>
+    b.comoUsuario(bia, (db) =>
+      db.query<{ aceite: string; status: string }>("select * from public.indicacoes_como_cliente()").then((r) => r.rows),
+    );
+
+  it("membro indicado por outro membro: quem atende aceita; só então vai o contato e a Bia fica sabendo", async () => {
     const id = (await indicar(ana, bia)).rows[0].id;
     expect(await ver(id)).toMatchObject({ cliente_nome: "Bia Lima", cliente_contato: null, cliente_aceite: "pendente" });
+    // Antes do aceite: quem atende não avança e a Bia não vê nada.
     await expect(
       b.comoUsuario(paulo, (db) => db.query("update public.negocios set status = 'em_contato' where id = $1", [id])),
-    ).rejects.toThrow(/aguarde o membro/);
-    // Ninguém além da própria Bia responde.
-    await expect(
-      b.comoUsuario(ana, (db) => db.query("select public.responder_indicacao_como_cliente($1, true)", [id])),
-    ).rejects.toThrow(/não encontrada/);
-    const minhas = await b.comoUsuario(bia, (db) =>
-      db.query<{ aceite: string; indicador: string }>("select * from public.indicacoes_como_cliente()"),
-    );
-    expect(minhas.rows).toHaveLength(1);
-    expect(minhas.rows[0].aceite).toBe("pendente");
-    await b.comoUsuario(bia, (db) => db.query("select public.responder_indicacao_como_cliente($1, true)", [id]));
+    ).rejects.toThrow(/aceite a indicação/);
+    expect(await minhas()).toEqual([]);
+    // Só quem atende responde (nem quem indicou, nem a própria Bia).
+    await expect(responder(ana, id, true)).rejects.toThrow(/não encontrada/);
+    await expect(responder(bia, id, true)).rejects.toThrow(/não encontrada/);
+    await responder(paulo, id, true);
+    await expect(responder(paulo, id, false)).rejects.toThrow(/já foi respondida/);
     expect(await ver(id)).toMatchObject({ cliente_contato: "(61) 99999-0000", cliente_aceite: "aceito" });
+    expect(await minhas()).toMatchObject([{ aceite: "aceito", status: "novo" }]);
+    // A Bia acompanha os passos, sem valores.
     await b.comoUsuario(paulo, (db) => db.query("update public.negocios set status = 'em_contato' where id = $1", [id]));
-    // Depois do aceite, a Bia acompanha o andamento (antes, o status não aparece para ela).
-    expect(minhas.rows[0]).toMatchObject({ status: null });
-    const depois = await b.comoUsuario(bia, (db) =>
-      db.query<{ aceite: string; status: string }>("select * from public.indicacoes_como_cliente()"),
+    const passos = await b.comoUsuario(bia, (db) =>
+      db.query<{ passo: string }>("select passo from public.andamento_como_cliente()").then((r) => r.rows.map((x) => x.passo)),
     );
-    expect(depois.rows[0]).toMatchObject({ aceite: "aceito", status: "em_contato" });
-    await expect(
-      b.comoUsuario(bia, (db) => db.query("select public.responder_indicacao_como_cliente($1, false)", [id])),
-    ).rejects.toThrow(/já respondeu/);
+    expect(passos).toEqual(["em_contato"]);
+    expect(await minhas()).toMatchObject([{ status: "em_contato" }]);
+    // Ninguém de fora lê o andamento da Bia.
+    expect((await b.comoUsuario(ana, (db) => db.query("select * from public.andamento_como_cliente()"))).rows).toEqual([]);
   });
 
-  it("membro recusa: o negócio fica perdido, sem contato", async () => {
+  it("quem atende recusa: o negócio fica perdido, sem contato, e a Bia nunca fica sabendo", async () => {
     const id = (await indicar(ana, bia)).rows[0].id;
-    await b.comoUsuario(bia, (db) => db.query("select public.responder_indicacao_como_cliente($1, false)", [id]));
+    await responder(paulo, id, false);
     expect(await ver(id)).toMatchObject({ cliente_contato: null, cliente_aceite: "recusado", status: "perdido" });
+    expect(await minhas()).toEqual([]);
   });
 
-  it("indicação da VS: o contato vai direto", async () => {
+  it("indicação da VS: o contato vai direto e a Bia já acompanha", async () => {
     const id = (await indicar(admin, bia, null)).rows[0].id;
     expect(await ver(id)).toMatchObject({ cliente_contato: "(61) 99999-0000", cliente_aceite: "aceito" });
+    expect(await minhas()).toHaveLength(1);
   });
 
   it("cliente precisa ser membro e não pode ser quem indica", async () => {

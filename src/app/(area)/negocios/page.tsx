@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { textoPassoCliente } from "@/lib/negocios/eventos";
 import { calcularComissao, faseDoNegocio, ROTULO_FASE, type Fase } from "@/lib/negocios/comissao";
-import { ROTULO_STATUS_NEGOCIO, STATUS_ABERTOS, dataBR, ehStatus, hojeEmBrasilia, moeda, parado } from "@/lib/negocios/regras";
+import { ROTULO_STATUS_NEGOCIO, STATUS_ABERTOS, dataBR, hojeEmBrasilia, moeda, parado } from "@/lib/negocios/regras";
 import {
   indicacoesComoCliente,
   listarNegocios,
@@ -11,7 +12,6 @@ import {
   recebimentosDe,
   type Negocio,
 } from "@/lib/negocios/servidor";
-import { RespostaCliente } from "./resposta-cliente";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import { CartaoChavePix } from "@/components/pix/chave-pix";
@@ -87,7 +87,7 @@ function Item({ x, nomes, papelNaLinha, agora, fase, novo }: PropsItem) {
         </span>
         <span className={n.selos}>
           {novo ? <span className={`etiqueta ${n.novo}`}>Nova</span> : null}
-          {x.cliente_aceite === "pendente" ? <span className="etiqueta">Aguardando o aceite do cliente</span> : null}
+          {x.cliente_aceite === "pendente" ? <span className={`etiqueta ${n.alerta}`}>Aceitar ou recusar</span> : null}
           <span className="etiqueta">{ROTULO_STATUS_NEGOCIO[x.status]}</span>
           {x.status === "fechado" ? (
             <span className={`etiqueta ${fase === "comissao_atrasada" ? n.alerta : fase === "comissao_paga" ? n.ok : ""}`}>
@@ -218,7 +218,9 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
       {paraVoce.length ? (
         <section className={n.secao} id="para-voce">
           <h2>Indicações para você</h2>
-          <p className={n.intro}>Alguém da NEXIA indicou você para um parceiro. Seu contato só vai depois que você aceitar.</p>
+          <p className={n.intro}>
+            Alguém da NEXIA indicou você, e quem vai atender aceitou e já tem o seu contato. Aqui você acompanha cada passo.
+          </p>
           <ul className={n.lista}>
             {paraVoce.map((x) => (
               <li key={x.id} className={n.cartao}>
@@ -228,17 +230,14 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
                 <span className={n.detalhe}>
                   Indicado por {x.indicador} em {dataBR(x.indicado_em)}
                 </span>
-                {x.aceite === "pendente" ? (
-                  <RespostaCliente id={x.id} prestador={x.prestador} />
-                ) : (
-                  <p className={n.detalhe}>
-                    {x.aceite === "aceito"
-                      ? `Você aceitou: quem vai atender já tem o seu contato.${
-                          x.status && ehStatus(x.status) ? ` Andamento: ${ROTULO_STATUS_NEGOCIO[x.status]}.` : ""
-                        }`
-                      : "Você recusou esta indicação."}
-                  </p>
-                )}
+                <ul className={n.passos}>
+                  {x.aceito_em ? <li>{dataBR(x.aceito_em.slice(0, 10))} · Indicação aceita</li> : null}
+                  {x.passos.map((p) => (
+                    <li key={p.em}>
+                      {dataBR(p.em.slice(0, 10))} · {textoPassoCliente(p.passo, p.reuniao_em)}
+                    </li>
+                  ))}
+                </ul>
               </li>
             ))}
           </ul>

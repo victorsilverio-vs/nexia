@@ -309,3 +309,9 @@ fieldset.campo legend {
 .prazo {
   font-weight: 600;
 }
+
+.passos {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
