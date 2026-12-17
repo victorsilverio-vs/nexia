@@ -8,6 +8,7 @@ import { progresso as progressoPlano } from "@/lib/execucao/regras";
 import { detalharItens } from "@/lib/execucao/servidor";
 import { carregarSalas, proximaDaSala } from "@/lib/encontros";
 import { linkAgendamento } from "@/lib/site";
+import { ROTULO_STATUS_NEGOCIO, ehStatus } from "@/lib/negocios/regras";
 import { contarIndicacoesNovas, indicacoesComoCliente } from "@/lib/negocios/servidor";
 import { CartaoIndicacoes } from "@/components/indicacoes/cartao-inicio";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -55,7 +56,10 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       ? await supabase.from("acordos_comerciais").select("id", { count: "exact", head: true }).eq("status", "enviado")
       : { count: 0 };
   const indicacoesNovas = usuario.papel === "equipe" ? 0 : await contarIndicacoesNovas(supabase, usuario.id);
-  const aResponder = membro ? (await indicacoesComoCliente(supabase)).filter((x) => x.aceite === "pendente").length : 0;
+  const comoCliente = membro ? await indicacoesComoCliente(supabase) : [];
+  const aResponder = comoCliente.filter((x) => x.aceite === "pendente").length;
+  // Depois do aceite, a indicação continua no Início enquanto o negócio está em andamento.
+  const acompanhando = comoCliente.filter((x) => x.aceite === "aceito" && x.status !== "perdido" && x.status !== "fechado");
   const plano = progressoPlano(itensPlano.map((i) => i.status));
   const salas = parceiro ? [] : await carregarSalas(supabase);
   const cartaoEncontros = salas.length ? (
@@ -109,6 +113,25 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           <p>
             <Link className="botao botao-primario" href="/negocios#para-voce">
               Responder
+            </Link>
+          </p>
+        </section>
+      ) : null}
+
+      {acompanhando.length ? (
+        <section className="cartao" style={{ marginBottom: 16 }}>
+          <h2>Parceiros que vão atender você</h2>
+          <ul>
+            {acompanhando.slice(0, 3).map((x) => (
+              <li key={x.id}>
+                {x.servico} com {x.prestador}
+                {x.status && ehStatus(x.status) ? `: ${ROTULO_STATUS_NEGOCIO[x.status].toLowerCase()}` : ""}
+              </li>
+            ))}
+          </ul>
+          <p>
+            <Link className="botao" href="/negocios#para-voce">
+              Acompanhar
             </Link>
           </p>
         </section>

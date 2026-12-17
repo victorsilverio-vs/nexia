@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { calcularComissao, faseDoNegocio, ROTULO_FASE, type Fase } from "@/lib/negocios/comissao";
-import { ROTULO_STATUS_NEGOCIO, STATUS_ABERTOS, dataBR, hojeEmBrasilia, moeda, parado } from "@/lib/negocios/regras";
+import { ROTULO_STATUS_NEGOCIO, STATUS_ABERTOS, dataBR, ehStatus, hojeEmBrasilia, moeda, parado } from "@/lib/negocios/regras";
 import {
   indicacoesComoCliente,
   listarNegocios,
@@ -233,7 +233,9 @@ export default async function PaginaNegocios({ searchParams }: { searchParams: P
                 ) : (
                   <p className={n.detalhe}>
                     {x.aceite === "aceito"
-                      ? "Você aceitou: quem vai atender já tem o seu contato."
+                      ? `Você aceitou: quem vai atender já tem o seu contato.${
+                          x.status && ehStatus(x.status) ? ` Andamento: ${ROTULO_STATUS_NEGOCIO[x.status]}.` : ""
+                        }`
                       : "Você recusou esta indicação."}
                   </p>
                 )}

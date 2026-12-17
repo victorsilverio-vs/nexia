@@ -65,6 +65,12 @@ describe("negócios: membro como cliente e registro só por quem indica", () => 
     await b.comoUsuario(bia, (db) => db.query("select public.responder_indicacao_como_cliente($1, true)", [id]));
     expect(await ver(id)).toMatchObject({ cliente_contato: "(61) 99999-0000", cliente_aceite: "aceito" });
     await b.comoUsuario(paulo, (db) => db.query("update public.negocios set status = 'em_contato' where id = $1", [id]));
+    // Depois do aceite, a Bia acompanha o andamento (antes, o status não aparece para ela).
+    expect(minhas.rows[0]).toMatchObject({ status: null });
+    const depois = await b.comoUsuario(bia, (db) =>
+      db.query<{ aceite: string; status: string }>("select * from public.indicacoes_como_cliente()"),
+    );
+    expect(depois.rows[0]).toMatchObject({ aceite: "aceito", status: "em_contato" });
     await expect(
       b.comoUsuario(bia, (db) => db.query("select public.responder_indicacao_como_cliente($1, false)", [id])),
     ).rejects.toThrow(/já respondeu/);

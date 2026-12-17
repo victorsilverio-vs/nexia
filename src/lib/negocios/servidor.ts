@@ -138,6 +138,8 @@ export type IndicacaoComoCliente = {
   aceite: "pendente" | "aceito" | "recusado";
   indicador: string;
   prestador: string;
+  /** Andamento do negócio; só vem depois que a pessoa aceita. */
+  status: string | null;
 };
 
 /** Indicações em que a pessoa é o cliente (só o essencial; nada de valores). */
