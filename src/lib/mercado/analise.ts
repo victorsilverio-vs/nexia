@@ -2,7 +2,7 @@
  * Análise de mercado feita pela IA: ela pesquisa e, onde não acha dado, estima, sempre dizendo o que é
  * pesquisa e o que é estimativa. Nada fica sem resposta. O membro afina respondendo às perguntas da IA
  * (ou dizendo que não sabe) e pede a análise de novo. Os números da IA só chegam à viabilidade depois que
- * o membro os leva para a conclusão e o Victor aprova o estudo.
+ * o membro os leva para a conclusão e conclui o estudo (a VS não valida).
  */
 import { TIPOLOGIAS_MERCADO, novoId, type TipologiaMercado } from "./estudo";
 
@@ -253,7 +253,7 @@ export function pagamentoFechado(p: RecomendacaoIA["pagamento"]): RecomendacaoIA
   return r;
 }
 
-/** Rascunho da conclusão a partir da análise: o membro revisa e o Victor aprova. */
+/** Rascunho da conclusão a partir da análise: o membro revisa e conclui. */
 export function conclusaoDaAnalise(a: Analise): {
   produto: { tipologia: TipologiaMercado | ""; area: number | null; precoM2: number | null } | null;
   pagamento: RecomendacaoIA["pagamento"] | null;

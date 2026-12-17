@@ -462,7 +462,7 @@ export function perguntas(e: EstudoMercado, hoje: string): Pergunta[] {
 
 export type Pendencia = { texto: string; secao: number; grave: boolean };
 
-/** Mínimo para enviar ao Victor: sem pendência grave. Avisos não impedem. */
+/** Mínimo para concluir o estudo: sem pendência grave. Avisos não impedem. */
 export const MINIMO_CONCORRENTES = 3;
 
 export function pendencias(e: EstudoMercado): Pendencia[] {

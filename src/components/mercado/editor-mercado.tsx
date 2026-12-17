@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import {
   apagarEstudoMercado,
-  decidirEstudoMercado,
-  enviarEstudoMercado,
+  concluirEstudoMercado,
+  reabrirEstudoMercado,
   salvarEstudoMercado,
   sugerirConclusao,
 } from "@/app/(area)/empreendimentos/[id]/mercado/acoes";
@@ -32,6 +32,7 @@ import {
   ESTAGIOS,
   MAX_CONCORRENTES,
   MAX_PRODUTOS,
+  RESSALVA_MERCADO,
   MODOS,
   PADROES,
   PROJETO,
@@ -66,10 +67,7 @@ type Props = {
   empreendimentoNome: string;
   inicial: EstudoMercado;
   status: StatusMercado;
-  parecer: string | null;
-  enviadoEm: string | null;
   decididoEm: string | null;
-  ehAdmin: boolean;
   /** Só leitura: quem participa mas não é o dono do empreendimento. */
   leitura?: boolean;
   hoje: string;
@@ -91,9 +89,10 @@ const ETAPAS = [
   "Demanda",
   "Respostas",
   "Conclusão",
-  "Enviar",
+  "Concluir",
 ];
 const RESPOSTAS = SECAO.respostas;
+
 
 const dataBR = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "");
 const hora = (iso: string) =>
@@ -112,10 +111,7 @@ export function EditorMercado({
   empreendimentoNome,
   inicial,
   status,
-  parecer,
-  enviadoEm,
   decididoEm,
-  ehAdmin,
   leitura = false,
   hoje,
   cadastroTipologias = [],
@@ -124,15 +120,14 @@ export function EditorMercado({
 }: Props) {
   const router = useRouter();
   const [S, setS] = useState<EstudoMercado>(inicial);
-  const [etapa, setEtapa] = useState(status === "aprovado" || (status === "enviado" && !ehAdmin) ? RESPOSTAS : 0);
+  const [etapa, setEtapa] = useState(status === "aprovado" ? RESPOSTAS : 0);
   const [aberto, setAberto] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [ocupado, iniciar] = useTransition();
-  const [textoParecer, setTextoParecer] = useState(parecer ?? "");
   const painel = useRef<HTMLElement>(null);
 
-  // Editável: em elaboração ou devolvido; enviado, só o admin ajusta. Aprovado, ninguém.
-  const editavel = !leitura && (status === "em_elaboracao" || status === "devolvido" || (ehAdmin && status === "enviado"));
+  // Editável: em elaboração (ou envios antigos). Concluído, ninguém: quem edita reabre.
+  const editavel = !leitura && status !== "aprovado";
   const desab = !editavel;
   const salvamento = useSalvamento(estudoId, S, inicial, !editavel, salvarEstudoMercado);
   const salvandoAlgo = salvamento.pendente || salvamento.salvando;
@@ -218,29 +213,27 @@ export function EditorMercado({
   const situacao: Record<StatusMercado, ReactNode> = {
     em_elaboracao: (
       <>
-        <b>Em elaboração.</b> Preencha as telas e, na última, envie para o Victor aprovar a conclusão.
+        <b>Em elaboração.</b> Preencha o que souber, peça a análise da IA e, na última tela, conclua o estudo.
       </>
     ),
     enviado: (
       <>
-        <b>Enviado ao Victor em {dataBR(enviadoEm)}.</b>{" "}
-        {ehAdmin
-          ? "Revise, ajuste se precisar e decida na tela Enviar."
-          : "Aguarde a aprovação. Enquanto isso, o estudo fica só para consulta."}
+        <b>Em elaboração.</b> Conclua o estudo na última tela.
       </>
     ),
     devolvido: (
       <>
-        <b>Devolvido para ajustes em {dataBR(decididoEm)}.</b> Corrija e envie de novo.
+        <b>Em elaboração.</b> Conclua o estudo na última tela.
       </>
     ),
     aprovado: (
       <>
-        <b>Aprovado pelo Victor em {dataBR(decididoEm)}.</b> O preço e a forma de pagamento já podem ser levados para a
-        viabilidade e para o business plan. Para mudar, só o Victor reabre.
+        <b>Concluído em {dataBR(decididoEm)}.</b> O preço e a forma de pagamento já podem ser levados para a viabilidade e para o
+        business plan. Para mudar, reabra o estudo na tela Concluir.
       </>
     ),
   };
+
 
   // ---------- telas ----------
 
@@ -1145,7 +1138,7 @@ export function EditorMercado({
     <>
       <h2>Conclusão</h2>
       <p className={e.lead}>
-        Que produto faz sentido lançar aqui, a que preço e como vender. É esta parte que o Victor aprova e que depois vai para a
+        Que produto faz sentido lançar aqui, a que preço e como vender. É esta parte que, depois de concluída, vai para a
         viabilidade e o business plan.
       </p>
       <div className={e.secao}>
@@ -1320,7 +1313,7 @@ export function EditorMercado({
             desab={desab}
           />
         </div>
-        {ehAdmin && editavel ? (
+        {editavel && iaDisponivel ? (
           <div className={m.acoes}>
             <button
               type="button"
@@ -1333,7 +1326,7 @@ export function EditorMercado({
                   const r = await sugerirConclusao(estudoId, S);
                   if (r.ok) {
                     setS((s) => ({ ...s, conclusao: { ...s.conclusao, texto: r.texto } }));
-                    setMsg({ ok: true, t: "Sugestão da IA colocada na conclusão. Revise antes de aprovar." });
+                    setMsg({ ok: true, t: "Sugestão da IA colocada na conclusão. Revise antes de concluir." });
                   } else setMsg({ ok: false, t: r.erro });
                 });
               }}
@@ -1341,7 +1334,7 @@ export function EditorMercado({
               {ocupado ? "Pedindo…" : "Sugerir conclusão (IA)"}
             </button>
             <span className={e.dica}>
-              Só você vê este botão. A IA usa os números do estudo e da análise, e diz o que é estimativa.
+              A IA usa os números do estudo e da análise, e diz o que é estimativa. Revise o texto.
             </span>
           </div>
         ) : null}
@@ -1351,10 +1344,12 @@ export function EditorMercado({
 
   const telaEnviar = (
     <>
-      <h2>Enviar</h2>
+      <h2>Concluir</h2>
       <p className={e.lead}>
-        O Victor revisa e aprova a conclusão. Depois de aprovado, o estudo alimenta a viabilidade e o business plan.
+        O estudo é seu: você conclui quando estiver satisfeito. Concluído, ele congela e passa a alimentar a viabilidade e o
+        business plan. Se precisar mudar, reabra.
       </p>
+      <p className={m.ressalva}>{RESSALVA_MERCADO}</p>
       {calc.pend.length ? (
         <ul className={e.pendencias}>
           {calc.pend.map((p) => (
@@ -1371,9 +1366,9 @@ export function EditorMercado({
       ) : (
         <p className={m.ok}>Tudo preenchido.</p>
       )}
-      <p className={e.nota}>● impede o envio · ○ recomendado, mas não impede</p>
+      <p className={e.nota}>● impede concluir · ○ recomendado, mas não impede</p>
 
-      {(status === "em_elaboracao" || status === "devolvido") && !ehAdmin && !leitura ? (
+      {!leitura && status !== "aprovado" ? (
         <div className={m.acoes}>
           <button
             type="button"
@@ -1381,79 +1376,32 @@ export function EditorMercado({
             disabled={ocupado || salvandoAlgo || graves.length > 0}
             onClick={() =>
               executar(
-                () => enviarEstudoMercado(estudoId),
-                "Enviado. O Victor vai revisar e você recebe um e-mail com a decisão.",
-                "Enviar para o Victor? Até ele decidir, o estudo fica só para consulta.",
+                () => concluirEstudoMercado(estudoId),
+                "Estudo concluído. Ele já pode ser levado para a viabilidade e o business plan.",
+                "Concluir o estudo? Ele fica congelado; para mudar, é só reabrir.",
               )
             }
           >
-            {salvandoAlgo ? "Salvando…" : "Enviar para o Victor"}
+            {salvandoAlgo ? "Salvando…" : "Concluir o estudo"}
           </button>
         </div>
       ) : null}
-
-      {ehAdmin ? (
-        <div className={e.secao}>
-          <h3>Decisão do Victor</h3>
-          {status === "aprovado" ? (
-            <button
-              type="button"
-              className="botao"
-              disabled={ocupado}
-              onClick={() =>
-                executar(
-                  () => decidirEstudoMercado(estudoId, "em_elaboracao", ""),
-                  "Reaberto. Quem participa volta a editar.",
-                  "Reabrir o estudo? Ele deixa de valer como aprovado até você aprovar de novo.",
-                )
-              }
-            >
-              Reabrir para edição
-            </button>
-          ) : (
-            <>
-              <TextoCampo
-                rotulo="Parecer (o membro vê)"
-                linhas={4}
-                max={4000}
-                valor={textoParecer}
-                aoMudar={setTextoParecer}
-                desab={ocupado}
-                dica="Para devolver, é obrigatório: diga o que ajustar."
-              />
-              <div className={m.acoes}>
-                <button
-                  type="button"
-                  className="botao botao-primario"
-                  disabled={ocupado || salvandoAlgo || graves.length > 0}
-                  onClick={() =>
-                    executar(
-                      () => decidirEstudoMercado(estudoId, "aprovado", textoParecer),
-                      "Aprovado. Quem enviou recebe um e-mail.",
-                      "Aprovar o estudo? Ele fica congelado e passa a alimentar a viabilidade e o business plan.",
-                    )
-                  }
-                >
-                  Aprovar
-                </button>
-                {status === "enviado" ? (
-                  <button
-                    type="button"
-                    className="botao"
-                    disabled={ocupado || salvandoAlgo || !textoParecer.trim()}
-                    onClick={() =>
-                      executar(
-                        () => decidirEstudoMercado(estudoId, "devolvido", textoParecer),
-                        "Devolvido. Quem enviou recebe um e-mail.",
-                      )
-                    }
-                  >
-                    Devolver com ajustes
-                  </button>
-                ) : null}
-              </div>
-            </>
-          )}
+      {!leitura && status === "aprovado" ? (
+        <div className={m.acoes}>
+          <button
+            type="button"
+            className="botao"
+            disabled={ocupado}
+            onClick={() =>
+              executar(
+                () => reabrirEstudoMercado(estudoId),
+                "Reaberto. Você pode editar de novo.",
+                "Reabrir o estudo? Ele deixa de valer como concluído até você concluir de novo.",
+              )
+            }
+          >
+            Reabrir para editar
+          </button>
         </div>
       ) : null}
     </>
@@ -1535,7 +1483,7 @@ export function EditorMercado({
 
       <div className={m.situacao}>
         {situacao[status]}
-        {parecer && status !== "em_elaboracao" ? <p>Parecer do Victor: {parecer}</p> : null}
+        <p className={m.ressalvaCurta}>{RESSALVA_MERCADO}</p>
       </div>
       {msg ? (
         <p className={msg.ok ? m.ok : m.erro} role={msg.ok ? "status" : "alert"}>

@@ -302,3 +302,13 @@
 .tabelaIA th {
   white-space: nowrap;
 }
+.ressalva {
+  border-left: 3px solid var(--amarelo);
+  background: var(--claro);
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.ressalvaCurta {
+  font-size: 12px;
+  color: var(--cinza-700, #5f5a52);
+}

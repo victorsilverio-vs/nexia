@@ -44,7 +44,7 @@ type Props = {
   podeEditar: boolean;
   ehAdmin: boolean;
   urls: { logo: string | null; referencia: string | null };
-  /** Resumos dos estudos de mercado aprovados (números calculados, com fonte e data). */
+  /** Resumos dos estudos de mercado concluídos (com fonte, data e a ressalva de que a VS não valida). */
   mercado?: { nome: string; texto: string }[];
 };
 
@@ -751,7 +751,7 @@ function BlocoTexto({
                 setSug(m.texto);
               }}
             >
-              Trazer do estudo de mercado aprovado{mercado.length > 1 ? `: ${m.nome}` : ""}
+              Trazer do estudo de mercado concluído{mercado.length > 1 ? `: ${m.nome}` : ""}
             </button>
           ))}
         </div>

@@ -25,7 +25,7 @@ export default async function PaginaEstudoMercado({ params }: { params: Promise<
   const [{ data: estudo }, { data: emp }] = await Promise.all([
     supabase
       .from("estudos_mercado")
-      .select("id, dados, status, parecer, enviado_em, decidido_em")
+      .select("id, dados, status, decidido_em")
       .eq("id", estudoId)
       .eq("empreendimento_id", id)
       .maybeSingle(),
@@ -59,11 +59,8 @@ export default async function PaginaEstudoMercado({ params }: { params: Promise<
         empreendimentoNome={emp.nome}
         inicial={normalizar(estudo.dados)}
         status={estudo.status as StatusMercado}
-        parecer={estudo.parecer}
-        enviadoEm={estudo.enviado_em}
-        decididoEm={estudo.decidido_em}
-        ehAdmin={usuario.papel === "admin"}
-        // Participante que não é o dono só lê (o banco também barra).
+            decididoEm={estudo.decidido_em}
+          // Participante que não é o dono só lê (o banco também barra).
         leitura={!ehEquipe && !souDono}
         hoje={hojeEmBrasilia()}
         cadastroTipologias={cadastroTipologias}

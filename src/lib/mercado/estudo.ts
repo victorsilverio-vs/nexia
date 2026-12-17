@@ -189,6 +189,10 @@ export type EstudoMercado = {
   afinacao: Afinacao[];
 };
 
+/** O estudo é do membro: a VS não valida (decisão do Victor). Aparece no estudo e no que ele alimenta. */
+export const RESSALVA_MERCADO =
+  "Estudo elaborado pelo membro com apoio da IA da plataforma NEXIA. Não é validado pela VS Desenvolvimento Imobiliário: confira os números antes de decidir.";
+
 export const MAX_CONCORRENTES = 60;
 export const MAX_PRODUTOS = 12;
 

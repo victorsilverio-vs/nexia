@@ -114,7 +114,7 @@ export function TelaAnalise({
           <p className={e.nota}>
             Análise de {dataHora(a.geradaEm)}
             {a.respostasUsadas ? `, com ${a.respostasUsadas} resposta(s) sua(s)` : ""}. Os números da IA são ponto de partida:
-            confira o que puder. Eles só vão para a viabilidade depois que você os levar para a conclusão e o Victor aprovar.
+            confira o que puder. Eles só vão para a viabilidade depois que você os levar para a conclusão e concluir o estudo.
           </p>
           {a.resumo ? (
             <div className={e.secao}>
@@ -339,7 +339,7 @@ function Recomendacao({
           <button type="button" className="botao" onClick={levar}>
             Levar para a conclusão
           </button>
-          <span className={e.dica}>Você revisa e ajusta lá antes de enviar ao Victor.</span>
+          <span className={e.dica}>Você revisa e ajusta lá antes de concluir.</span>
         </div>
       ) : null}
     </div>

@@ -39,7 +39,7 @@ export function PainelMercadoEdificio({
   return (
     <div className={e.faixa} style={{ flexDirection: "column", alignItems: "stretch" }}>
       <span>
-        <b>Estudo de mercado aprovado:</b> {m.nome} (aprovado em{" "}
+        <b>Estudo de mercado concluído:</b> {m.nome} (concluído em{" "}
         {new Date(m.aprovadoEm).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}).{" "}
         {!aberto ? (
           <button type="button" className={e.botaoTexto} onClick={() => setAberto(true)}>

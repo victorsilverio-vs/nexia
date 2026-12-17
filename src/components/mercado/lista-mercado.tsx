@@ -17,9 +17,9 @@ export type ItemMercado = {
 
 const SITUACAO = {
   em_elaboracao: { r: "Em elaboração", c: "warn" },
-  enviado: { r: "Aguardando o Victor", c: "warn" },
-  devolvido: { r: "Devolvido para ajustes", c: "bad" },
-  aprovado: { r: "Aprovado", c: "good" },
+  enviado: { r: "Em elaboração", c: "warn" },
+  devolvido: { r: "Em elaboração", c: "warn" },
+  aprovado: { r: "Concluído", c: "good" },
 } as const;
 
 export function ListaMercado({

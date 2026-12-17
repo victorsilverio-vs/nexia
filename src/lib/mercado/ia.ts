@@ -8,7 +8,7 @@ import { rotuloProduto } from "./integracao";
 
 export { FalhaIA, iaConfigurada };
 
-const DIRETRIZES = `Você ajuda o Victor, consultor de incorporação imobiliária, a revisar o estudo de mercado de um membro.
+const DIRETRIZES = `Você ajuda um incorporador, membro de uma assessoria de incorporação imobiliária, a escrever a conclusão do próprio estudo de mercado.
 Escreva a CONCLUSÃO do estudo: o que a pesquisa mostra e que produto faz sentido lançar.
 
 Regras:

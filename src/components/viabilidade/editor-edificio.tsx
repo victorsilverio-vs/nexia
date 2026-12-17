@@ -33,7 +33,7 @@ type Props = {
   /** Só leitura: quem participa mas não é o dono do empreendimento. */
   leitura?: boolean;
   ehAdmin: boolean;
-  /** Estudos de mercado aprovados do empreendimento (para levar preço e forma de pagamento). */
+  /** Estudos de mercado concluídos do empreendimento (para levar preço e forma de pagamento). */
   mercado?: MercadoParaViabilidade[];
 };
 
