@@ -236,6 +236,10 @@ type Aba = (typeof ABAS)[number][0];
 
 const CLASSE_VEREDITO = { good: e.vereditoGood, warn: e.vereditoWarn, bad: e.vereditoBad } as const;
 const PRECO = ["Base", "Otimista", "Pessimista"] as const;
+// Ordem na tela: do melhor para o pior (o do meio é o intermediário); o melhor fica em cima à esquerda e o pior
+// embaixo à direita. Só a exibição muda: os índices são os do motor (Lento/Base/Rápido; Base/Otimista/Pessimista).
+const EXIBIR_VENDA = [2, 1, 0] as const;
+const EXIBIR_VARIACAO = [1, 0, 2] as const;
 
 /** Campo opcional de tabela: vazio = volta ao valor automático do modelo. */
 function EntradaOpcional({
@@ -409,19 +413,19 @@ export function EditorLoteamento({
             <Segmento
               rotulo="Venda"
               valor={S.cenVenda}
-              opcoes={NOMES_VENDA.map((v) => [v, v])}
+              opcoes={EXIBIR_VENDA.map((i) => [NOMES_VENDA[i], NOMES_VENDA[i]])}
               aoEscolher={(v) => cenario("cenVenda", v)}
             />
             <Segmento
               rotulo="Custo de obra"
               valor={S.cenCusto}
-              opcoes={NOMES_VARIACAO.map((v) => [v, v])}
+              opcoes={EXIBIR_VARIACAO.map((i) => [NOMES_VARIACAO[i], NOMES_VARIACAO[i]])}
               aoEscolher={(v) => cenario("cenCusto", v)}
             />
             <Segmento
               rotulo="Preço"
               valor={S.cenPreco}
-              opcoes={NOMES_VARIACAO.map((v) => [v, v])}
+              opcoes={EXIBIR_VARIACAO.map((i) => [NOMES_VARIACAO[i], NOMES_VARIACAO[i]])}
               aoEscolher={(v) => cenario("cenPreco", v)}
             />
           </div>
@@ -869,7 +873,7 @@ function Cenarios({
                 <thead>
                   <tr>
                     <th scope="col">Venda / custo</th>
-                    {PRECO.map((p) => (
+                    {EXIBIR_VARIACAO.map((i) => PRECO[i]).map((p) => (
                       <th key={p} scope="col">
                         {p === "Base" ? "Preço base" : p}
                       </th>
@@ -877,13 +881,13 @@ function Cenarios({
                   </tr>
                 </thead>
                 <tbody>
-                  {[0, 1, 2].flatMap((s) =>
-                    [0, 1, 2].map((c) => (
+                  {EXIBIR_VENDA.flatMap((s) =>
+                    EXIBIR_VARIACAO.map((c) => (
                       <tr key={`${s}${c}`}>
                         <th scope="row">
                           {NOMES_VENDA[s]} / {NOMES_VARIACAO[c].toLowerCase()}
                         </th>
-                        {[0, 1, 2].map((p) => {
+                        {EXIBIR_VARIACAO.map((p) => {
                           const r = out.find(s, c, p);
                           const v = r[k] as number | null;
                           let w = mx > mn && v != null ? (v - mn) / (mx - mn) : 0;

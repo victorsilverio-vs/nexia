@@ -62,6 +62,11 @@ function Parte({ titulo, linhas }: { titulo: string; linhas: [string, string][] 
   );
 }
 
+// Ordem na tela: do melhor para o pior (o do meio é o intermediário). Nos quadros, o melhor fica em cima
+// à esquerda e o pior embaixo à direita. Só a exibição muda: o índice de cada cenário vem do motor.
+const EXIBIR_VENDA = ["rapido", "base", "lento"] as const;
+const EXIBIR_VARIACAO = ["ot", "base", "pe"] as const;
+
 export function ResultadoEdificio({
   S,
   t,
@@ -169,9 +174,9 @@ function Detalhe({
             rotulo="Venda"
             valor={S.sel.venda}
             opcoes={[
-              ["lento", "Lenta"],
-              ["base", "Base"],
               ["rapido", "Rápida"],
+              ["base", "Base"],
+              ["lento", "Lenta"],
             ]}
             aoEscolher={(v) => escolherCenario({ ...S.sel, venda: v })}
           />
@@ -179,8 +184,8 @@ function Detalhe({
             rotulo="Custo de obra"
             valor={S.sel.custo}
             opcoes={[
-              ["base", "Esperado"],
               ["ot", "Reduzido"],
+              ["base", "Esperado"],
               ["pe", "Aumentado"],
             ]}
             aoEscolher={(v) => escolherCenario({ ...S.sel, custo: v })}
@@ -189,8 +194,8 @@ function Detalhe({
             rotulo="Preço"
             valor={S.sel.preco}
             opcoes={[
-              ["base", "Médio"],
               ["ot", "Otimista"],
+              ["base", "Médio"],
               ["pe", "Pessimista"],
             ]}
             aoEscolher={(v) => escolherCenario({ ...S.sel, preco: v })}
@@ -293,26 +298,26 @@ function Detalhe({
           />
         </div>
         <div className={e.matriz}>
-          {VELOCIDADES.map((v, vi) => (
+          {EXIBIR_VENDA.map((v) => (
             <div key={v}>
               <h4>
-                {NOME_VENDA[v]} ({duracoes[vi]} meses)
+                {NOME_VENDA[v]} ({duracoes[VELOCIDADES.indexOf(v)]} meses)
               </h4>
               <table>
                 <thead>
                   <tr>
                     <th />
-                    {VARIACOES.map((p) => (
+                    {EXIBIR_VARIACAO.map((p) => (
                       <th key={p}>{NOME_PRECO[p].replace("Preço ", "")}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {VARIACOES.map((c, ci) => (
+                  {EXIBIR_VARIACAO.map((c) => (
                     <tr key={c}>
                       <th scope="row">{NOME_CUSTO[c].replace("Custo ", "")}</th>
-                      {VARIACOES.map((p, pi) => {
-                        const i = vi * 9 + ci * 3 + pi;
+                      {EXIBIR_VARIACAO.map((p) => {
+                        const i = indiceCenario({ venda: v, custo: c, preco: p });
                         const val = me.f(m27[i]);
                         return (
                           <td key={p}>
