@@ -52,11 +52,34 @@ describe("limpeza das respostas", () => {
     expect(
       limparSecao("pessoa", { formacao_area: "arquitetura", formacao_outra: "x", profissao_area: "nao_existe" }, MEMBRO),
     ).toEqual({
-      formacao_area: "arquitetura",
+      formacao_area: ["arquitetura"],
     });
     expect(limparSecao("pessoa", { profissao_area: "outra", profissao_outra: "Topógrafo" }, MEMBRO)).toEqual({
-      profissao_area: "outra",
+      profissao_area: ["outra"],
       profissao_outra: "Topógrafo",
+    });
+  });
+
+  it("formação e profissão: marca mais de uma, com especialização à parte", () => {
+    const r = limparSecao(
+      "pessoa",
+      {
+        formacao_area: ["direito", "administracao", "nao_existe"],
+        especializacao: "Direito imobiliário",
+        profissao_area: ["advogado", "investidor", "outra"],
+        profissao_outra: "Professor",
+      },
+      MEMBRO,
+    );
+    expect(r).toEqual({
+      formacao_area: ["direito", "administracao"],
+      especializacao: "Direito imobiliário",
+      profissao_area: ["advogado", "investidor", "outra"],
+      profissao_outra: "Professor",
+    });
+    // Sem "Outra" marcada, o texto de outra profissão é descartado.
+    expect(limparSecao("pessoa", { profissao_area: ["advogado"], profissao_outra: "x" }, MEMBRO)).toEqual({
+      profissao_area: ["advogado"],
     });
   });
 

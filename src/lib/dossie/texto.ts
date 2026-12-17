@@ -1,4 +1,4 @@
-import { SECOES, rotuloOpcao, type Pergunta, type Valores } from "./perguntas";
+import { SECOES, marcados, rotuloOpcao, type Pergunta, type Valores } from "./perguntas";
 import { formatarMoeda, itensSecao, vazio, valoresSecao, visivel, type Respostas } from "./validacao";
 
 function valorEmTexto(p: Pergunta, v: unknown): string | null {
@@ -8,7 +8,9 @@ function valorEmTexto(p: Pergunta, v: unknown): string | null {
     case "escolha":
       return rotuloOpcao(p, v);
     case "multipla":
-      return (v as string[]).map((x) => rotuloOpcao(p, x)).join(", ");
+      return marcados(v)
+        .map((x) => rotuloOpcao(p, x))
+        .join(", ");
     case "moeda":
       return formatarMoeda(Number(v)).replace(/ /g, " ");
     case "numero":

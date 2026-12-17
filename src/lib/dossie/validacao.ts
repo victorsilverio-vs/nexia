@@ -3,7 +3,7 @@
  * Roda no servidor antes de gravar: só entram chaves conhecidas, com o tipo certo e tamanho limitado.
  */
 import { ajustarCidade } from "./municipios";
-import { SECOES, UFS, type Pergunta, type Secao, type SecaoLista, type SecaoSimples, type Valores } from "./perguntas";
+import { SECOES, UFS, marcados, type Pergunta, type Secao, type SecaoLista, type SecaoSimples, type Valores } from "./perguntas";
 
 export type Anexo = { caminho: string; nome: string; tamanho: number; tipo: string };
 export type ItemLista = Valores & { id: string };
@@ -85,8 +85,8 @@ export function limparValor(pergunta: Pergunta, valor: unknown, membroId: string
     case "escolha":
       return typeof valor === "string" && pergunta.opcoes.some((o) => o.valor === valor) ? valor : undefined;
     case "multipla": {
-      if (!Array.isArray(valor)) return undefined;
-      const validos = pergunta.opcoes.map((o) => o.valor).filter((v) => valor.includes(v));
+      const lista = marcados(valor);
+      const validos = pergunta.opcoes.map((o) => o.valor).filter((v) => lista.includes(v));
       return validos.length ? validos : undefined;
     }
     case "anexos":
