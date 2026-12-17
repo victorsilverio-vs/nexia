@@ -170,6 +170,7 @@ export const SECOES: Secao[] = [
           ["mercado_financeiro", "Mercado financeiro"],
           ["empresario", "Empresário(a) de outro setor"],
           ["investidor", "Investidor(a)"],
+          ["gestor_patrimonial", "Gestor(a) patrimonial"],
           ["servidor", "Servidor(a) público(a)"],
           ["saude", "Profissional da saúde"],
           ["outra", "Outra"],
@@ -207,6 +208,7 @@ export const SECOES: Secao[] = [
         opcoes: op([
           ["instagram", "Instagram"],
           ["youtube", "YouTube"],
+          ["google", "Google"],
           ["indicacao", "Indicação de alguém"],
           ["evento", "Evento ou palestra"],
           ["aluno", "Já sou aluno do Ecossistema VS"],
