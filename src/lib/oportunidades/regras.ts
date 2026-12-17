@@ -353,3 +353,37 @@ export const anexoValido = (oportunidadeId: string, caminho: string) =>
 export const REGRA_PROTECAO =
   "Quem conhece uma oportunidade pela NEXIA não negocia por fora com o dono ou com terceiros, sem quem a trouxe e sem a VS " +
   "(cláusula 7.4 do termo). Se o negócio fechar, ele é registrado em Negócios, com a Taxa de Negócio normal.";
+
+/** Rótulo do parecer da VS, como o autor lê. */
+export const ROTULO_PARECER: Record<string, string> = {
+  em_analise: "Em análise",
+  pedido_ajuste: "Pedido de complemento",
+  publicada: "Aprovada",
+  recusada: "Não aprovada",
+  encerrada: "Encerrada",
+};
+
+/** Coordenadas escritas no link do mapa (Google Maps e parecidos), quando houver. */
+export function coordenadasDoLink(link: string | null | undefined): { lat: number; lng: number } | null {
+  if (!link) return null;
+  let texto = link;
+  try {
+    texto = decodeURIComponent(link);
+  } catch {}
+  const m = texto.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
+  if (!m) return null;
+  const lat = Number(m[1]);
+  const lng = Number(m[2]);
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng };
+}
+
+/**
+ * Endereço do mapa embutido na página: o ponto exato, se o link trouxer coordenadas;
+ * se não, a região (bairro, cidade e UF), sem revelar o endereço por extenso.
+ */
+export function mapaEmbutido(link: string | null | undefined, local: { bairro?: string | null; cidade: string; uf: string }) {
+  const c = coordenadasDoLink(link);
+  const q = c ? `${c.lat},${c.lng}` : [local.bairro, local.cidade, local.uf].filter(Boolean).join(", ");
+  return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=${c ? 16 : 14}&output=embed`;
+}

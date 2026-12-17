@@ -6,10 +6,12 @@ import {
   BUCKET_OPORTUNIDADES,
   REGRA_PROTECAO,
   ROTULO_FASE,
+  ROTULO_PARECER,
   TIPOS,
   descreverDados,
   ehTipo,
   fase,
+  mapaEmbutido,
   temSelo,
   type Anexo,
   type Oportunidade,
@@ -52,13 +54,22 @@ export default async function PaginaOportunidade({
   const f = fase(op);
 
   // O RLS só devolve os dados privados ao autor, à equipe/admin e a quem teve o interesse aceito.
-  const [{ data: priv }, { data: interesses }] = await Promise.all([
+  // O link do mapa vale para todos que veem a oportunidade; o parecer só para o autor e a equipe.
+  const [{ data: priv }, { data: interesses }, { data: linkMapa }, { data: pareceres }] = await Promise.all([
     supabase.from("oportunidades_privado").select("endereco, link_mapa, anexos").eq("oportunidade_id", id).maybeSingle(),
     supabase
       .from("oportunidades_interesses")
       .select("id, interessado_id, mensagem, status, criado_em")
       .eq("oportunidade_id", id)
       .order("criado_em"),
+    supabase.rpc("mapa_da_oportunidade", { p_id: id }),
+    autor || equipe
+      ? supabase
+          .from("oportunidades_pareceres")
+          .select("id, status, nota, criado_em")
+          .eq("oportunidade_id", id)
+          .order("criado_em", { ascending: false })
+      : Promise.resolve({ data: [] as { id: string; status: string; nota: string | null; criado_em: string }[] }),
   ]);
   const anexos = ((priv?.anexos ?? []) as Anexo[]).filter((a) => a?.caminho);
   const links: Record<string, string> = {};
@@ -106,10 +117,24 @@ export default async function PaginaOportunidade({
         </p>
       ) : null}
 
-      {(autor || equipe) && op.nota_admin && (f === "pedido_ajuste" || f === "recusada" || f === "encerrada") ? (
-        <p className={o.aviso} style={{ marginTop: 16 }}>
-          <strong>Nota do Victor:</strong> {op.nota_admin}
-        </p>
+      {autor || equipe ? (
+        <section className="cartao" style={{ marginTop: 16 }}>
+          <h2>Parecer da VS</h2>
+          {pareceres?.length ? (
+            <ul className={o.pareceres}>
+              {pareceres.map((p) => (
+                <li key={p.id}>
+                  <p className={o.detalhe}>
+                    <strong>{ROTULO_PARECER[p.status] ?? p.status}</strong> · {dataBR(p.criado_em)}
+                  </p>
+                  {p.nota ? <p className={o.texto}>{p.nota}</p> : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className={o.detalhe}>Em análise pela VS. O parecer aparece aqui e vai também por e-mail.</p>
+          )}
+        </section>
       ) : null}
 
       <section className="cartao" style={{ marginTop: 16 }}>
@@ -124,20 +149,34 @@ export default async function PaginaOportunidade({
         </dl>
       </section>
 
-      {priv ? (
-        <section className="cartao" style={{ marginTop: 16 }}>
-          <h2>Localização e documentos</h2>
-          {priv.endereco ? <p>Endereço: {priv.endereco}</p> : null}
-          {priv.link_mapa ? (
-            <p>
-              <a href={priv.link_mapa} target="_blank" rel="noreferrer noopener">
-                Ver no mapa
-              </a>
-            </p>
-          ) : null}
-          <Anexos id={id} anexos={anexos} links={links} editavel={autor && (f === "em_analise" || f === "pedido_ajuste")} />
-        </section>
-      ) : null}
+      <section className="cartao" style={{ marginTop: 16 }}>
+        <h2>Localização</h2>
+        <p>
+          {op.bairro ? `${op.bairro}, ` : ""}
+          {op.cidade}/{op.uf}
+        </p>
+        {priv?.endereco ? <p>Endereço: {priv.endereco}</p> : null}
+        <iframe
+          className={o.mapa}
+          title={`Mapa: ${op.titulo}`}
+          src={mapaEmbutido(linkMapa, op)}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+        />
+        {linkMapa ? (
+          <p>
+            <a href={linkMapa} target="_blank" rel="noreferrer noopener">
+              Abrir no aplicativo de mapas
+            </a>
+          </p>
+        ) : null}
+        {priv ? (
+          <>
+            <h3>Documentos</h3>
+            <Anexos id={id} anexos={anexos} links={links} editavel={autor && (f === "em_analise" || f === "pedido_ajuste")} />
+          </>
+        ) : null}
+      </section>
 
       {equipe && autorPerfil ? (
         <p className={o.detalhe} style={{ marginTop: 16 }}>
