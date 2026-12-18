@@ -20,6 +20,9 @@ const L = 58;
 const R = 14;
 const T = 12;
 const B = 28;
+// Coordenadas com uma casa: servidor e navegador chegam a valores que diferem na última casa decimal,
+// e o SVG precisa sair igual dos dois lados para a hidratação não reclamar.
+const r1 = (v: number) => Math.round(v * 10) / 10;
 
 function Eixos({
   H,
@@ -73,8 +76,8 @@ export function GraficoLinhas({
   const n = H + 1;
   const todos = series.flatMap((s) => s.v.slice(0, n));
   const sc = escala(Math.max(...todos, 0), Math.min(...todos, 0));
-  const X = (i: number) => L + ((W - L - R) * i) / Math.max(1, H);
-  const Y = (v: number) => T + (h - T - B) * (1 - (v - sc.lo) / (sc.hi - sc.lo));
+  const X = (i: number) => r1(L + ((W - L - R) * i) / Math.max(1, H));
+  const Y = (v: number) => r1(T + (h - T - B) * (1 - (v - sc.lo) / (sc.hi - sc.lo)));
   return (
     <svg className={e.grafico} viewBox={`0 0 ${W} ${h}`} role="img" aria-label={rotulo}>
       <Eixos H={H} X={X} Y={Y} ticks={sc.t} h={h} zeroForte />
@@ -120,8 +123,8 @@ export function GraficoPilha({
     mx = Math.max(mx, tot[i]);
   }
   const sc = escala(mx || 1, 0);
-  const X = (i: number) => L + ((W - L - R) * i) / Math.max(1, H);
-  const Y = (v: number) => T + (h - T - B) * (1 - v / sc.hi);
+  const X = (i: number) => r1(L + ((W - L - R) * i) / Math.max(1, H));
+  const Y = (v: number) => r1(T + (h - T - B) * (1 - v / sc.hi));
   const pa: string[] = [];
   const pb: string[] = [];
   for (let k = 0; k < n; k++) {
@@ -154,7 +157,6 @@ export function GraficoBarras({
   const todos = [...barras, ...(linha ?? []), 0];
   const sc = escala(Math.max(...todos), Math.min(...todos));
   const bw = (W - L - R) / Math.max(1, n);
-  const r1 = (v: number) => Math.round(v * 10) / 10;
   const X = (i: number) => r1(L + bw * (i + 0.5));
   const Y = (v: number) => r1(T + (h - T - B) * (1 - (v - sc.lo) / (sc.hi - sc.lo)));
   return (

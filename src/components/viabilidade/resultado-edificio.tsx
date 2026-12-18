@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  cenarioDoIndice,
-  indiceCenario,
-  VELOCIDADES,
-  type Cenario,
-  type Resultado,
-} from "@/lib/viabilidade/edificio/motor";
+import { cenarioDoIndice, indiceCenario, VELOCIDADES, type Cenario, type Resultado } from "@/lib/viabilidade/edificio/motor";
 import { ETAPAS, veredito, type Estudo, type Pendencia, type Totais } from "@/lib/viabilidade/edificio/premissas";
 import type { Premissas } from "@/lib/viabilidade/edificio/motor";
 import { brl, mi, num, pc, ylab } from "@/lib/viabilidade/formato";
@@ -26,11 +20,13 @@ export const NOME_VENDA = { lento: "Venda lenta", base: "Venda base", rapido: "V
 const NOME_CUSTO = { base: "Custo esperado", ot: "Custo reduzido", pe: "Custo aumentado" } as const;
 const NOME_PRECO = { base: "Preço médio", ot: "Preço otimista", pe: "Preço pessimista" } as const;
 
+// Cor de cada célula do mapa de calor. Tom e luz saem arredondados: o servidor e o navegador calculam os
+// cenários com diferenças na última casa decimal, e um valor longo no estilo quebrava a hidratação.
 function calor(v: number | null, lo: number, hi: number) {
   if (v == null) return "var(--cinza-100)";
   const x = hi === lo ? 0.5 : (v - lo) / (hi - lo);
   const h = x < 0.5 ? 8 + x * 2 * 40 : 48 + (x - 0.5) * 2 * 97;
-  return `hsl(${h.toFixed(0)},62%,${80 - Math.abs(x - 0.5) * 6}%)`;
+  return `hsl(${Math.round(h)},62%,${(80 - Math.abs(x - 0.5) * 6).toFixed(1)}%)`;
 }
 
 const CLASSE_VEREDITO = { good: e.vereditoGood, warn: e.vereditoWarn, bad: e.vereditoBad } as const;
