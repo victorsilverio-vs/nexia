@@ -62,12 +62,36 @@ async function avisarPrestador(prestadorId: string, negocioId: string, cliente: 
   }
 }
 
-/** Avisa o membro indicado como cliente: pede o aceite (indicação de outro membro) ou só informa (indicação da VS). */
-async function avisarMembroCliente(membroId: string, negocioId: string, indicador: string, servico: string, pedeAceite: boolean) {
+/** Avisa o membro indicado como cliente, depois que quem atende aceitou (ou na hora, se a indicação é da VS). */
+async function avisarMembroCliente(negocioId: string) {
   try {
-    const c = await contatoDe(membroId);
+    const { data: x } = await criarClienteServico()
+      .from("negocios")
+      .select("cliente_membro_id, indicador_id, prestador_id, servico, cliente_aceite")
+      .eq("id", negocioId)
+      .single();
+    if (!x?.cliente_membro_id || x.cliente_aceite !== "aceito") return;
+    const [c, ind, pres, vs] = await Promise.all([
+      contatoDe(x.cliente_membro_id),
+      x.indicador_id ? contatoDe(x.indicador_id) : Promise.resolve(null),
+      contatoDe(x.prestador_id),
+      perfilVS(criarClienteServico()),
+    ]);
+    const { data: parc } = await criarClienteServico()
+      .from("parceiros")
+      .select("nome_publico")
+      .eq("perfil_id", x.prestador_id)
+      .maybeSingle();
+    const prestador =
+      x.prestador_id === vs ? "VS Desenvolvimento Imobiliário" : parc?.nome_publico?.trim() || pres?.nome || "um parceiro";
     if (c) {
-      const m = emailIndicadoComoCliente(c.nome, indicador, servico, pedeAceite, `${origemPublica()}/negocios#para-voce`);
+      const m = emailIndicadoComoCliente(
+        c.nome,
+        ind?.nome || "A equipe NEXIA",
+        prestador,
+        x.servico,
+        `${origemPublica()}/negocios#para-voce`,
+      );
       await enviarEmail(c.email, m.assunto, m.html);
     }
   } catch {
@@ -136,15 +160,8 @@ export async function registrarNegocio(tipo: "indiquei" | "equipe", _a: Resultad
   const { data: criado } = await supabase.from("negocios").select("cliente_nome, cliente_aceite").eq("id", data.id).single();
   const nomeCliente = criado?.cliente_nome ?? d.clienteNome;
   if (linha.prestador_id !== usuario.id) await avisarPrestador(String(linha.prestador_id), data.id, nomeCliente, d.servico);
-  if (d.clienteMembroId) {
-    await avisarMembroCliente(
-      d.clienteMembroId,
-      data.id,
-      usuario.nome || "Um membro da NEXIA",
-      d.servico,
-      criado?.cliente_aceite === "pendente",
-    );
-  }
+  // Membro indicado: só fica sabendo depois que quem atende aceitar (indicação da VS já nasce aceita).
+  if (d.clienteMembroId && criado?.cliente_aceite === "aceito") await avisarMembroCliente(data.id);
   // Indicação para a VS: também cai na Mesa do Victor.
   if (tipo === "indiquei" && linha.prestador_id === (await perfilVS(supabase))) {
     await abrirPendencia(data.id, usuario.id, "indicacao_vs", `Indicação para a VS: ${nomeCliente} · ${d.servico}`);
@@ -342,33 +359,22 @@ export async function marcarVisto(id: string): Promise<void> {
   await supabase.rpc("marcar_negocio_visto", { p_negocio: id });
 }
 
-/** O membro indicado como cliente aceita (o contato vai para quem atende) ou recusa. */
-export async function responderComoCliente(id: string, aceitar: boolean): Promise<Resultado> {
+/** Quem atende aceita a indicação de um membro (o contato vai e o membro é avisado) ou recusa (fica perdido). */
+export async function responderIndicacao(id: string, aceitar: boolean): Promise<Resultado> {
   const usuario = await obterUsuarioAtual();
   if (!usuario || !ID.test(id)) return { ok: false, erro: "Indicação não encontrada." };
   const supabase = await criarClienteServidor();
-  const { error } = await supabase.rpc("responder_indicacao_como_cliente", { p_negocio: id, p_aceitar: aceitar });
+  const { error } = await supabase.rpc("responder_indicacao_prestador", { p_negocio: id, p_aceitar: aceitar });
   if (error)
     return {
       ok: false,
-      erro: error.message?.includes("já respondeu")
-        ? "Você já respondeu a esta indicação."
+      erro: error.message?.includes("já foi respondida")
+        ? "Esta indicação já foi respondida."
         : "Não deu para registrar agora. Tente de novo.",
     };
-  if (aceitar && servicoConfigurado()) {
-    // Avisa quem atende que o contato foi liberado (o membro não enxerga o negócio inteiro; o servidor busca).
-    try {
-      const { data: n } = await criarClienteServico()
-        .from("negocios")
-        .select("prestador_id, cliente_nome, servico")
-        .eq("id", id)
-        .single();
-      if (n) await avisarPrestador(n.prestador_id, id, `${n.cliente_nome} (aceitou o contato)`, n.servico);
-    } catch {
-      console.error("[negocios] falha ao avisar o prestador do aceite");
-    }
-  }
+  if (aceitar && servicoConfigurado()) await avisarMembroCliente(id);
   revalidatePath("/negocios");
+  revalidatePath(`/negocios/${id}`);
   revalidatePath("/");
   return { ok: true };
 }

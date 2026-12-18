@@ -65,7 +65,7 @@ describe("estudos de mercado", () => {
     expect((await ver(admin)).rows[0].nome).toBe("Mercado 1");
   });
 
-  it("nasce em elaboração, sem dar para forjar envio ou aprovação", async () => {
+  it("nasce em elaboração; ninguém forja status, parecer ou envio", async () => {
     const { rows } = await criar(ana);
     expect(rows[0]).toMatchObject({ status: "em_elaboracao", criado_por: ana });
     await expect(
@@ -73,70 +73,44 @@ describe("estudos de mercado", () => {
         db.query("insert into public.estudos_mercado (empreendimento_id, nome, status) values ($1, 'x', 'aprovado')", [emp]),
       ),
     ).rejects.toThrow(/permission denied/);
-    await expect(mudar(ana, rows[0].id, "status = 'aprovado'")).rejects.toThrow(/Só o admin/);
     await expect(mudar(ana, rows[0].id, "parecer = 'ok'")).rejects.toThrow(/parecer/);
-    await expect(mudar(lola, rows[0].id, "status = 'aprovado'")).rejects.toThrow(/Só o admin/);
+    await expect(mudar(ana, rows[0].id, "status = 'enviado'")).rejects.toThrow(/não passa mais pela Mesa/);
+    await expect(mudar(admin, rows[0].id, "status = 'devolvido'")).rejects.toThrow(/não passa mais pela Mesa/);
+    expect(await pendencias()).toEqual([]);
   });
 
-  it("enviar abre pendência na Mesa; enviado, só o admin mexe", async () => {
+  it("o membro conclui sozinho, sem a Mesa; concluído congela e não se apaga", async () => {
     const { rows } = await criar(ana);
     const id = rows[0].id;
-    await mudar(ana, id, "dados = '{\"nome\":\"y\"}', status = 'enviado'");
-    expect(await situacao(id)).toMatchObject({ status: "enviado", enviado_por: ana });
-    expect(await pendencias()).toEqual([{ tipo: "estudo_mercado", status: "aberta", membro_id: ana, resposta: null }]);
-    // Pendência fica com o admin; o membro não a vê (não é solicitação dele).
-    const vistas = await b.comoUsuario(ana, (db) => db.query("select id from public.pendencias"));
-    expect(vistas.rows).toHaveLength(0);
+    await mudar(ana, id, "dados = '{\"nome\":\"y\"}', status = 'aprovado'");
+    expect(await situacao(id)).toMatchObject({ status: "aprovado", decidido_por: ana, enviado_por: null });
+    expect(await pendencias()).toEqual([]);
 
-    // Enviado: membro e equipe não alteram nem apagam (a linha some do alcance deles).
-    await mudar(ana, id, "nome = 'mudei'");
-    await mudar(lola, id, "nome = 'mudei'");
-    await apagar(ana, id);
-    expect((await ver(admin)).rows[0].nome).toBe("Mercado 1");
-    // Admin ajusta antes de decidir.
-    await mudar(admin, id, "nome = 'Mercado ajustado'");
-    expect((await ver(admin)).rows[0].nome).toBe("Mercado ajustado");
-  });
-
-  it("devolver exige parecer e fecha a pendência; o membro corrige e reenvia", async () => {
-    const { rows } = await criar(ana);
-    const id = rows[0].id;
-    await mudar(ana, id, "status = 'enviado'");
-    await expect(mudar(admin, id, "status = 'devolvido'")).rejects.toThrow(/parecer/);
-    await mudar(admin, id, "status = 'devolvido', parecer = 'Faltam concorrentes de 2 quartos.'");
-    expect(await situacao(id)).toMatchObject({ status: "devolvido", decidido_por: admin });
-    expect((await pendencias())[0]).toMatchObject({ status: "recusada", resposta: "Faltam concorrentes de 2 quartos." });
-
-    await mudar(ana, id, "nome = 'Mercado 2'");
-    await mudar(ana, id, "status = 'enviado'");
-    const lista = await pendencias();
-    expect(lista).toHaveLength(2);
-    expect(lista[1].status).toBe("aberta");
-  });
-
-  it("aprovado congela para todos; só o admin reabre", async () => {
-    const { rows } = await criar(ana);
-    const id = rows[0].id;
-    await mudar(ana, id, "status = 'enviado'");
-    await mudar(admin, id, "status = 'aprovado', parecer = 'Bom estudo.'");
-    expect(await situacao(id)).toMatchObject({ status: "aprovado", decidido_por: admin, parecer: "Bom estudo." });
-    expect((await pendencias())[0]).toMatchObject({ status: "resolvida", resposta: "Bom estudo." });
-
-    await mudar(ana, id, "nome = 'mudei'");
-    await expect(mudar(admin, id, "nome = 'mudei'")).rejects.toThrow(/aprovado não muda/);
+    await expect(mudar(ana, id, "nome = 'mudei'")).rejects.toThrow(/concluído não muda/);
+    await expect(mudar(admin, id, "nome = 'mudei'")).rejects.toThrow(/concluído não muda/);
     await apagar(ana, id);
     await apagar(admin, id);
     expect((await ver(ana)).rows).toHaveLength(1);
-
-    await mudar(admin, id, "status = 'em_elaboracao'");
-    await mudar(ana, id, "nome = 'Revisado'");
-    expect((await ver(ana)).rows[0].nome).toBe("Revisado");
   });
 
-  it("apagar um estudo enviado fecha a pendência", async () => {
+  it("quem edita reabre; a equipe também conclui e reabre", async () => {
     const { rows } = await criar(ana);
-    await mudar(ana, rows[0].id, "status = 'enviado'");
-    await apagar(admin, rows[0].id);
-    expect((await pendencias())[0]).toMatchObject({ status: "resolvida", resposta: "Estudo apagado." });
+    const id = rows[0].id;
+    await mudar(ana, id, "status = 'aprovado'");
+    await mudar(ana, id, "status = 'em_elaboracao'");
+    expect(await situacao(id)).toMatchObject({ status: "em_elaboracao", decidido_por: null });
+    await mudar(ana, id, "nome = 'Revisado'");
+    expect((await ver(ana)).rows[0].nome).toBe("Revisado");
+
+    await mudar(lola, id, "status = 'aprovado'");
+    expect(await situacao(id)).toMatchObject({ status: "aprovado", decidido_por: lola });
+    await mudar(lola, id, "status = 'em_elaboracao'");
+    expect((await situacao(id)).status).toBe("em_elaboracao");
+  });
+
+  it("quem é de fora não conclui", async () => {
+    const { rows } = await criar(ana);
+    await mudar(bruno, rows[0].id, "status = 'aprovado'");
+    expect((await situacao(rows[0].id)).status).toBe("em_elaboracao");
   });
 });

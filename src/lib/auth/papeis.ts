@@ -37,7 +37,8 @@ const AREAS_RESTRITAS: { prefixo: string; papeis: readonly Papel[] }[] = [
   // Áreas de membro: o parceiro não usa dossiê, plano, empreendimentos nem Conselho.
   { prefixo: "/dossie", papeis: ["admin", "equipe", "membro"] },
   { prefixo: "/planejamento", papeis: ["admin", "equipe", "membro"] },
-  { prefixo: "/empreendimentos", papeis: ["admin", "equipe", "membro"] },
+  // O parceiro entra só nos empreendimentos para os quais foi convidado (o RLS filtra).
+  { prefixo: "/empreendimentos", papeis: ["admin", "equipe", "membro", "parceiro"] },
   { prefixo: "/conselho", papeis: ["admin", "equipe", "membro"] },
   // Encontros: próxima Live e Board, e candidatar caso para a Live.
   { prefixo: "/encontros", papeis: ["membro"] },
@@ -90,11 +91,17 @@ export function podeAlterarPapel(papel: Papel): boolean {
 
 export type ItemMenu = { href: string; rotulo: string; novos?: number };
 
-const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean; soComAcordo?: boolean })[] = [
+const MENU: (ItemMenu & {
+  soPara?: readonly Papel[];
+  soCupula?: boolean;
+  soComAcordo?: boolean;
+  /** Para o parceiro, só aparece quando ele participa de algum empreendimento. */
+  soComEmpreendimento?: boolean;
+})[] = [
   { href: "/", rotulo: "Início" },
   { href: "/dossie", rotulo: "Dossiê", soPara: ["membro"] },
   { href: "/planejamento", rotulo: "Planejamento", soPara: ["membro"] },
-  { href: "/empreendimentos", rotulo: "Empreendimentos" },
+  { href: "/empreendimentos", rotulo: "Empreendimentos", soComEmpreendimento: true },
   { href: "/encontros", rotulo: "Encontros", soPara: ["membro"] },
   { href: "/biblioteca", rotulo: "Biblioteca" },
   { href: "/conhecimento", rotulo: "Conhecimento" },
@@ -123,13 +130,17 @@ const MENU: (ItemMenu & { soPara?: readonly Papel[]; soCupula?: boolean; soComAc
  * Itens de menu que o papel enxerga. O Conselho aparece para membros da Cúpula, equipe e admin;
  * "Acordos" só para quem (membro ou parceiro) já recebeu algum acordo comercial.
  */
-export function menuPara(papel: Papel, opcoes: { cupula?: boolean; acordos?: boolean } = {}): ItemMenu[] {
+export function menuPara(
+  papel: Papel,
+  opcoes: { cupula?: boolean; acordos?: boolean; empreendimentos?: boolean } = {},
+): ItemMenu[] {
   return MENU.filter(
     (item) =>
       podeAcessarRota(papel, item.href) &&
       (!item.soPara || item.soPara.includes(papel)) &&
       (!item.soCupula || papel !== "membro" || opcoes.cupula) &&
-      (!item.soComAcordo || opcoes.acordos),
+      (!item.soComAcordo || opcoes.acordos) &&
+      (!item.soComEmpreendimento || papel !== "parceiro" || opcoes.empreendimentos),
   ).map(({ href, rotulo }) => ({ href, rotulo }));
 }
 

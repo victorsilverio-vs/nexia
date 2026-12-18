@@ -32,4 +32,14 @@ describe("busca de pessoas", () => {
   it("sem resultado devolve lista vazia", () => {
     expect(filtrarPessoas(P, "xyz")).toEqual([]);
   });
+
+  it("também acha pela empresa e pela especialidade, depois de quem bate pelo nome", () => {
+    const L = [
+      { id: "1", nome: "Paulo Souza", busca: "Crédito Paulo · Crédito e financiamento" },
+      { id: "2", nome: "Rita Lima", busca: "Lima Arquitetura · Projeto de arquitetura e urbanismo" },
+      { id: "3", nome: "Arquimedes Rocha" },
+    ];
+    expect(filtrarPessoas(L, "arqui").map((p) => p.id)).toEqual(["3", "2"]);
+    expect(filtrarPessoas(L, "credito").map((p) => p.id)).toEqual(["1"]);
+  });
 });

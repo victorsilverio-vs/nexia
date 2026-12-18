@@ -132,12 +132,12 @@ Regras:
 - Prefira empreendimentos do mesmo padrão e público. No máximo 15 itens.
 - Ao terminar, registre tudo chamando a ferramenta registrar_concorrentes uma única vez. Em observacoes, diga em 2 ou 3 frases como foi a busca e o que faltou encontrar.`;
 
-const TIPOS = Object.keys(TIPOLOGIAS_MERCADO) as TipologiaMercado[];
+export const TIPOS = Object.keys(TIPOLOGIAS_MERCADO) as TipologiaMercado[];
 
-const FERRAMENTA_REGISTRO = {
+export const FERRAMENTA_REGISTRO = {
   name: "registrar_concorrentes",
   description: "Registra os concorrentes encontrados na pesquisa, com o link da fonte de cada um. Chame uma única vez, ao final.",
-  strict: true,
+  strict: true as const,
   input_schema: {
     type: "object" as const,
     properties: {
@@ -215,7 +215,7 @@ export function montarPedidoBusca(e: EstudoMercado, uf: string): string {
 const num = (x: unknown, max = 1e12) => (typeof x === "number" && isFinite(x) && x > 0 && x <= max ? x : null);
 const str = (x: unknown, max: number) => (typeof x === "string" ? x.trim().slice(0, max) : "");
 
-function limparConcorrente(x: unknown): ConcorrenteEncontrado | null {
+export function limparConcorrente(x: unknown): ConcorrenteEncontrado | null {
   const c = (x ?? {}) as Record<string, unknown>;
   const nome = str(c.nome, 120);
   const fonte = str(c.fonte, 500);
@@ -261,13 +261,36 @@ export function extrairRegistro(
 export async function buscarConcorrentesIA(e: EstudoMercado, uf: string): Promise<BuscaConcorrentes> {
   if (!iaConfigurada()) throw new FalhaIA("A busca automática não está disponível agora. Pesquise à mão; nada trava.");
   if (!e.regiao.cidade.trim()) throw new FalhaIA("Informe a cidade antes de pedir a busca.");
-  // O servidor encerra a função em 300 s: a busca inteira cabe em 260 s.
+  const { conteudo, buscas } = await pesquisarComFerramenta({
+    sistema: DIRETRIZES_BUSCA,
+    pedido: montarPedidoBusca(e, uf),
+    ferramenta: FERRAMENTA_REGISTRO,
+    maxBuscas: 12,
+  });
+  const registro = extrairRegistro(conteudo);
+  if (!registro) throw new FalhaIA("A busca não terminou a tempo. Tente de novo ou pesquise à mão.");
+  return { ...registro, buscas };
+}
+
+type FerramentaRegistro = { name: string; description: string; strict: true; input_schema: Anthropic.Beta.BetaTool.InputSchema };
+
+/**
+ * Conversa com busca na internet (roda no servidor da Anthropic) até a IA chamar a ferramenta de registro.
+ * O servidor encerra a função em 300 s: tudo cabe em 260 s. Devolve o conteúdo da resposta que registrou.
+ */
+export async function pesquisarComFerramenta(o: {
+  sistema: string;
+  pedido: string;
+  ferramenta: FerramentaRegistro;
+  maxBuscas: number;
+  esforco?: "low" | "medium" | "high";
+}): Promise<{ conteudo: Anthropic.Beta.BetaContentBlock[]; buscas: number }> {
   const fim = Date.now() + 260_000;
   const cliente = new Anthropic({ maxRetries: 0 });
-  const mensagens: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: montarPedidoBusca(e, uf) }];
+  const mensagens: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: o.pedido }];
   let buscas = 0;
-  // Busca na internet roda no servidor da Anthropic; uma pausa longa volta como pause_turn e continua.
-  for (let volta = 0; volta < 4; volta++) {
+  // Uma pausa longa volta como pause_turn e continua.
+  for (let volta = 0; volta < 5; volta++) {
     const resta = fim - Date.now();
     if (resta < 20_000) break;
     let resposta: Anthropic.Beta.BetaMessage;
@@ -278,16 +301,16 @@ export async function buscarConcorrentesIA(e: EstudoMercado, uf: string): Promis
             model: MODELO_IA,
             max_tokens: 32000,
             ...FALLBACK,
-            output_config: { effort: "medium" },
-            system: DIRETRIZES_BUSCA,
+            output_config: { effort: o.esforco ?? "medium" },
+            system: o.sistema,
             tools: [
               {
                 type: "web_search_20260318",
                 name: "web_search",
-                max_uses: 12,
+                max_uses: o.maxBuscas,
                 user_location: { type: "approximate", country: "BR" },
               },
-              FERRAMENTA_REGISTRO,
+              o.ferramenta,
             ],
             tool_choice: { type: "auto" },
             messages: mensagens,
@@ -299,9 +322,9 @@ export async function buscarConcorrentesIA(e: EstudoMercado, uf: string): Promis
       throw new FalhaIA(traduzirErro(erro));
     }
     buscas += resposta.usage.server_tool_use?.web_search_requests ?? 0;
-    if (resposta.stop_reason === "refusal") throw new FalhaIA("A IA não quis fazer esta busca. Pesquise à mão.");
-    const registro = extrairRegistro(resposta.content);
-    if (registro) return { ...registro, buscas };
+    if (resposta.stop_reason === "refusal") throw new FalhaIA("A IA não quis fazer esta pesquisa. Faça à mão; nada trava.");
+    if (resposta.content.some((b) => b.type === "tool_use" && b.name === o.ferramenta.name))
+      return { conteudo: resposta.content, buscas };
     if (resposta.stop_reason === "pause_turn") {
       mensagens.push({ role: "assistant", content: resposta.content });
       continue;
@@ -309,8 +332,8 @@ export async function buscarConcorrentesIA(e: EstudoMercado, uf: string): Promis
     // Terminou sem registrar: pede o registro uma vez.
     mensagens.push(
       { role: "assistant", content: resposta.content },
-      { role: "user", content: "Registre agora o que encontrou, chamando registrar_concorrentes." },
+      { role: "user", content: `Registre agora o que encontrou, chamando ${o.ferramenta.name}.` },
     );
   }
-  throw new FalhaIA("A busca não terminou a tempo. Tente de novo ou pesquise à mão.");
+  throw new FalhaIA("A pesquisa não terminou a tempo. Tente de novo; nada trava.");
 }

@@ -8,7 +8,10 @@ import { progresso as progressoPlano } from "@/lib/execucao/regras";
 import { detalharItens } from "@/lib/execucao/servidor";
 import { carregarSalas, proximaDaSala } from "@/lib/encontros";
 import { linkAgendamento } from "@/lib/site";
+import { textoPassoCliente } from "@/lib/negocios/eventos";
 import { contarIndicacoesNovas, indicacoesComoCliente } from "@/lib/negocios/servidor";
+import { ConvitesEmpreendimento, type ConvitePendente } from "./empreendimentos/[id]/participantes";
+import { CartaoIndicacoes } from "@/components/indicacoes/cartao-inicio";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "./paginas.module.css";
 
@@ -54,7 +57,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       ? await supabase.from("acordos_comerciais").select("id", { count: "exact", head: true }).eq("status", "enviado")
       : { count: 0 };
   const indicacoesNovas = usuario.papel === "equipe" ? 0 : await contarIndicacoesNovas(supabase, usuario.id);
-  const aResponder = membro ? (await indicacoesComoCliente(supabase)).filter((x) => x.aceite === "pendente").length : 0;
+  const comoCliente = membro ? await indicacoesComoCliente(supabase) : [];
+  const convites =
+    membro || parceiro ? (((await supabase.rpc("meus_convites_empreendimento")).data ?? []) as ConvitePendente[]) : [];
+  // Indicações em que a pessoa é o cliente: ficam no Início enquanto o negócio está em andamento.
+  const acompanhando = comoCliente.filter((x) => x.status !== "perdido" && x.status !== "fechado");
   const plano = progressoPlano(itensPlano.map((i) => i.status));
   const salas = parceiro ? [] : await carregarSalas(supabase);
   const cartaoEncontros = salas.length ? (
@@ -101,13 +108,25 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         </section>
       ) : null}
 
-      {aResponder ? (
+      {convites.length ? <ConvitesEmpreendimento convites={convites} /> : null}
+
+      {acompanhando.length ? (
         <section className="cartao" style={{ marginBottom: 16 }}>
-          <h2>{aResponder === 1 ? "Indicaram você para um parceiro" : `Indicaram você para ${aResponder} parceiros`}</h2>
-          <p>Seu contato só vai para quem vai atender depois que você aceitar.</p>
+          <h2>Parceiros que vão atender você</h2>
+          <ul>
+            {acompanhando.slice(0, 3).map((x) => {
+              const ultimo = x.passos.at(-1);
+              return (
+                <li key={x.id}>
+                  {x.servico} com {x.prestador}:{" "}
+                  {ultimo ? textoPassoCliente(ultimo.passo, ultimo.reuniao_em).toLowerCase() : "indicação aceita"}
+                </li>
+              );
+            })}
+          </ul>
           <p>
-            <Link className="botao botao-primario" href="/negocios#para-voce">
-              Responder
+            <Link className="botao" href="/negocios#para-voce">
+              Acompanhar
             </Link>
           </p>
         </section>
@@ -148,6 +167,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               Abrir
             </Link>
           </section>
+          <CartaoIndicacoes supabase={supabase} />
           <section className="cartao">
             <h2>Termo de Parceria</h2>
             <p>Sua cópia do termo aceito, com o registro do aceite.</p>
@@ -222,6 +242,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             </section>
           ) : null}
           {cartaoEncontros}
+          <CartaoIndicacoes supabase={supabase} />
           {usuario.planoAssinatura ? (
             <section className="cartao">
               <h2>Seu plano</h2>

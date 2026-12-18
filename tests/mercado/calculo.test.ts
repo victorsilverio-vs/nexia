@@ -179,6 +179,6 @@ describe("estudo de mercado aprovado nas outras ferramentas", () => {
     expect(t).toContain("• 2 quartos: R$ 11.000/m² (R$ 10.000 a R$ 12.000; 3 amostra(s))");
     expect(t).toContain("Produto recomendado: 2 quartos · 75 m² a R$ 11.500/m²");
     expect(t).toContain("10% entrada, 25% mensais (30x), 5% reforços, 60% chaves/financiamento.");
-    expect(t).toContain("aprovado em 01/12/2026.");
+    expect(t).toContain("concluído em 01/12/2026");
   });
 });

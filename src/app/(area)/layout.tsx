@@ -5,7 +5,7 @@ import { meuAcesso } from "@/lib/assinatura/servidor";
 import { Marca } from "@/components/marca";
 import { menuPara, ROTULO_PAPEL } from "@/lib/auth/papeis";
 import { exigirUsuario } from "@/lib/auth/sessao";
-import { contarIndicacoesNovas, indicacoesComoCliente } from "@/lib/negocios/servidor";
+import { contarIndicacoesNovas } from "@/lib/negocios/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "./area.module.css";
 
@@ -14,6 +14,7 @@ export default async function LayoutArea({ children }: { children: React.ReactNo
   const usuario = await exigirUsuario();
   let cupula = false;
   let acordos = false;
+  let empreendimentos = false;
   let novos = 0;
   if (usuario.papel === "membro" || usuario.papel === "parceiro" || usuario.papel === "admin") {
     const supabase = await criarClienteServidor();
@@ -26,14 +27,20 @@ export default async function LayoutArea({ children }: { children: React.ReactNo
       // Indicações recebidas e ainda não abertas (o admin recebe as feitas para a VS).
       contarIndicacoesNovas(supabase, usuario.id),
     ]);
-    // Membro indicado como cliente e ainda sem responder também conta como novidade.
-    const aResponder =
-      usuario.papel === "membro" ? (await indicacoesComoCliente(supabase)).filter((x) => x.aceite === "pendente").length : 0;
-    novos = indicacoes + aResponder;
+    novos = indicacoes;
     cupula = Boolean(data);
     acordos = Boolean(count);
+    if (usuario.papel === "parceiro") {
+      const { count: emps } = await supabase
+        .from("participacoes")
+        .select("empreendimento_id", { count: "exact", head: true })
+        .eq("membro_id", usuario.id);
+      empreendimentos = Boolean(emps);
+    }
   }
-  const menu = menuPara(usuario.papel, { cupula, acordos }).map((i) => (i.href === "/negocios" ? { ...i, novos } : i));
+  const menu = menuPara(usuario.papel, { cupula, acordos, empreendimentos }).map((i) =>
+    i.href === "/negocios" ? { ...i, novos } : i,
+  );
   // Assinatura em atraso há mais de 5 dias ou cancelada há mais de 30: só a página de aviso abre.
   const assinante = usuario.papel === "membro" || usuario.papel === "parceiro";
   const acesso: Acesso = assinante ? await meuAcesso() : { tipo: "liberado" };

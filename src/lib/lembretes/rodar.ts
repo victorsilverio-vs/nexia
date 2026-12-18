@@ -527,6 +527,12 @@ async function conferirLinksDePagamento(db: SupabaseClient, agora: Date, r: Rela
   }
 }
 
+async function ligarIndicacoesPendentes(db: SupabaseClient): Promise<void> {
+  const { data, error } = await db.rpc("ligar_indicacoes_pendentes");
+  if (error) throw error;
+  if (data) console.info("[lembretes] indicações pelo link ligadas", { quantas: data });
+}
+
 /** Roda tudo o que cabe neste momento. Chamada de hora em hora pela Vercel (vercel.json). Nunca lança erro. */
 export async function rodarLembretes(agora = new Date()): Promise<Relatorio> {
   const db = criarClienteServico();
@@ -535,6 +541,8 @@ export async function rodarLembretes(agora = new Date()): Promise<Relatorio> {
     ["encontros", () => lembretesDeEncontros(db, agora, r)],
     // De hora em hora, a qualquer hora: a troca de faixa da /assinar acontece à meia-noite.
     ["links de pagamento", () => conferirLinksDePagamento(db, agora, r)],
+    // Indicação pelo link que não ligou no pagamento: tenta de novo (mesma regra, sem chute).
+    ["indicações pelo link", () => ligarIndicacoesPendentes(db)],
   ];
   const { data, hora } = agoraEmBrasilia(agora);
   if (hora >= HORA_DOS_RESUMOS) {

@@ -101,6 +101,7 @@ export function BuscaPessoa({ name, opcoes, modo, required, placeholder, idInici
               onMouseEnter={() => setAtivo(i)}
             >
               {o.nome}
+              {o.detalhe ? <small className={b.detalhe}>{o.detalhe}</small> : null}
             </li>
           ))}
         </ul>

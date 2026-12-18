@@ -1,7 +1,9 @@
 /**
- * Cálculos do estudo de mercado. Funções puras e testadas: todo número mostrado sai daqui,
- * a partir do que a pessoa pesquisou (nunca da IA).
+ * Cálculos do estudo de mercado. Funções puras e testadas: os números dos concorrentes saem daqui, a partir
+ * do que a pessoa pesquisou. Onde a pesquisa não basta, o roteiro mostra a resposta da análise da IA,
+ * marcada como tal (pesquisa ou estimativa).
  */
+import { BASES, VEREDITOS, type Analise } from "./analise";
 import {
   TIPOLOGIAS_MERCADO,
   type Concorrente,
@@ -226,15 +228,115 @@ export function validarProduto(p: ProdutoPensado, porTipologia: ResumoTipologia[
   };
 }
 
-export type Pergunta = { id: string; pergunta: string; resposta: string | null; falta: string; secao: number };
+/** Telas do estudo, na ordem do editor (pendências e perguntas apontam para elas). */
+export const SECAO = {
+  partida: 0,
+  analise: 1,
+  regiao: 2,
+  concorrentes: 3,
+  preco: 4,
+  pagamento: 5,
+  demanda: 6,
+  respostas: 7,
+  conclusao: 8,
+  enviar: 9,
+} as const;
+
+export type Pergunta = {
+  id: string;
+  pergunta: string;
+  resposta: string | null;
+  falta: string;
+  secao: number;
+  /** A resposta veio da análise da IA (não do cálculo dos concorrentes pesquisados). */
+  daIA: boolean;
+};
 
 const reais = (v: number) => "R$ " + Math.round(v).toLocaleString("pt-BR");
 const pct = (v: number) => `${(v * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 const um = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
+const faixaR = (min: number | null, max: number | null) =>
+  min !== null && max !== null && Math.round(min) !== Math.round(max)
+    ? `${reais(min)} a ${reais(max)}`
+    : min !== null
+      ? reais(min)
+      : max !== null
+        ? reais(max)
+        : "";
+const faixaM2 = (min: number | null, max: number | null) =>
+  min !== null && max !== null && Math.round(min) !== Math.round(max)
+    ? `${um(min)} a ${um(max)} m²`
+    : min !== null
+      ? `${um(min)} m²`
+      : max !== null
+        ? `${um(max)} m²`
+        : "";
+const marca = (base: keyof typeof BASES) => (base === "estimativa" ? " (estimativa)" : "");
+
+/** Respostas da análise da IA para o roteiro, quando a pesquisa ainda não responde. */
+function respostasDaIA(a: Analise | null): Partial<Record<string, string>> {
+  if (!a) return {};
+  const r: Partial<Record<string, string>> = {};
+  const t = (x: Analise["mercado"][number]) => TIPOLOGIAS_MERCADO[x.tipologia];
+  const lista = (f: (x: Analise["mercado"][number]) => string) =>
+    a.mercado
+      .map((x) => [x, f(x)] as const)
+      .filter(([, v]) => v)
+      .map(([x, v]) => `${t(x)}: ${v}${marca(x.base)}`)
+      .join("; ");
+  const ordem = { alta: 0, media: 1, baixa: 2, "": 3 } as const;
+  const demanda = [...a.mercado]
+    .filter((x) => x.demanda)
+    .sort((x, y) => ordem[x.demanda] - ordem[y.demanda])
+    .map(
+      (x) =>
+        `${t(x)}: procura ${x.demanda === "media" ? "média" : x.demanda}, oferta ${x.oferta === "media" ? "média" : x.oferta || "sem leitura"}`,
+    );
+  if (demanda.length || a.demanda) r.demanda = [demanda.join("; "), a.demanda].filter(Boolean).join(". ");
+  const preco = lista((x) => {
+    const f = faixaR(x.precoM2Min, x.precoM2Max);
+    return f ? `${f}/m²${x.precoM2Provavel ? `, mais provável ${reais(x.precoM2Provavel)}/m²` : ""}` : "";
+  });
+  if (preco) r.preco = preco;
+  const tamanho = lista((x) => faixaM2(x.areaMin, x.areaMax));
+  if (tamanho) r.tamanho = tamanho;
+  const ticket = lista((x) => faixaR(x.ticketMin, x.ticketMax));
+  const pg = a.recomendacao?.pagamento;
+  const partes = pg
+    ? (
+        [
+          ["entrada", pg.entrada],
+          ["mensais", pg.mensais],
+          ["reforços", pg.reforcos],
+          ["chaves", pg.chaves],
+          ["pós-chaves", pg.pos],
+        ] as const
+      ).filter(([, v]) => v)
+    : [];
+  if (ticket || partes.length)
+    r.ticket = [ticket, partes.length ? `Pagamento típico: ${partes.map(([k, v]) => `${pct(v!)} ${k}`).join(", ")}` : ""]
+      .filter(Boolean)
+      .join(". ");
+  const vel = lista((x) => (x.vendasMes ? `${um(x.vendasMes)} un./mês por empreendimento` : ""));
+  if (vel) r.velocidade = vel;
+  if (a.publico) r.comprador = a.publico;
+  if (a.seuProduto.length)
+    r.validar = a.seuProduto
+      .map(
+        (c) =>
+          `${c.produto}: ${VEREDITOS[c.veredito].toLowerCase()}` +
+          (c.faixaMin !== null || c.faixaMax !== null ? ` (a região paga ${faixaR(c.faixaMin, c.faixaMax)}/m²)` : "") +
+          (c.comentario ? `. ${c.comentario}` : ""),
+      )
+      .join(" ");
+  return r;
+}
+
 /**
- * O roteiro do estudo: as perguntas que ele precisa responder e, quando já dá, a resposta calculada
- * a partir do que foi pesquisado. Nenhuma resposta numérica vem de IA.
+ * O roteiro do estudo: as perguntas que ele precisa responder. Primeiro a resposta calculada a partir dos
+ * concorrentes pesquisados; se ainda não dá, a resposta da análise da IA, marcada. Sem nenhuma das duas,
+ * aparece o que falta (e a IA pode responder).
  */
 export function perguntas(e: EstudoMercado, hoje: string): Pergunta[] {
   const { porTipologia, geral } = resumoDaOferta(e.concorrentes, hoje);
@@ -261,7 +363,8 @@ export function perguntas(e: EstudoMercado, hoje: string): Pergunta[] {
     pergunta: "Qual produto tem mais demanda?",
     resposta: [doCalculo, doContratado].filter(Boolean).join(" ") || null,
     falta: "Anote, para cada concorrente, total de unidades, vendidas e mês de lançamento.",
-    secao: 2,
+    secao: SECAO.concorrentes,
+    daIA: false,
   });
   l.push({
     id: "preco",
@@ -272,7 +375,8 @@ export function perguntas(e: EstudoMercado, hoje: string): Pergunta[] {
           .join("; ") + "."
       : null,
     falta: "Cadastre concorrentes com tipologia, área e preço.",
-    secao: 2,
+    secao: SECAO.concorrentes,
+    daIA: false,
   });
   const comArea = porTipologia.filter((r) => r.area);
   l.push({
@@ -282,7 +386,8 @@ export function perguntas(e: EstudoMercado, hoje: string): Pergunta[] {
       ? comArea.map((r) => `${r.rotulo}: ${um(r.area!.mediana)} m² (de ${um(r.area!.min)} a ${um(r.area!.max)})`).join("; ") + "."
       : null,
     falta: "Cadastre a área privativa dos concorrentes.",
-    secao: 2,
+    secao: SECAO.concorrentes,
+    daIA: false,
   });
   const comTicket = porTipologia.filter((r) => r.preco);
   const partes = (
@@ -302,7 +407,8 @@ export function perguntas(e: EstudoMercado, hoje: string): Pergunta[] {
         (partes.length ? ` Pagamento típico: ${partes.map(([k, v]) => `${pct(v!.media)} ${k}`).join(", ")}.` : "")
       : null,
     falta: "Cadastre o preço e a forma de pagamento dos concorrentes.",
-    secao: 2,
+    secao: SECAO.concorrentes,
+    daIA: false,
   });
   l.push({
     id: "velocidade",
@@ -312,7 +418,8 @@ export function perguntas(e: EstudoMercado, hoje: string): Pergunta[] {
         (geral.velocidade ? ` (${pct(geral.velocidade.media)} do total ao mês).` : ".")
       : null,
     falta: "Anote vendidas e mês de lançamento dos concorrentes.",
-    secao: 2,
+    secao: SECAO.concorrentes,
+    daIA: false,
   });
   const publico = [e.publico.perfil.trim(), e.publico.renda.trim()].filter(Boolean);
   l.push({
@@ -320,7 +427,8 @@ export function perguntas(e: EstudoMercado, hoje: string): Pergunta[] {
     pergunta: "Quem é o comprador?",
     resposta: e.publico.perfil.trim() ? publico.join(" · Renda: ") : null,
     falta: "Descreva o público-alvo e a renda.",
-    secao: 1,
+    secao: SECAO.regiao,
+    daIA: false,
   });
   if (e.partida.modo === "validar") {
     const validos = e.partida.produtos.filter((p) => p.tipologia && positivo(p.area));
@@ -344,66 +452,92 @@ export function perguntas(e: EstudoMercado, hoje: string): Pergunta[] {
       falta: validos.length
         ? "Pesquise concorrentes da mesma tipologia do produto pensado."
         : "Descreva o produto no ponto de partida.",
-      secao: validos.length ? 2 : 0,
+      secao: validos.length ? SECAO.concorrentes : SECAO.partida,
+      daIA: false,
     });
   }
-  return l;
+  const ia = respostasDaIA(e.analise);
+  return l.map((q) => (q.resposta === null && ia[q.id] ? { ...q, resposta: ia[q.id]!, daIA: true } : q));
 }
 
 export type Pendencia = { texto: string; secao: number; grave: boolean };
 
-/** Mínimo para enviar ao Victor: sem pendência grave. Avisos não impedem. */
+/** Mínimo para concluir o estudo: sem pendência grave. Avisos não impedem. */
 export const MINIMO_CONCORRENTES = 3;
 
 export function pendencias(e: EstudoMercado): Pendencia[] {
   const l: Pendencia[] = [];
-  if (!e.partida.modo) l.push({ texto: "Diga se quer validar um produto ou descobrir qual fazer.", secao: 0, grave: true });
+  const temAnalise = e.analise !== null;
+  // O que é preciso para a IA trabalhar: só a cidade. O resto ajuda, mas não trava.
+  if (!e.regiao.cidade.trim()) l.push({ texto: "Informe a cidade.", secao: SECAO.partida, grave: true });
+  if (!temAnalise)
+    l.push({
+      texto: "Peça a análise da IA: ela pesquisa a região e responde o que a sua pesquisa ainda não respondeu.",
+      secao: SECAO.analise,
+      grave: false,
+    });
+  const semResposta = e.afinacao.filter((q) => !q.naoSei && !q.resposta.trim()).length;
+  if (semResposta)
+    l.push({
+      texto: `${semResposta} pergunta(s) da IA sem resposta. Responda o que souber (ou "não sei") e peça a análise de novo.`,
+      secao: SECAO.analise,
+      grave: false,
+    });
+  if (!e.partida.modo)
+    l.push({ texto: "Diga se quer validar um produto ou descobrir qual fazer.", secao: SECAO.partida, grave: false });
   if (e.partida.modo === "validar" && !e.partida.produtos.some((p) => p.tipologia && positivo(p.area)))
-    l.push({ texto: "Descreva o produto que quer validar (tipologia e área).", secao: 0, grave: true });
-  if (!e.partida.padrao) l.push({ texto: "Informe o padrão visado.", secao: 0, grave: false });
-  if (!e.regiao.cidade.trim()) l.push({ texto: "Informe a cidade.", secao: 1, grave: true });
-  if (!e.regiao.socioeconomico.trim())
-    l.push({ texto: "Dados de população e renda da região (com fonte e data).", secao: 1, grave: false });
-  if (!e.publico.perfil.trim()) l.push({ texto: "Descreva o público-alvo.", secao: 1, grave: true });
+    l.push({ texto: "Descreva o produto que quer validar (tipologia e área).", secao: SECAO.partida, grave: false });
+  if (!e.partida.padrao) l.push({ texto: "Informe o padrão visado.", secao: SECAO.partida, grave: false });
+  if (!e.regiao.socioeconomico.trim() && !temAnalise)
+    l.push({ texto: "Dados de população e renda da região (com fonte e data).", secao: SECAO.regiao, grave: false });
+  if (!e.publico.perfil.trim() && !e.analise?.publico)
+    l.push({ texto: "Descreva o público-alvo (ou peça a análise da IA).", secao: SECAO.regiao, grave: true });
 
   const aConferir = e.concorrentes.filter((c) => c.sugeridoPorIA && !c.conferido).length;
   if (aConferir)
     l.push({
       texto: `${aConferir} concorrente(s) trazidos pela IA a conferir: só entram nas contas depois de conferidos.`,
-      secao: 2,
+      secao: SECAO.concorrentes,
       grave: false,
     });
   const externosAConferir = e.externos.filter((x) => x.lidoPorIA && !x.conferido).length;
-  if (externosAConferir) l.push({ texto: "Confira o que a IA leu do estudo contratado.", secao: 1, grave: false });
+  if (externosAConferir) l.push({ texto: "Confira o que a IA leu do estudo contratado.", secao: SECAO.regiao, grave: false });
   const comPreco = considerados(e.concorrentes).filter((c) => precoM2(c) !== null);
   if (comPreco.length < MINIMO_CONCORRENTES)
     l.push({
-      texto: `Pesquise ao menos ${MINIMO_CONCORRENTES} concorrentes com área e preço (hoje: ${comPreco.length}).`,
-      secao: 2,
-      grave: true,
+      texto: temAnalise
+        ? `A conclusão se apoia na análise da IA. Conferir ${MINIMO_CONCORRENTES} concorrentes com área e preço deixa o estudo mais firme (hoje: ${comPreco.length}).`
+        : `Pesquise ao menos ${MINIMO_CONCORRENTES} concorrentes com área e preço (hoje: ${comPreco.length}), ou peça a análise da IA.`,
+      secao: temAnalise ? SECAO.concorrentes : SECAO.analise,
+      grave: !temAnalise,
     });
   const semFonte = e.concorrentes.filter((c) => !c.fonte.trim() || !c.pesquisadoEm).length;
-  if (semFonte) l.push({ texto: `${semFonte} concorrente(s) sem fonte ou data da pesquisa.`, secao: 2, grave: false });
+  if (semFonte)
+    l.push({ texto: `${semFonte} concorrente(s) sem fonte ou data da pesquisa.`, secao: SECAO.concorrentes, grave: false });
   const semTipo = e.concorrentes.filter((c) => !c.tipologia).length;
-  if (semTipo) l.push({ texto: `${semTipo} concorrente(s) sem tipologia.`, secao: 2, grave: false });
+  if (semTipo) l.push({ texto: `${semTipo} concorrente(s) sem tipologia.`, secao: SECAO.concorrentes, grave: false });
   const semVendas = e.concorrentes.filter((c) => c.vendidas === null || !c.lancamento).length;
   if (semVendas)
-    l.push({ texto: `${semVendas} concorrente(s) sem vendidas ou mês de lançamento (sem velocidade).`, secao: 2, grave: false });
-  if (!e.concorrentes.some((c) => CAMPOS_PAGAMENTO.some((k) => c.pagamento[k] !== null)))
-    l.push({ texto: "Anote a forma de pagamento de algum concorrente.", secao: 4, grave: false });
+    l.push({
+      texto: `${semVendas} concorrente(s) sem vendidas ou mês de lançamento (sem velocidade).`,
+      secao: SECAO.concorrentes,
+      grave: false,
+    });
+  if (!temAnalise && !e.concorrentes.some((c) => CAMPOS_PAGAMENTO.some((k) => c.pagamento[k] !== null)))
+    l.push({ texto: "Anote a forma de pagamento de algum concorrente.", secao: SECAO.pagamento, grave: false });
 
   if (!e.demanda.texto.trim())
-    l.push({ texto: "Registre o que corretores e plantões dizem da procura.", secao: 5, grave: false });
+    l.push({ texto: "Registre o que corretores e plantões dizem da procura.", secao: SECAO.demanda, grave: false });
 
   const produtos = e.conclusao.produtos.filter((p) => p.tipologia && positivo(p.area) && positivo(p.precoM2));
   if (!produtos.length)
-    l.push({ texto: "Recomende ao menos um produto (tipologia, área e preço por m²).", secao: 7, grave: true });
+    l.push({ texto: "Recomende ao menos um produto (tipologia, área e preço por m²).", secao: SECAO.conclusao, grave: true });
   const pg = e.conclusao.pagamento;
   if (!fechaCem(somaPagamento(pg)))
-    l.push({ texto: "A forma de pagamento recomendada precisa somar 100%.", secao: 7, grave: true });
+    l.push({ texto: "A forma de pagamento recomendada precisa somar 100%.", secao: SECAO.conclusao, grave: true });
   if (!positivo(e.conclusao.velocidade))
-    l.push({ texto: "Informe a velocidade de vendas esperada (unidades por mês).", secao: 7, grave: false });
-  if (!e.conclusao.texto.trim()) l.push({ texto: "Escreva a conclusão.", secao: 7, grave: true });
+    l.push({ texto: "Informe a velocidade de vendas esperada (unidades por mês).", secao: SECAO.conclusao, grave: false });
+  if (!e.conclusao.texto.trim()) l.push({ texto: "Escreva a conclusão.", secao: SECAO.conclusao, grave: true });
   return l;
 }
 

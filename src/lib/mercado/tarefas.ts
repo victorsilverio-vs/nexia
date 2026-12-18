@@ -2,6 +2,7 @@ import "server-only";
 import { MODELO_IA } from "@/lib/planejamento/ia";
 import { criarClienteServico } from "@/lib/supabase/servico";
 import { normalizar } from "./estudo";
+import { analisarMercadoIA } from "./ia-analise";
 import { FalhaIA, buscarConcorrentesIA, lerEstudoContratadoIA } from "./ia-pesquisa";
 
 /** Tamanho máximo do PDF lido pela IA (o limite do pedido à Anthropic é 32 MB, já com a conversão). */
@@ -44,7 +45,10 @@ export async function rodarTarefaMercado(tarefaId: string): Promise<void> {
       resultado = await lerEstudoContratadoIA(base64, "application/pdf");
     } else {
       const { data: emp } = await db.from("empreendimentos").select("uf").eq("id", estudo.empreendimento_id).maybeSingle();
-      resultado = await buscarConcorrentesIA(dados, emp?.uf ?? "");
+      resultado =
+        t.tipo === "analisar_mercado"
+          ? await analisarMercadoIA(dados, emp?.uf ?? "")
+          : await buscarConcorrentesIA(dados, emp?.uf ?? "");
     }
     await concluir({ status: "pronta", resultado, erro: null });
     await db.from("aprovacoes").insert({

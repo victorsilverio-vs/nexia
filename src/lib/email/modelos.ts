@@ -279,22 +279,20 @@ export function emailIndicacaoRecebida(
 export function emailIndicadoComoCliente(
   nome: string,
   indicador: string,
+  prestador: string,
   servico: string,
-  pedeAceite: boolean,
   url: string,
 ): { assunto: string; html: string } {
   const n = primeiro(nome);
   return {
-    assunto: pedeAceite ? "Indicaram você para um parceiro da NEXIA" : "A VS indicou um parceiro para você",
+    assunto: "Indicaram você para um parceiro da NEXIA",
     html: moldura(
       n ? `${n}, indicaram você` : "Indicaram você",
-      paragrafo(`${escapar(indicador)} indicou você para: <strong>${escapar(servico)}</strong>.`) +
+      paragrafo(`${escapar(indicador)} indicou você para <strong>${escapar(prestador)}</strong>: ${escapar(servico)}.`) +
         paragrafo(
-          pedeAceite
-            ? "Seu contato só vai para quem vai atender depois que você aceitar. Se preferir não ser contatado agora, é só recusar."
-            : "Quem vai atender já recebeu o seu contato e deve falar com você em breve.",
+          "Quem vai atender aceitou a indicação e já tem o seu contato. Na plataforma você acompanha cada passo: contato, reunião, proposta e fechamento.",
         ),
-      { texto: pedeAceite ? "Responder" : "Ver na plataforma", url },
+      { texto: "Acompanhar", url },
       "Você recebeu este e-mail porque é membro da NEXIA.",
     ),
   };
@@ -362,31 +360,6 @@ export function emailViradaLancamento(
         ),
       { texto: "Abrir a NEXIA", url },
       "Obrigado por estar com a gente desde o começo. Dúvidas? Fale com a equipe NEXIA pelo WhatsApp.",
-    ),
-  };
-}
-
-/** Estudo de mercado aprovado ou devolvido pelo Victor. O parecer vai escapado e encurtado. */
-export function emailEstudoMercadoDecidido(
-  nome: string,
-  estudo: string,
-  aprovado: boolean,
-  parecer: string,
-  url: string,
-): { assunto: string; html: string } {
-  const p = primeiro(nome);
-  const trecho = parecer.trim() ? paragrafo(`Parecer do Victor: “${escapar(parecer.trim().slice(0, 800))}”`) : "";
-  return {
-    assunto: aprovado ? "Seu estudo de mercado foi aprovado" : "Seu estudo de mercado voltou com ajustes",
-    html: moldura(
-      aprovado ? (p ? `${p}, estudo de mercado aprovado` : "Estudo de mercado aprovado") : "Estudo de mercado com ajustes",
-      (aprovado
-        ? paragrafo(
-            `O Victor aprovou o estudo “${escapar(estudo)}”. Agora o preço e a forma de pagamento dele podem ser levados para a viabilidade e para o business plan, com um clique.`,
-          )
-        : paragrafo(`O Victor devolveu o estudo “${escapar(estudo)}” para ajustes. Corrija e envie de novo.`)) + trecho,
-      { texto: "Abrir o estudo", url },
-      "Dúvidas? Leve para o próximo encontro ou fale com a equipe NEXIA.",
     ),
   };
 }
@@ -525,6 +498,52 @@ export function emailLinkAsaasComProblema(rotulo: string, problema: string, url:
         ),
       { texto: "Abrir a página /assinar", url },
       "Aviso automático da NEXIA. Ele se repete uma vez por dia enquanto o problema continuar.",
+    ),
+  };
+}
+
+export function emailConviteEmpreendimento(
+  nome: string,
+  quemConvidou: string,
+  empreendimento: string,
+  url: string,
+): { assunto: string; html: string } {
+  const n = primeiro(nome);
+  return {
+    assunto: `Convite para participar de ${empreendimento}`,
+    html: moldura(
+      n ? `${n}, você recebeu um convite` : "Você recebeu um convite",
+      paragrafo(
+        `${escapar(quemConvidou)} convidou você para participar do empreendimento <strong>${escapar(empreendimento)}</strong> na NEXIA.`,
+      ) +
+        paragrafo(
+          "Se aceitar, você passa a ver os estudos deste empreendimento e pode deixar comentários. Quem altera os estudos é quem criou o empreendimento.",
+        ),
+      { texto: "Responder ao convite", url },
+      "Você recebeu este e-mail porque participa da NEXIA.",
+    ),
+  };
+}
+
+export function emailRespostaConviteEmpreendimento(
+  nome: string,
+  convidado: string,
+  empreendimento: string,
+  aceitou: boolean,
+  url: string,
+): { assunto: string; html: string } {
+  const n = primeiro(nome);
+  return {
+    assunto: aceitou ? `${convidado} entrou em ${empreendimento}` : `${convidado} recusou o convite`,
+    html: moldura(
+      n ? `${n}, seu convite foi respondido` : "Seu convite foi respondido",
+      paragrafo(
+        aceitou
+          ? `${escapar(convidado)} aceitou o convite e agora participa de <strong>${escapar(empreendimento)}</strong>.`
+          : `${escapar(convidado)} recusou o convite para <strong>${escapar(empreendimento)}</strong>.`,
+      ),
+      { texto: "Ver o empreendimento", url },
+      "Você recebeu este e-mail porque criou este empreendimento na NEXIA.",
     ),
   };
 }

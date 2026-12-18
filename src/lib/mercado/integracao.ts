@@ -89,7 +89,7 @@ export function aplicarNoEdificio(v: Estudo, m: MercadoParaViabilidade, escolha:
 const dataBR = (iso: string) =>
   new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
-/** Texto do bloco Mercado do business plan, a partir do estudo aprovado. Números calculados, nunca da IA. */
+/** Texto do bloco Mercado do business plan, a partir do estudo concluído. Leva a ressalva de que a VS não valida. */
 export function resumoParaBusinessPlan(e: EstudoMercado, aprovadoEm: string, hoje: string): string {
   const L: string[] = [];
   const local = [e.regiao.bairro, e.regiao.cidade].filter(Boolean).join(", ");
@@ -148,6 +148,8 @@ export function resumoParaBusinessPlan(e: EstudoMercado, aprovadoEm: string, hoj
   ).filter(([, v]) => v);
   if (partes.length) L.push(`Forma de pagamento: ${partes.map(([r, v]) => `${pc(v, 0)} ${r}`).join(", ")}.`);
   if (e.conclusao.texto.trim()) L.push(e.conclusao.texto.trim());
-  L.push(`Fonte: estudo de mercado "${e.nome || "sem nome"}", aprovado em ${dataBR(aprovadoEm)}.`);
+  L.push(
+    `Fonte: estudo de mercado "${e.nome || "sem nome"}", concluído em ${dataBR(aprovadoEm)}, elaborado pelo incorporador com apoio de inteligência artificial e não validado pela VS Desenvolvimento Imobiliário.`,
+  );
   return L.join("\n").slice(0, 6000);
 }

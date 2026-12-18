@@ -140,7 +140,7 @@ export default async function PaginaParceiro({ params }: { params: Promise<{ id:
       </section>
 
       <section className="cartao" id="indicacao" style={{ marginTop: 16 }}>
-        <h2>Indicação</h2>
+        <h2>Indicação e indicados</h2>
         <PainelIndicacao perfilId={id} dados={indicacao} />
       </section>
 

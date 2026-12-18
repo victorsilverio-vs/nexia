@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demandaPorTipologia, pendencias, perguntas, resumoDaOferta, validarProduto } from "@/lib/mercado/calculo";
+import { SECAO, demandaPorTipologia, pendencias, perguntas, resumoDaOferta, validarProduto } from "@/lib/mercado/calculo";
 import { concorrenteVazio, normalizar, produtoPensadoVazio, vazio, type Concorrente } from "@/lib/mercado/estudo";
 
 const conc = (x: Partial<Concorrente>): Concorrente => ({ ...concorrenteVazio(), pesquisadoEm: "2026-11-01", ...x });
@@ -74,7 +74,7 @@ describe("roteiro de perguntas", () => {
   it("no caminho de validar, pergunta se o produto se sustenta", () => {
     const e = vazio();
     e.partida.modo = "validar";
-    expect(perguntas(e, HOJE).at(-1)).toMatchObject({ id: "validar", resposta: null, secao: 0 });
+    expect(perguntas(e, HOJE).at(-1)).toMatchObject({ id: "validar", resposta: null, secao: SECAO.partida, daIA: false });
     e.partida.produtos = [{ ...produtoPensadoVazio(), tipologia: "q2", area: 60, precoM2: 6300 }];
     e.concorrentes = lista;
     expect(perguntas(e, HOJE).at(-1)!.resposta).toBe(
@@ -84,13 +84,20 @@ describe("roteiro de perguntas", () => {
 });
 
 describe("ponto de partida", () => {
-  it("é obrigatório escolher o caminho; validar exige o produto", () => {
+  it("só a cidade é obrigatória; caminho e produto são recomendados, sem travar", () => {
     const e = vazio();
-    expect(pendencias(e).find((p) => p.secao === 0 && p.grave)?.texto).toMatch(/validar um produto ou descobrir/);
+    const daPartida = () => pendencias(e).filter((p) => p.secao === SECAO.partida);
+    expect(
+      daPartida()
+        .filter((p) => p.grave)
+        .map((p) => p.texto),
+    ).toEqual(["Informe a cidade."]);
+    expect(daPartida().find((p) => /validar um produto ou descobrir/.test(p.texto))?.grave).toBe(false);
+    e.regiao.cidade = "Itajaí";
     e.partida.modo = "validar";
-    expect(pendencias(e).find((p) => p.secao === 0 && p.grave)?.texto).toMatch(/produto que quer validar/);
+    expect(daPartida().find((p) => /produto que quer validar/.test(p.texto))?.grave).toBe(false);
     e.partida.produtos = [{ ...produtoPensadoVazio(), tipologia: "q2", area: 60 }];
-    expect(pendencias(e).some((p) => p.secao === 0 && p.grave)).toBe(false);
+    expect(daPartida().some((p) => p.grave)).toBe(false);
   });
 
   it("normaliza o que vem do navegador", () => {

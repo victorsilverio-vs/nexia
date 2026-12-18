@@ -70,6 +70,23 @@ async function exigirEquipe() {
   return usuario && podeCadastrarMembros(usuario.papel) ? usuario : null;
 }
 
+/** Equipe muda a etapa do empreendimento com um clique: ela libera as ferramentas daquele empreendimento. */
+export async function definirEtapaEmpreendimento(empreendimentoId: string, etapa: number): Promise<Resultado> {
+  if (!(await exigirEquipe())) return { ok: false, erro: "Seu perfil não pode fazer isso." };
+  if (!ID.test(empreendimentoId) || !Number.isInteger(etapa) || etapa < 1 || etapa > 7)
+    return { ok: false, erro: "Etapa inválida." };
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase
+    .from("empreendimentos")
+    .update({ etapa_atual: etapa })
+    .eq("id", empreendimentoId)
+    .select("id");
+  if (error || !data?.length) return { ok: false, erro: "Não conseguimos mudar a etapa." };
+  revalidatePath(`/empreendimentos/${empreendimentoId}`);
+  revalidatePath("/empreendimentos");
+  return { ok: true };
+}
+
 export async function atualizarEmpreendimento(
   empreendimentoId: string,
   _anterior: Resultado | null,
@@ -131,20 +148,6 @@ export async function adicionarParticipante(
   return { ok: true, mensagem: "Participante incluído." };
 }
 
-export async function removerParticipante(empreendimentoId: string, membroId: string): Promise<Resultado> {
-  if (!(await exigirEquipe())) return { ok: false, erro: "Seu perfil não pode fazer isso." };
-  if (!ID.test(empreendimentoId) || !ID.test(membroId)) return { ok: false, erro: "Dados inválidos." };
-  const supabase = await criarClienteServidor();
-  const { error } = await supabase
-    .from("participacoes")
-    .delete()
-    .eq("empreendimento_id", empreendimentoId)
-    .eq("membro_id", membroId);
-  if (error) return { ok: false, erro: "Não conseguimos remover." };
-  revalidatePath(`/empreendimentos/${empreendimentoId}`);
-  return { ok: true };
-}
-
 /** Só o admin libera (ou retira) o business plan do membro neste empreendimento. O banco também barra. */
 export async function liberarBusinessPlan(empreendimentoId: string, liberar: boolean): Promise<Resultado> {
   const usuario = await obterUsuarioAtual();
@@ -161,10 +164,28 @@ export async function liberarBusinessPlan(empreendimentoId: string, liberar: boo
   return { ok: true };
 }
 
-/** Membro pesquisa o mercado de uma cidade sem ter empreendimento: nasce um empreendimento em ideia com o estudo. */
+/**
+ * Move os estudos de uma pesquisa preliminar para um empreendimento de verdade (o dono dos dois, ou a equipe).
+ * A pesquisa que fica vazia some. Depois, vai para o empreendimento.
+ */
+export async function moverPesquisaPreliminar(origem: string, destino: string): Promise<Resultado> {
+  const usuario = await obterUsuarioAtual();
+  if (!usuario || !ID.test(origem) || !ID.test(destino)) return { ok: false, erro: "Escolha um empreendimento." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("mover_pesquisa_preliminar", { p_origem: origem, p_destino: destino });
+  if (error) {
+    const conhecido = /Só o dono|Escolha um empreendimento|não encontrada/.exec(error.message);
+    return { ok: false, erro: conhecido ? error.message : "Não conseguimos mover a pesquisa. Tente de novo." };
+  }
+  revalidatePath("/empreendimentos");
+  revalidatePath(`/empreendimentos/${destino}`);
+  redirect(`/empreendimentos/${destino}#mercado`);
+}
+
+/** Membro abre uma pesquisa preliminar de mercado, sem empreendimento: por trás nasce um empreendimento em ideia. */
 export async function abrirPesquisaDeCidade(_anterior: Resultado | null, fd: FormData): Promise<Resultado> {
   const usuario = await obterUsuarioAtual();
-  if (!usuario || usuario.papel !== "membro") return { ok: false, erro: "Só membros abrem pesquisa de cidade." };
+  if (!usuario || usuario.papel !== "membro") return { ok: false, erro: "Só membros abrem pesquisa preliminar." };
   const cidade = txt(fd, "cidade", 120);
   const uf = txt(fd, "uf", 2);
   const bairro = txt(fd, "bairro", 120);

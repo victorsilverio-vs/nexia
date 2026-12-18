@@ -18,6 +18,8 @@ type Props = {
   inicial: EstudoHotel;
   travado: boolean;
   travadoEm: string | null;
+  /** Só leitura: quem participa mas não é o dono do empreendimento. */
+  leitura?: boolean;
   ehAdmin: boolean;
 };
 
@@ -29,7 +31,18 @@ const NOMES_CRONO = [
   "Pré-abertura",
 ];
 
-export function EditorHotel({ estudoId, empreendimentoId, empreendimentoNome, inicial, travado, travadoEm, ehAdmin }: Props) {
+export function EditorHotel({
+  estudoId,
+  empreendimentoId,
+  empreendimentoNome,
+  inicial,
+  travado: travadoEstudo,
+  travadoEm,
+  ehAdmin,
+  leitura = false,
+}: Props) {
+  // Participante que não é o dono: vê tudo, não altera (o banco também barra).
+  const travado = travadoEstudo || leitura;
   const [meu, setMeu] = useState<EstudoHotel>(inicial);
   // Exemplo aberto só para consulta: não substitui nem salva nada no estudo da pessoa.
   const [ex, setEx] = useState<EstudoHotel | null>(null);
@@ -1045,6 +1058,7 @@ export function EditorHotel({ estudoId, empreendimentoId, empreendimentoNome, in
         titulo={meu.nome}
         travado={travado}
         travadoEm={travadoEm}
+        leitura={leitura}
         ehAdmin={ehAdmin}
         salvamento={salvamento}
         textoTravado="Os números estão congelados para consulta. Use os botões de cenário para ver como o resultado muda. Para testar outras premissas, use Duplicar."

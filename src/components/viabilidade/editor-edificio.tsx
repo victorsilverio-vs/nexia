@@ -30,8 +30,10 @@ type Props = {
   inicial: Estudo;
   travado: boolean;
   travadoEm: string | null;
+  /** Só leitura: quem participa mas não é o dono do empreendimento. */
+  leitura?: boolean;
   ehAdmin: boolean;
-  /** Estudos de mercado aprovados do empreendimento (para levar preço e forma de pagamento). */
+  /** Estudos de mercado concluídos do empreendimento (para levar preço e forma de pagamento). */
   mercado?: MercadoParaViabilidade[];
 };
 
@@ -40,11 +42,14 @@ export function EditorEdificio({
   empreendimentoId,
   empreendimentoNome,
   inicial,
-  travado,
+  travado: travadoEstudo,
   travadoEm,
   ehAdmin,
+  leitura = false,
   mercado = [],
 }: Props) {
+  // Participante que não é o dono: vê tudo, não altera (o banco também barra).
+  const travado = travadoEstudo || leitura;
   const [meu, setMeu] = useState<Estudo>(inicial);
   // Exemplo aberto só para consulta: não substitui nem salva nada no estudo da pessoa.
   const [ex, setEx] = useState<Estudo | null>(null);
@@ -839,6 +844,7 @@ export function EditorEdificio({
         titulo={meu.nome}
         travado={travado}
         travadoEm={travadoEm}
+        leitura={leitura}
         ehAdmin={ehAdmin}
         salvamento={salvamento}
         textoTravado="Os números estão congelados para consulta. Use os cenários (venda, custo de obra e preço) para ver como o resultado muda. Para testar outras premissas, use Duplicar."

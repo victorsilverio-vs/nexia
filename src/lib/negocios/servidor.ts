@@ -135,15 +135,34 @@ export type IndicacaoComoCliente = {
   id: string;
   servico: string;
   indicado_em: string;
-  aceite: "pendente" | "aceito" | "recusado";
+  aceite: "aceito";
   indicador: string;
   prestador: string;
+  status: string;
+  /** Quando quem atende aceitou (a partir daí o membro acompanha). */
+  aceito_em: string | null;
 };
 
-/** Indicações em que a pessoa é o cliente (só o essencial; nada de valores). */
-export async function indicacoesComoCliente(supabase: SupabaseClient): Promise<IndicacaoComoCliente[]> {
-  const { data } = await supabase.rpc("indicacoes_como_cliente");
-  return (data ?? []) as IndicacaoComoCliente[];
+export type PassoComoCliente = { em: string; passo: string; reuniao_em: string | null };
+
+/**
+ * Indicações em que a pessoa é o cliente, já aceitas por quem atende, com os passos do negócio
+ * (só o passo e a data: nada de valores ou comissão).
+ */
+export async function indicacoesComoCliente(
+  supabase: SupabaseClient,
+): Promise<(IndicacaoComoCliente & { passos: PassoComoCliente[] })[]> {
+  const [{ data }, { data: passos }] = await Promise.all([
+    supabase.rpc("indicacoes_como_cliente"),
+    supabase.rpc("andamento_como_cliente"),
+  ]);
+  const porNegocio = new Map<string, PassoComoCliente[]>();
+  for (const p of (passos ?? []) as (PassoComoCliente & { negocio_id: string })[]) {
+    const l = porNegocio.get(p.negocio_id) ?? [];
+    l.push({ em: p.em, passo: p.passo, reuniao_em: p.reuniao_em });
+    porNegocio.set(p.negocio_id, l);
+  }
+  return ((data ?? []) as IndicacaoComoCliente[]).map((x) => ({ ...x, passos: porNegocio.get(x.id) ?? [] }));
 }
 
 export type RecebimentoLinha = { id: string; negocio_id: string; valor: number; recebido_em: string };

@@ -21,6 +21,7 @@ import { exigirUsuarioComTermo } from "@/lib/termos/servidor";
 import estilos from "../../paginas.module.css";
 import { marcarVisto } from "../acoes";
 import n from "../negocios.module.css";
+import { RespostaPrestador } from "../resposta-prestador";
 import { PainelPix, type DestinoPix, type PixRegistrado } from "./pagamento-pix";
 import { Comprovante, DecisaoComissao, FormularioAndamento, PainelEquipe, Recebimentos } from "./paineis";
 
@@ -180,14 +181,19 @@ export default async function PaginaNegocio({ params }: { params: Promise<{ id: 
         </p>
       ) : null}
       {x.cliente_aceite === "pendente" ? (
-        <p className={estilos.aviso}>
-          O cliente é membro da NEXIA e ainda não aceitou o contato.{" "}
-          {prestador
-            ? "Assim que ele aceitar, o contato aparece aqui e você é avisado por e-mail."
-            : "Ele recebeu um aviso por e-mail."}
-        </p>
+        prestador || (vsPrestadora && usuario.papel === "admin") ? (
+          <section className={n.cartao}>
+            <p>
+              <strong>{x.cliente_nome}</strong> é membro da NEXIA. Aceite a indicação para receber o contato; só então{" "}
+              {x.cliente_nome} é avisado de que foi indicado. Se recusar, o negócio fica como perdido.
+            </p>
+            <RespostaPrestador id={x.id} cliente={x.cliente_nome} />
+          </section>
+        ) : (
+          <p className={estilos.aviso}>Esperando quem atende aceitar a indicação. O cliente é avisado depois do aceite.</p>
+        )
       ) : x.cliente_aceite === "recusado" ? (
-        <p className={estilos.aviso}>O membro indicado preferiu não ser contatado agora.</p>
+        <p className={estilos.aviso}>Quem atende não aceitou esta indicação.</p>
       ) : null}
       {pendenteProposta && prestador ? (
         <p className={estilos.aviso}>Seu pedido de comissão diferenciada está com o Victor. O Pix libera depois da decisão.</p>
@@ -219,7 +225,7 @@ export default async function PaginaNegocio({ params }: { params: Promise<{ id: 
           <dd>{dataBR(x.indicado_em)}</dd>
           <dt>Contato do cliente</dt>
           <dd>
-            {x.cliente_aceite === "pendente" ? "Aguardando o aceite do membro" : x.cliente_contato || "—"}
+            {x.cliente_aceite === "pendente" ? "Aparece depois que a indicação for aceita" : x.cliente_contato || "—"}
             {x.cliente_membro_id ? " (membro da NEXIA)" : ""}
           </dd>
           {x.reuniao_em && x.status === "reuniao_marcada" ? (

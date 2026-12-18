@@ -3,14 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { obterUsuarioAtual } from "@/lib/auth/sessao";
-import { enviarEmail } from "@/lib/email/enviar";
-import { emailEstudoMercadoDecidido } from "@/lib/email/modelos";
 import { podeEnviar } from "@/lib/mercado/calculo";
 import { normalizar, vazio } from "@/lib/mercado/estudo";
 import { FalhaIA, sugerirConclusaoIA } from "@/lib/mercado/ia";
 import { hojeEmBrasilia } from "@/lib/negocios/regras";
 import { MODELO_IA } from "@/lib/planejamento/ia";
-import { origemDoSite } from "@/lib/site";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { criarClienteServico } from "@/lib/supabase/servico";
 import { iaConfigurada } from "@/lib/mercado/ia-pesquisa";
@@ -76,10 +73,10 @@ export async function salvarEstudoMercado(estudoId: string, bruto: unknown): Pro
     return {
       ok: false,
       erro: /aprovado/i.test(error.message)
-        ? "Este estudo foi aprovado e não muda mais. Recarregue a página."
+        ? "Este estudo foi concluído. Reabra para mudar."
         : "Não conseguimos salvar. Tente de novo.",
     };
-  if (!data) return { ok: false, erro: "Este estudo foi enviado ou aprovado e não dá mais para editar. Recarregue a página." };
+  if (!data) return { ok: false, erro: "Este estudo foi concluído. Reabra para mudar." };
   return { ok: true, salvoEm: data.atualizado_em };
 }
 
@@ -87,100 +84,58 @@ export async function apagarEstudoMercado(estudoId: string): Promise<Resultado> 
   const s = await sessao();
   if (!s || !ID.test(estudoId)) return { ok: false, erro: "Estudo não encontrado." };
   const { data } = await s.supabase.from("estudos_mercado").delete().eq("id", estudoId).select("empreendimento_id");
-  if (!data?.length) return { ok: false, erro: "Não foi possível apagar. Estudo enviado ou aprovado não se apaga." };
+  if (!data?.length) return { ok: false, erro: "Não foi possível apagar. Estudo concluído não se apaga: reabra antes." };
   caminhos(data[0].empreendimento_id);
   return { ok: true };
 }
 
-/** Envia para a Mesa do Victor. Confere no servidor o mínimo (cidade, público, 3 concorrentes, conclusão). */
-export async function enviarEstudoMercado(estudoId: string): Promise<Resultado> {
+/**
+ * Quem edita conclui o estudo: ele congela e passa a alimentar a viabilidade e o business plan. Não passa pela
+ * Mesa: o estudo é do membro, feito com apoio da IA, sem validação da VS. Confere no servidor o mínimo.
+ */
+export async function concluirEstudoMercado(estudoId: string): Promise<Resultado> {
   const s = await sessao();
   if (!s || !ID.test(estudoId)) return { ok: false, erro: "Estudo não encontrado." };
   const { data: atual } = await s.supabase
     .from("estudos_mercado")
-    .select("empreendimento_id, dados, status")
+    .select("empreendimento_id, dados")
     .eq("id", estudoId)
     .maybeSingle();
   if (!atual) return { ok: false, erro: "Estudo não encontrado." };
   if (!podeEnviar(normalizar(atual.dados)))
-    return { ok: false, erro: "Faltam itens obrigatórios. Veja a lista de pendências na tela Enviar." };
+    return { ok: false, erro: "Faltam itens obrigatórios. Veja a lista na tela Concluir." };
   const { data, error } = await s.supabase
     .from("estudos_mercado")
-    .update({ status: "enviado" })
+    .update({ status: "aprovado" })
     .eq("id", estudoId)
     .in("status", ["em_elaboracao", "devolvido"])
     .select("id");
-  if (error || !data?.length) return { ok: false, erro: "Não conseguimos enviar. Recarregue a página e tente de novo." };
+  if (error || !data?.length) return { ok: false, erro: "Não conseguimos concluir. Recarregue a página e tente de novo." };
   caminhos(atual.empreendimento_id, estudoId);
   return { ok: true };
 }
 
-/** Só o admin: aprova, devolve com parecer ou reabre (volta para elaboração). */
-export async function decidirEstudoMercado(
-  estudoId: string,
-  decisao: "aprovado" | "devolvido" | "em_elaboracao",
-  parecer: string,
-): Promise<Resultado> {
+/** Quem edita reabre o estudo concluído para mudar alguma coisa. */
+export async function reabrirEstudoMercado(estudoId: string): Promise<Resultado> {
   const s = await sessao();
-  if (!s || s.usuario.papel !== "admin" || !ID.test(estudoId)) return { ok: false, erro: "Só o Victor decide o estudo." };
-  if (!["aprovado", "devolvido", "em_elaboracao"].includes(decisao)) return { ok: false, erro: "Decisão inválida." };
-  const texto = parecer.trim().slice(0, 4000);
-  if (decisao === "devolvido" && !texto) return { ok: false, erro: "Para devolver, escreva o que precisa ser ajustado." };
-  const { data: atual } = await s.supabase
+  if (!s || !ID.test(estudoId)) return { ok: false, erro: "Estudo não encontrado." };
+  const { data, error } = await s.supabase
     .from("estudos_mercado")
-    .select("empreendimento_id, nome, dados, status, enviado_por")
+    .update({ status: "em_elaboracao" })
     .eq("id", estudoId)
-    .maybeSingle();
-  if (!atual) return { ok: false, erro: "Estudo não encontrado." };
-  if (decisao === "aprovado" && !podeEnviar(normalizar(atual.dados)))
-    return { ok: false, erro: "Faltam itens obrigatórios. Complete antes de aprovar." };
-
-  const { error } = await s.supabase
-    .from("estudos_mercado")
-    .update({ status: decisao, ...(decisao === "em_elaboracao" ? {} : { parecer: texto || null }) })
-    .eq("id", estudoId);
-  if (error) return { ok: false, erro: "Não conseguimos registrar a decisão. Tente de novo." };
-
-  // Sugestão da IA ainda sem decisão: registra o que virou (base para calibrar a IA).
-  if (decisao !== "em_elaboracao") {
-    const { data: sugestao } = await s.supabase
-      .from("aprovacoes")
-      .select("id")
-      .eq("objeto_tipo", "estudo_mercado")
-      .eq("objeto_id", estudoId)
-      .is("decisao", null)
-      .order("criado_em", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (sugestao)
-      await s.supabase
-        .from("aprovacoes")
-        .update({
-          decisao: decisao === "aprovado" ? "publicado" : "descartado",
-          resultado: { conclusao: normalizar(atual.dados).conclusao.texto },
-          decidido_por: s.usuario.id,
-          decidido_em: new Date().toISOString(),
-        })
-        .eq("id", sugestao.id);
-
-    // Avisa quem enviou.
-    if (atual.enviado_por) {
-      const { data: pessoa } = await s.supabase.from("perfis").select("nome, email").eq("id", atual.enviado_por).maybeSingle();
-      if (pessoa?.email) {
-        const url = `${await origemDoSite()}/empreendimentos/${atual.empreendimento_id}/mercado/${estudoId}`;
-        const { assunto, html } = emailEstudoMercadoDecidido(pessoa.nome ?? "", atual.nome, decisao === "aprovado", texto, url);
-        after(() => enviarEmail(pessoa.email, assunto, html));
-      }
-    }
-  }
-  caminhos(atual.empreendimento_id, estudoId);
+    .eq("status", "aprovado")
+    .select("empreendimento_id");
+  if (error || !data?.length) return { ok: false, erro: "Não conseguimos reabrir. Recarregue a página e tente de novo." };
+  caminhos(data[0].empreendimento_id, estudoId);
   return { ok: true };
 }
 
-/** Só o admin, na revisão: a IA sugere o texto da conclusão a partir dos números já calculados. Fica registrado. */
+/** Quem edita pede à IA um texto para a conclusão, a partir do estudo e da análise. Fica registrado. */
 export async function sugerirConclusao(estudoId: string, bruto: unknown): Promise<Resultado<{ texto: string }>> {
   const s = await sessao();
-  if (!s || s.usuario.papel !== "admin" || !ID.test(estudoId)) return { ok: false, erro: "Só o Victor pede sugestão aqui." };
+  if (!s || !ID.test(estudoId)) return { ok: false, erro: "Estudo não encontrado." };
+  const { data: pode } = await s.supabase.rpc("estudo_mercado_acesso", { p_estudo: estudoId, p_escrever: true });
+  if (!pode) return { ok: false, erro: "Este estudo não pode ser alterado agora." };
   const { data: atual } = await s.supabase.from("estudos_mercado").select("empreendimento_id").eq("id", estudoId).maybeSingle();
   if (!atual) return { ok: false, erro: "Estudo não encontrado." };
   const { data: emp } = await s.supabase
@@ -210,11 +165,11 @@ export async function sugerirConclusao(estudoId: string, bruto: unknown): Promis
   }
 }
 
-// ---------- IA em segundo plano: ler o estudo contratado e buscar concorrentes ----------
+// ---------- IA em segundo plano: análise de mercado, leitura do estudo contratado e busca de concorrentes ----------
 
 export type TarefaMercado = {
   id: string;
-  tipo: "ler_estudo" | "buscar_concorrentes";
+  tipo: "ler_estudo" | "buscar_concorrentes" | "analisar_mercado";
   alvo: string | null;
   status: "rodando" | "pronta" | "falhou";
   resultado: unknown;
@@ -236,7 +191,7 @@ export async function pedirIAMercado(
   bruto: unknown,
 ): Promise<Resultado<{ tarefaId: string }>> {
   const s = await sessao();
-  if (!s || !ID.test(estudoId) || !["ler_estudo", "buscar_concorrentes"].includes(tipo))
+  if (!s || !ID.test(estudoId) || !["ler_estudo", "buscar_concorrentes", "analisar_mercado"].includes(tipo))
     return { ok: false, erro: "Estudo não encontrado." };
   if (!iaConfigurada()) return { ok: false, erro: "A IA não está disponível agora. Faça à mão; nada trava." };
   const { data: pode } = await s.supabase.rpc("estudo_mercado_acesso", { p_estudo: estudoId, p_escrever: true });

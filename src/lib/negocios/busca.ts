@@ -1,6 +1,13 @@
 /** Busca de nomes para os campos com sugestão (indicações e negócios). Funções puras, testadas. */
 
-export type OpcaoPessoa = { id: string; nome: string };
+export type OpcaoPessoa = {
+  id: string;
+  nome: string;
+  /** Linha menor embaixo do nome na lista (ex.: empresa e serviços do parceiro). */
+  detalhe?: string;
+  /** Texto extra que também vale na busca (ex.: empresa e especialidade). */
+  busca?: string;
+};
 
 /** Minúsculas e sem acento: "Lúcia" → "lucia". */
 export function normalizarBusca(texto: string): string {
@@ -19,7 +26,7 @@ export function filtrarPessoas<T extends OpcaoPessoa>(opcoes: T[], texto: string
   for (const o of opcoes) {
     const nome = normalizarBusca(o.nome);
     if (nome.startsWith(q) || nome.split(/[\s(]+/).some((p) => p.startsWith(q))) comeca.push(o);
-    else if (nome.includes(q)) contem.push(o);
+    else if (nome.includes(q) || (o.busca && normalizarBusca(o.busca).includes(q))) contem.push(o);
   }
   return [...comeca, ...contem].slice(0, limite);
 }

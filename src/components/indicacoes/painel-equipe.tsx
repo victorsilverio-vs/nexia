@@ -5,6 +5,12 @@ import { useRouter } from "next/navigation";
 import { registrarIndicadoPor, removerIndicadoPor } from "@/lib/indicacoes/acoes";
 import type { DadosIndicacao } from "./servidor";
 
+const SITUACAO = {
+  contando: "vigente: conta para o desconto",
+  sem_pagamento_em_dia: "ainda não conta (sem pagamento em dia ou parceiro não publicado)",
+  aguardando_pagamento: "abriu o link e ainda não pagou",
+} as const;
+
 const data = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
 /** Seção "Indicação" da ficha (membro ou parceiro): quem indicou a pessoa, para o desconto por indicação. */
@@ -22,7 +28,7 @@ export function PainelIndicacao({ perfilId, dados }: { perfilId: string; dados: 
       router.refresh();
     });
   };
-  const { indicadoPor, indicou, candidatos } = dados;
+  const { indicadoPor, indicados, candidatos } = dados;
 
   return (
     <div>
@@ -61,8 +67,22 @@ export function PainelIndicacao({ perfilId, dados }: { perfilId: string; dados: 
       {erro ? <p style={{ color: "var(--erro)", margin: "6px 0 0" }}>{erro}</p> : null}
       <p style={{ color: "var(--cinza-700)", fontSize: "0.9rem" }}>
         Quem indicou ganha 10% na mensalidade enquanto esta pessoa paga; esta pessoa ganha 20% nas 3 mensalidades seguintes.
-        {indicou.length ? ` Indicou: ${indicou.map((p) => p.nome).join(", ")}.` : ""}
       </p>
+
+      <h3 style={{ marginTop: 20 }}>Indicados ({indicados.length})</h3>
+      {indicados.length ? (
+        <ul style={{ paddingLeft: 18 }}>
+          {indicados.map((i, n) => (
+            <li key={i.perfilId ?? `p${n}`}>
+              <strong>{i.nome}</strong>
+              {i.papel === "parceiro" ? " (parceiro)" : ""} · {i.desde ? data(i.desde) : ""} ·{" "}
+              {i.origem === "link" ? "pelo link pessoal" : "registrado pela equipe"} · {SITUACAO[i.situacao]}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Ninguém entrou pela indicação desta pessoa ainda.</p>
+      )}
     </div>
   );
 }

@@ -87,7 +87,8 @@ export function FormularioOportunidade({ id, inicial }: { id: string | null; ini
           <fieldset>
             <legend>Localização exata {tipo === "terreno" ? "" : "(opcional)"}</legend>
             <p className={o.ajuda} style={{ margin: 0 }}>
-              Só aparece para quem você aceitar. Na vitrine ficam só a cidade e o bairro.
+              O ponto no mapa aparece para quem vê a oportunidade na vitrine. O endereço por extenso e os documentos só aparecem
+              para quem você aceitar.
             </p>
             <label>
               Endereço

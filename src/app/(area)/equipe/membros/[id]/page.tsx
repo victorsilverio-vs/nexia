@@ -17,6 +17,7 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 import estilos from "../../../paginas.module.css";
 import estilosEquipe from "../../equipe.module.css";
 import { AcoesMembro } from "./acoes-membro";
+import { EtapaDoMembro } from "./etapa";
 import { FormularioPerfil } from "./formulario-perfil";
 import { FormularioCondicao } from "./condicao";
 import { QuadroCondicoes } from "@/components/condicoes/quadro";
@@ -58,13 +59,14 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
       .limit(1)
       .maybeSingle(),
     supabase.from("dados_contratuais").select("condicao_promocional").eq("perfil_id", id).maybeSingle(),
-    supabase.from("participacoes").select("papel, empreendimentos(id, nome)").eq("membro_id", id),
+    supabase.from("participacoes").select("papel, empreendimentos(id, nome, etapa_atual, ideia)").eq("membro_id", id),
   ]);
-  const [itensPlano, { data: cupula }, acordos, indicacao] = await Promise.all([
+  const [itensPlano, { data: cupula }, acordos, indicacao, { data: etapaDefinida }] = await Promise.all([
     detalharItens(supabase, [perfil.id]).then((m) => m.get(perfil.id) ?? []),
     supabase.from("membros_cupula").select("perfil_id").eq("perfil_id", perfil.id).maybeSingle(),
     carregarAcordos(supabase, perfil.id),
     carregarIndicacao(supabase, perfil.id),
+    supabase.from("etapas_dos_membros").select("etapa").eq("membro_id", perfil.id).maybeSingle(),
   ]);
   const [condicoes, { data: assinatura }] = await Promise.all([
     carregarCondicoes(supabase, perfil.id),
@@ -78,9 +80,10 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
   ]);
   const planoResumo = progressoPlano(itensPlano.map((i) => i.status));
   const empreendimentos = (participacoes ?? []).flatMap((p) => {
-    const e = p.empreendimentos as unknown as { id: string; nome: string } | null;
+    const e = p.empreendimentos as unknown as { id: string; nome: string; etapa_atual: number | null; ideia: boolean } | null;
     return e ? [{ ...e, papel: p.papel as keyof typeof ROTULO_PAPEL_PARTICIPACAO }] : [];
   });
+  const etapaAutomatica = Math.max(1, ...empreendimentos.map((e) => e.etapa_atual ?? 1));
 
   // Links temporários (10 min) para baixar anexos.
   let links: Record<string, string> = {};
@@ -160,7 +163,7 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
 
           {perfil.papel === "membro" ? (
             <section className="cartao" id="indicacao">
-              <h2>Indicação</h2>
+              <h2>Indicação e indicados</h2>
               <PainelIndicacao perfilId={perfil.id} dados={indicacao} />
             </section>
           ) : null}
@@ -179,6 +182,18 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
             </section>
           ) : null}
 
+          {perfil.papel === "membro" ? (
+            <section className="cartao" id="etapa">
+              <h2>Etapa do membro</h2>
+              <EtapaDoMembro
+                membroId={perfil.id}
+                definida={etapaDefinida?.etapa ?? null}
+                automatica={etapaAutomatica}
+                admin={usuario.papel === "admin"}
+              />
+            </section>
+          ) : null}
+
           {empreendimentos.length ? (
             <section className="cartao">
               <h2>Empreendimentos</h2>
@@ -186,6 +201,7 @@ export default async function PaginaMembro({ params }: { params: Promise<{ id: s
                 {empreendimentos.map((e) => (
                   <li key={e.id}>
                     <Link href={`/empreendimentos/${e.id}`}>{e.nome}</Link> · {ROTULO_PAPEL_PARTICIPACAO[e.papel]}
+                    {e.ideia ? " · pesquisa preliminar" : e.etapa_atual ? ` · etapa ${e.etapa_atual}` : " · etapa a definir"}
                   </li>
                 ))}
               </ul>
